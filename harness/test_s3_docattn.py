@@ -121,12 +121,19 @@ def test_varlen_equals_mask_cpu_reference_kernel(arm, monkeypatch):
     calls = []
     monkeypatch.setattr(docattn, "_flash_varlen", lambda *a: calls.append(1) or ref_varlen(*a))
     m = scramble(build_model(tiny(**ARMS[arm])), 0)
+    if m.cfg.hyper_connections:  # S013: scrambled HC mixing amplifies fp32 rounding to ~1e-3 of some gradients;
+        m = m.double()           # in float64 the two paths agree to rounding (a leak or path error stays O(1))
     batches = make_batches(ROWS[:2], 97, "cpu")
     lm, sm, gm = fwd_bwd(m, "mask", batches)
     assert not calls                                          # the default never takes varlen
     if m.cfg.forget_gate:        # S005: the bias needs the mask path; varlen refuses, never runs plain
         with pytest.raises(RuntimeError, match="forget_gate"):
             fwd_bwd(m, "varlen", batches)
+        return
+    if m.cfg.path_attn:          # S021: PaTH's logits need the mask path; varlen refuses, never runs RoPE and flash
+        with pytest.raises(RuntimeError, match="path_attn"):
+            fwd_bwd(m, "varlen", batches)
+        assert not calls
         return
     lv, sv, gv = fwd_bwd(m, "varlen", batches)
     assert len(calls) == m.cfg.depth * len(batches)           # every layer, every micro-batch

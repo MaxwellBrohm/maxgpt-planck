@@ -74,10 +74,10 @@ KNOWN RISKS
   - Starter mix and tok_v0_8k only.
 
 HARNESS CODE NEEDED (W1's; default off; each test watched failing on its mutant)
-  - config.py role_segments (bool, dropped from to_dict when false); model.py: segment_ids(idx, doc) by a cumulative
-    max over role-token positions reset at document starts, and the table as a bare zero Parameter; count_analytic
-    adds 4 x d (the none row is a buffer); split_params routes "role_seg" to "embed"; KVDecoder carries the current
-    segment per sequence.
+  - config.py role_segments (a list of the 4 role ids; [] off, dropped from to_dict when []; AMENDED 2026-11-21, P4);
+    model.py: segment_ids(idx, doc) by a cumulative max over role-token positions reset at document starts, and the
+    table as a bare zero Parameter; count_analytic adds 4 x d (the none row is a buffer); split_params routes
+    "role_seg" to "embed"; KVDecoder carries the current segment per sequence.
   - Tests: off equals absent and the pre-flag commit (20 CPU steps); segment_ids against a plain loop reference on
     rendered chats, packed rows with several documents, a document opening mid-turn and prose documents; the doc=None
     path equals the packed path for one document; init isolation and step-0 logits equal to BASE's; leak probes (a

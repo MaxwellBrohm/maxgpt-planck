@@ -18,6 +18,11 @@ losses + w_t * sum of aux losses) / n_sup, n_sup the step's NEXT-TOKEN supervise
 mtp_weight * the schedule factor of the step. "loss" stays the next-token loss alone; log records
 add mtp_loss (aux CE per aux target), mtp_w (w_t) and mtp_n (aux targets). The grad norm and its clip
 cover the head too; checkpoints hold its state under "mtp". Off (mtp=None): the pre-flag step.
+S012 (train.top; top.py) runs through the same slot: a TOPHead (tag "top", scheduled False) brings its own targets
+and count, its weight is 1 at every step (no schedule factor), log records carry top_loss, top_w and top_n, and
+checkpoints hold its state under "top".
+span (S017, train.span_curriculum; span.py): (short, until_step) or None; before until_step every micro-batch's
+rows are split at column short (doc ids and positions only) before the forward.
 
 forward (train.compile; model.compile_forward): what train_step calls, a torch.compile wrapper of
 model when set. Everything else (parameters, clipping, the optimizer, state_dict, eval hooks) uses
@@ -38,6 +43,7 @@ import runio
 from device import sync
 from mtp import mtp_targets
 from optim import set_lr
+from span import split_batch
 
 
 class Trainer:
@@ -45,7 +51,7 @@ class Trainer:
                  grad_accum: int, grad_clip: float, log_every: int, ckpt_every: int,
                  keep_last: int, stable_points: set[int], meta: dict, hooks=None,
                  lazy_metrics: bool = False, mtp=None, mtp_weight: float = 1.0, forward=None,
-                 ce_chunk: int = 0):
+                 ce_chunk: int = 0, span=None):
         if hasattr(model, "_orig_mod"):      # the plain module owns params and checkpoints
             raise ValueError("Trainer needs the plain model; pass a compiled wrapper as forward=")
         self.model, self.opt, self.loader, self.sched = model, optimizer, loader, sched
@@ -66,6 +72,8 @@ class Trainer:
         self._checked_at = 0
         self.mtp, self.mtp_weight = mtp, float(mtp_weight)   # S006: the aux head (mtp.MTPHead) or None
         self._hid = {} if mtp is None else {"return_hidden": True}
+        self.aux_tag = None if mtp is None else getattr(mtp, "tag", "mtp")   # "mtp" (S006) or "top" (S012)
+        self.span = span                     # S017: (short, until_step) or None
         if ce_chunk:                         # train.ce_chunk_rows (default 0 = off)
             self._hid["ce_chunk"] = int(ce_chunk)
 
@@ -78,11 +86,15 @@ class Trainer:
         g0 = self.opt.param_groups[0]
         applied = g0["lr"] / g0["base_lr"] if g0["base_lr"] else 0.0   # logged: what the update used
         batches = [self.loader.next_batch() for _ in range(self.grad_accum)]
+        if self.span is not None and self.step < self.span[1]:      # S017: the short-span stage
+            batches = [split_batch(b, self.span[0]) for b in batches]
         n_sup = sum(int((b["tgt"] != -100).sum()) for b in batches)
         n_real = 0
         loss_sum, parts = 0.0, []
         aux = None if self.mtp is None else {"w": self.mtp_weight * self.sched.factor(self.step),
                                              "n": 0, "parts": []}
+        if aux is not None and not getattr(self.mtp, "scheduled", True):   # S012: weight 1 at every step
+            aux["w"] = self.mtp_weight
         for b in batches:
             n_real += int((b["idx"] != self.loader.pad).sum())   # pad_id is reserved
             ctx = self.amp() if self.amp else nullcontext()
@@ -121,8 +133,12 @@ class Trainer:
 
     def _mtp_sum(self, z, b: dict, aux: dict):
         """S006: one micro-batch's summed aux loss (t+2 targets from the loader's CPU tensors)."""
-        t2 = mtp_targets(b["idx"], b["tgt"], b["doc"])
-        n = int((t2 != -100).sum())
+        if self.aux_tag == "top":           # S012: the TOP head's own targets and count
+            t2 = self.mtp.targets(b["idx"], b["tgt"], b["doc"])
+            n = self.mtp.n_targets(t2)
+        else:
+            t2 = mtp_targets(b["idx"], b["tgt"], b["doc"])
+            n = int((t2 != -100).sum())
         aux["n"] += n
         s = self.mtp.loss_sum(z, self.model.lm_head, self._to(t2), n)
         aux["parts"].append(s.detach())
@@ -166,6 +182,8 @@ class Trainer:
             p["rng_cuda"] = torch.cuda.get_rng_state_all()
         if self.mtp is not None:
             p["mtp"] = self.mtp.state_dict()
+            if self.aux_tag == "top":       # S012: the TOP head's state under its own key
+                p["top"] = p.pop("mtp")
         return p
 
     def save(self, tag: str | None = None) -> str:
@@ -174,10 +192,12 @@ class Trainer:
         return runio.save_checkpoint(self.out_dir, self.payload(), self.step, self.keep_last, tag)
 
     def load_state(self, ck: dict, with_schedule_step: bool = True) -> None:
-        if ("mtp" in ck) != (self.mtp is not None):
+        if ("mtp" in ck) != (self.aux_tag == "mtp"):
             raise ValueError("checkpoint and run disagree on train.mtp (the S006 aux head)")
+        if ("top" in ck) != (self.aux_tag == "top"):
+            raise ValueError("checkpoint and run disagree on train.top (the S012 TOP head)")
         if self.mtp is not None:
-            self.mtp.load_state_dict(ck["mtp"])
+            self.mtp.load_state_dict(ck[self.aux_tag])
         self.model.load_state_dict(ck["model"])
         self.opt.load_state_dict(ck["optimizer"])
         self.loader.load_state_dict(ck["data_state"])
@@ -219,6 +239,8 @@ class Trainer:
                 if "mtp_w" in out:            # S006
                     rec.update(mtp_loss=round(out["mtp_loss"], 5), mtp_w=round(out["mtp_w"], 6),
                                mtp_n=out["mtp_n"])
+                    if self.aux_tag == "top":   # S012: logged as top_*
+                        rec = {k.replace("mtp_", "top_", 1) if k.startswith("mtp_") else k: v for k, v in rec.items()}
                 runio.append_jsonl(self.log_path, rec)
                 t0, tok0 = time.time(), self.tokens
             if self.ckpt_every and self.step % self.ckpt_every == 0 and self.step < self.sched.total_steps:

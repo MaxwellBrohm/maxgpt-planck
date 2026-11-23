@@ -14,6 +14,13 @@ per call).
         (non-pad) query positions >= 64.
   GATE  2*sigmoid(attn_gate_proj(x)) per effective layer and head over the real tokens: mean, p10, p90; None when
         the arm has no gate.
+  S015 meta tokens: the meta pass's attention calls (meta a list) are not read; every document call is rebuilt
+        with the layer's meta keys in front, SINK reads the document's first key (index M) and META the mass on
+        the M meta keys (same queries). Batch 2's other flags change only what the module's own layers compute.
+  S020: smear_site post_norm smears the QK-normed key (before RoPE); smear_value smears the values before the value
+        residual mix; both rebuilt with the module's own smear. S019's site D is in the MLP: not read here.
+  S021 PaTH: no RoPE; the logits rebuilt from the module's own w and beta (PaTH.w_beta on x) by path.logits_chunked,
+        then the same scale, softmax, values, gate and o_proj (_rebuild_path); SINK and GATE read as every arm.
     python attn_diag.py CKPT EVALSET_DIR --tokenizer TOK [--set oasst2] [--windows 200] [--device cuda]
         [--batch-tokens 8192] [--out result.json]
 Windows: data_prep/bpb.py's --max-windows rule (the N with the lowest stored rank h), built by bpb.build_items.
@@ -29,6 +36,7 @@ import sys
 import torch
 import torch.nn.functional as F
 
+import path as path_attn_lib
 from blocks import Attention, apply_rope, repeat_kv
 
 ARGS = ("x", "cos", "sin", "v1", "mask", "fg", "smear")
@@ -45,18 +53,29 @@ def rebuild(attn: Attention, a: dict) -> tuple[torch.Tensor, torch.Tensor, torch
     q = attn.q_proj(x).view(B, T, H, hd)
     k_raw = attn.k_proj(x).view(B, T, Hkv, hd)
     v = k_raw if attn.kv_tie else attn.v_proj(x).view(B, T, Hkv, hd)
+    if attn.smear_value:                       # S020: values smeared before the value residual mix
+        v = attn.smear(v, a.get("smear"), attn.smear_beta)
     k = attn.smear(k_raw, a.get("smear")) if attn.smear_key else k_raw
     if attn.qk_norm:
         q, k = attn.q_norm(q), attn.k_norm(k)
+    if attn.smear_post:                        # S020: the smear on the normalised key
+        k = attn.smear(k, a.get("smear"))
     q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
     v1 = a.get("v1")
     if attn.has_vr and v1 is not None:
         a1, a2 = attn.vr_alpha[0], attn.vr_alpha[1]
         v = attn.vr_scale * (a1 * v + a2 * v1) * torch.rsqrt(a1 * a1 + a2 * a2)
+    if attn.path is not None:                  # S021: PaTH in place of RoPE
+        return _rebuild_path(attn, x, q, k, v, a)
     q, k = apply_rope(q, a["cos"], a["sin"]), apply_rope(k, a["cos"], a["sin"])
+    meta, M = a.get("meta"), 0
+    if meta is not None:                       # S015: the layer's meta keys and values first
+        M = meta[0].size(2)
+        k = torch.cat([meta[0].expand(B, -1, -1, -1).to(k.dtype), k], dim=2)
+        v = torch.cat([meta[1].expand(B, -1, -1, -1).to(v.dtype), v], dim=2)
     k_, v_ = repeat_kv(k, attn.n_rep), repeat_kv(v, attn.n_rep)
     s = torch.matmul(q.float(), k_.float().transpose(-1, -2)) / math.sqrt(hd)
-    causal = torch.ones(T, T, dtype=torch.bool, device=x.device).tril()
+    causal = torch.ones(T, T + M, dtype=torch.bool, device=x.device).tril(M)
     s = s.masked_fill(~causal, float("-inf"))
     if attn.forget_gate:
         s = s + attn.forget_bias(x, a["fg"]).float()
@@ -70,6 +89,23 @@ def rebuild(attn: Attention, a: dict) -> tuple[torch.Tensor, torch.Tensor, torch
     return attn.o_proj(o), p, gate
 
 
+def _rebuild_path(attn: Attention, x, q, k, v, a: dict):
+    """S021: q, k after QK-norm (unrotated), v after the mix -> rebuild's triple. The logits are path.logits_chunked's
+    (-inf above the diagonal: the plain causal mask of the doc=None path) on the module's own w and beta."""
+    B, T, _ = x.shape
+    r, hd = attn.n_rep, attn.head_dim
+    w, beta = attn.path.w_beta(x, a.get("smear"))
+    wt, bt = repeat_kv(w.transpose(1, 2), r), beta.transpose(1, 2).repeat_interleave(r, dim=1)
+    s = path_attn_lib.logits_chunked(q.float(), repeat_kv(k, r).float(), wt, bt) / math.sqrt(hd)
+    p = torch.softmax(s, dim=-1)
+    o = torch.matmul(p, repeat_kv(v, r).float()).to(x.dtype)
+    gate = None
+    if attn.attn_gate:
+        gate = 2.0 * torch.sigmoid(attn.attn_gate_proj(x))
+        o = o * gate.transpose(1, 2).unsqueeze(-1).to(o.dtype)
+    return attn.o_proj(o.transpose(1, 2).reshape(B, T, attn.n_heads * hd)), p, gate
+
+
 class Reader:
     """Hooks on every Attention module of a model; collects SINK, GATE and the check per effective layer."""
 
@@ -80,6 +116,7 @@ class Reader:
         self.calls, self.max_err, self.sink_sum, self.sink_n, self.gate_sum, self.gate_n, self.gate_all = \
             0, 0.0, [], [], [], [], []
         self._args, self._handles = None, []
+        self.meta_sum: dict = {}     # S015: effective layer -> (H,) summed meta-key mass
 
     def __enter__(self):
         for m in self.model.modules():
@@ -97,6 +134,8 @@ class Reader:
         self._args = {**dict(zip(ARGS, args)), **kwargs}
 
     def _post(self, mod, args, kwargs, out):
+        if isinstance(self._args.get("meta"), list):     # S015 meta pass: no document query here
+            return
         i = self.calls
         self.calls += 1
         x = self._args["x"]
@@ -116,6 +155,12 @@ class Reader:
                 lst.append(None)
             self.sink_n.append(0)
             self.gate_n.append(0)
+        if self.sink and p.size(-1) > T:      # S015: META = mass on the meta keys; SINK reads the document's key 0
+            M = p.size(-1) - T
+            qm = real & (torch.arange(T, device=x.device)[None, :] >= SINK_FROM)
+            ms = (p[..., :M].sum(-1) * qm[:, None, :]).sum(dim=(0, 2)).double().cpu()
+            self.meta_sum[i] = ms if self.meta_sum.get(i) is None else self.meta_sum[i] + ms
+            p = p[..., M:]
         if self.sink:
             qsel = real & (torch.arange(T, device=x.device)[None, :] >= SINK_FROM)       # (B, T)
             s = (p[..., 0] * qsel[:, None, :]).sum(dim=(0, 2)).double().cpu()             # (H,)
@@ -137,6 +182,9 @@ class Reader:
             out["sink"] = [None if not self.sink_n[i] else (self.sink_sum[i] / self.sink_n[i]).tolist()
                            for i in range(L)]
             out["sink_queries"] = self.sink_n[:]
+            if self.meta_sum:        # S015: same queries as SINK
+                out["meta_mass"] = [(self.meta_sum[i] / self.sink_n[i]).tolist() if self.sink_n[i] else None
+                                    for i in range(L)]
         if any(x is not None for x in self.gate_sum):
             out["gate_mean"] = [(self.gate_sum[i] / self.gate_n[i]).tolist() for i in range(L)]
             if self.gate_values:
@@ -165,7 +213,7 @@ def read(model, rows: list[list[int]], device: str, pad_id: int = 0, batch_token
         lens = torch.tensor([len(rows[i]) for i in sel])
         rd = Reader(model, lens, sink, gate_values, check)
         if acc is not None:      # carry the running sums across batches
-            for k in ("sink_sum", "sink_n", "gate_sum", "gate_n", "gate_all"):
+            for k in ("sink_sum", "sink_n", "gate_sum", "gate_n", "gate_all", "meta_sum"):
                 setattr(rd, k, getattr(acc, k))
             rd.max_err = acc.max_err
         with rd:

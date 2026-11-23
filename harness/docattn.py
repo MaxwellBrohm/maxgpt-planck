@@ -52,6 +52,9 @@ def set_doc_attn(model, impl: str, device: str | None = None) -> None:
     if impl == "varlen" and getattr(getattr(model, "cfg", None), "forget_gate", False):
         raise ValueError("forget_gate (S005) needs doc_attn mask: its logit bias cannot enter flash varlen "
                          "(set train.doc_attn: mask; auto picks varlen on cuda+bf16)")
+    if impl == "varlen" and getattr(getattr(model, "cfg", None), "path_attn", False):
+        raise ValueError("path_attn (S021) needs doc_attn mask: PaTH's logits cannot enter flash varlen "
+                         "(set train.doc_attn: mask; auto picks varlen on cuda+bf16)")
     if impl == "varlen" and device is not None and device != "cuda":
         raise ValueError(f"doc_attn varlen needs device cuda (flash varlen), got {device!r}")
     model.doc_attn = impl
@@ -82,6 +85,20 @@ def _flash_varlen(q, k, v, cu, max_len: int, gqa: bool):
     return varlen_attn(q, k, v, cu, cu, max_len, max_len, window_size=(-1, 0), enable_gqa=gqa)
 
 
+def meta_key_index(cu: torch.Tensor, n_tok: int, M: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """S015: for documents at offsets cu (n_docs + 1,) in a stream of n_tok tokens, -> (cu_k, src): cu_k the key
+    offsets when every document's keys are its M meta keys then its own tokens, src (Nk,) the row of
+    cat([tokens (n_tok), meta (M)]) each key slot reads."""
+    cu = cu.long()
+    n_docs = cu.numel() - 1
+    cu_k = cu + M * torch.arange(n_docs + 1, device=cu.device)
+    slot = torch.arange(int(cu_k[-1]), device=cu.device)
+    d = torch.searchsorted(cu_k, slot, right=True) - 1
+    o = slot - cu_k[d]
+    src = torch.where(o < M, n_tok + o, cu[d] + o - M)
+    return cu_k.to(torch.int32), src
+
+
 class VarlenDocs:
     """What PlanckLM.forward passes to every attention layer in place of the dense mask."""
 
@@ -100,3 +117,24 @@ class VarlenDocs:
         # max_len T (an upper bound; the true longest document would need a second sync)
         o = _flash_varlen(flat(q), flat(k), flat(v), self.cu, T, k.size(1) != H)
         return o.view(B, T, H, hd).transpose(1, 2)
+
+    def attend_meta(self, q, k, v, km, vm):
+        """S015: as attend, and every document also reads the M meta keys km/vm (1, Hkv, M, hd) first. The stream
+        becomes [meta, document] per document (meta_key_index) and runs through the same causal varlen kernel:
+        document query i sits at slot M + i and reads the M meta keys and its own keys up to itself; the M meta
+        slots' queries are zeros and their outputs are dropped."""
+        B, H, T, hd = q.shape
+        M = km.size(2)
+        if torch.is_autocast_enabled(q.device.type):
+            dt = torch.get_autocast_dtype(q.device.type)
+            q, k, v, km, vm = q.to(dt), k.to(dt), v.to(dt), km.to(dt), vm.to(dt)
+        flat = lambda x: x.transpose(1, 2).reshape(-1, x.size(1), hd)  # noqa: E731
+        if getattr(self, "_meta", None) is None or self._meta[0] != M:      # once per forward (one host sync)
+            cu_k, src = meta_key_index(self.cu, B * T, M)
+            self._meta = (M, cu_k, src, src < B * T)
+        _, cu_k, src, is_tok = self._meta
+        qf = flat(q)
+        Q = torch.cat([qf, qf.new_zeros(M, H, hd)])[src]
+        K, V = torch.cat([flat(k), flat(km)])[src], torch.cat([flat(v), flat(vm)])[src]
+        o = _flash_varlen(Q, K, V, cu_k, T + M, k.size(1) != H)[is_tok]
+        return o.reshape(B, T, H, hd).transpose(1, 2)

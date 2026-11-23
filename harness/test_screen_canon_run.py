@@ -54,7 +54,7 @@ def assert_same_run(a, b, steps: int) -> None:
 
 
 def test_config_values_and_dict():
-    for bad in ("B", "D", "ACD", "CA", "ac"):
+    for bad in ("B", "D", "CA", "ac", "ADC", "CD"):   # S019: "ACD" is a value since batch 2 (test_screen2_forms.py)
         with pytest.raises(AssertionError):
             tiny(canon=bad)
     with pytest.raises(AssertionError):

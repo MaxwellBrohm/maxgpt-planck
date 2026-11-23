@@ -33,7 +33,8 @@ ARMS = {"gqa": {"smear_key": True},                                   # 2 query 
         "tie_loop_share": {"smear_key": True, "n_kv_heads": 2, "kv_tie": True, "qk_share": 2, "n_layers": 1,
                            "n_loops": 3, "n_prelude": 1, "n_coda": 1},
         "plain_attn_only": {"smear_key": True, "n_kv_heads": 2, "qk_norm": False, "attn_gate": False,
-                            "value_residual": False, "norm_scaling": False, "mlp_hidden": 0}}
+                            "value_residual": False, "norm_scaling": False, "mlp_hidden": 0},
+        "seven_layers": {"smear_key": True, "n_layers": 7}}   # SCREENS2 S018 D2: smear7 against base7 (SIA)
 B5 = dict(vocab_size=8192, d_model=192, n_layers=8, n_heads=3, n_kv_heads=3, head_dim=64,
           mlp_hidden=488, seq_len=2048)                       # SCREENS C1 BASE shape
 

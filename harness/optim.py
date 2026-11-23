@@ -132,22 +132,35 @@ def split_params(model, extra=None) -> dict[str, list[tuple[str, torch.nn.Parame
     routed by the same rules: W_mtp (2-D) to 'matrix' (NorMuon), its norm gain to 'scalar'."""
     out = {"matrix": [], "embed": [], "scalar": []}
     named = model.named_parameters()
-    if extra is not None:
+    if extra is not None and getattr(extra, "tag", "mtp") == "top":   # S012: the TOP head, to 'embed' (below)
+        named = [*named, *extra.named_parameters(prefix="top")]
+    elif extra is not None:
         named = [*named, *extra.named_parameters(prefix="mtp")]
     for name, p in named:
         if not p.requires_grad:
             continue
         if name.startswith(("tok_emb.", "lm_head.")):
             out["embed"].append((name, p))
+        elif name.startswith(BATCH2_EMBED):   # SCREENS batch 2: S014 role rows, S015 meta table (2-D tables)
+            out["embed"].append((name, p))
+        elif name.startswith(BATCH2_SCALAR) or any(t in name for t in (".hc_", ".mult_")):
+            out["scalar"].append((name, p))   # S011 multipliers, S013 DWA / HC, S016 prior (2-D, by name)
         elif ".canon_" in name:
             out["scalar"].append((name, p))
         elif ".forget_" in name:
+            out["scalar"].append((name, p))
+        elif ".path_conv" in name:            # S021: PaTH's conv taps (2-D), by name as Canon's kernels
             out["scalar"].append((name, p))
         elif p.dim() >= 2:
             out["matrix"].append((name, p))
         else:
             out["scalar"].append((name, p))
     return out
+
+
+BATCH2_EMBED = ("role_seg", "meta_tok", "top.")  # 'embed' (AdamW at embed_lr, as tok_emb; S012's head copies it)
+BATCH2_SCALAR = ("dwa_alpha.", "mos_prior")      # 'scalar' (AdamW at scalar_lr, no decay)
+MULT_WD = 2e-3   # S011: decoupled (not cautious) weight decay on the multipliers only (Velikanov et al.'s 2e-3)
 
 
 def resolve_batched(value, device_type: str) -> bool:
@@ -182,6 +195,12 @@ def make_optimizer(model, ocfg: dict, device_type: str = "cpu", extra=None) -> M
         {"name": "scalar", "params": [p for _, p in parts["scalar"]],
          "base_lr": float(ocfg.get("scalar_lr", lr)), "weight_decay": 0.0, "use_muon": False},
     ]
+    mult = [p for n, p in parts["scalar"] if ".mult_" in n]   # S011: their own group, scalar_lr and MULT_WD
+    if mult:
+        ids = {id(p) for p in mult}
+        groups[2]["params"] = [p for p in groups[2]["params"] if id(p) not in ids]
+        groups.append({"name": "mult", "params": mult, "base_lr": groups[2]["base_lr"], "weight_decay": MULT_WD,
+                       "use_muon": False, "cautious": False})
     groups = [g for g in groups if g["params"]]
     for g in groups:
         g["lr"] = g["base_lr"]

@@ -1,0 +1,10 @@
+# S011 pre-registration for the harness gate (train.py refuses a run without it; the queue passes
+# --require-committed, so it must be committed unchanged). The full pre-registration is experiments/S011_multipliers/notes.txt and
+# experiments/SCREENS2.txt (B1-B9) AT THE SAME COMMIT; where this summary and those files differ, they govern.
+id: S011
+hypothesis: >-
+  Do learnable row and column multipliers on every block matrix change held-out chat bpb at 5M? (LEDGER P-173)
+metric: >-
+  F(CHAT) = data_prep/bpb.py bits per byte of the run's FINAL checkpoint on the oasst2 eval set (eval sets v0, fp32, batch 16384 tokens, all windows); guard F(PROSE) = cccc + gutenberg + wikimedia pooled (SCREENS2.txt B5, as SCREENS C5). Seed-1 runs only select an LR (B3) and are never in a paired analysis.
+decision_rule: >-
+  SCREENS2.txt B4 and B7 with its SEQUENTIAL RULE (as SCREENS C7, read as two looks): d_s = F_arm,s - F_ref,s at paired seeds; class by contrast (SIA u x SD_d df 7, new init sqrt(2) x sigma_init df 4; no batch 2 contrast is same init, S017 is SIA). Look 1 at seeds 101..105: F(CHAT) at thr = c1 x SD_ref / sqrt(k) (Lan-DeMets Pocock-type spending, 0.025 per direction) with every d_s on one side; F(PROSE) guard at C7's t(0.975, df) at each look; EQUAL |dbar| + thr < 1% of the reference's mean; B4 (3) per-arm noise checks at each look and, for SIA, ONE pooled check on the complete pool of look-1 residuals at a Monte Carlo bound, a failure re-read under B4 (3)'s FLOOR and labelled underpowered. A contrast INCONCLUSIVE at look 1 runs seeds 106..110 for its arm and its reference and is read once more at k 10 at c2 with 9 of 10 d_s on one side, final; every other look-1 verdict is final. NOMINATE, REJECT, TIE, GUARD-FAIL, INCONCLUSIVE; a diverged arm seed scores +inf. Holm over batch 2's 19 contrasts reported beside each (a look-2 contrast with its stagewise p); Tier 0 after the lock read once on seeds 101..105.

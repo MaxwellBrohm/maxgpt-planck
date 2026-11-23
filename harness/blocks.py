@@ -20,6 +20,14 @@ scaling. Changes for Planck, all marked "Planck:" below:
     bias sum over l in (j, i] of log f[l], in fp32, on the mask path and the doc=None path.
   - S007 smeared keys (config smear_key, default off): Attention.smear, raw key k_t + alpha_h * k_(t-1)
     (same document) before QK-norm and RoPE, on every path (doc=None, mask, varlen); values unsmeared.
+  - SCREENS batch 2 (arch2.py, each default off): S010 ReLU-squared MLP, S011 MultLinear block matrices,
+    S013 hyper-connections (Block.forward_hc), S015 meta keys (Attention's meta argument).
+  - S019 Canon site D (config canon "ACD"): Block.canon_d, one CanonConv over cat(gate_proj(h), up_proj(h)) (2 x
+    mlp_hidden channels: per channel the same as one conv per branch), before the activation (SwiGLU.forward_d),
+    as the authors' released LlamaCanonMLP; document starts from the same skip masks as A and C.
+  - S020 smear forms (config smear_site, smear_value; with smear_key): "post_norm" smears the QK-normed key
+    (Attention.smear on k_norm(k_raw), before RoPE); smear_value smears v_proj's values with their own beta per KV
+    head, before the value residual mix (so v_local is the smeared value).
 """
 from __future__ import annotations
 
@@ -29,6 +37,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+import arch2
+import path as path_attn_lib
 from config import PlanckConfig
 
 
@@ -87,15 +97,16 @@ class Attention(nn.Module):
         d, hq, hkv = cfg.d_model, cfg.n_heads * cfg.head_dim, cfg.n_kv_heads * cfg.head_dim
         # Planck: a share-group follower reuses its owner's W_q/W_k modules (P-110). The
         # module objects are the same, so parameters() counts them once.
+        Lin = arch2.linear_cls(cfg)   # S011: MultLinear when cfg.multipliers, else nn.Linear
         if shared_qk is None:
-            self.q_proj = nn.Linear(d, hq, bias=False)
-            self.k_proj = nn.Linear(d, hkv, bias=False)
+            self.q_proj = Lin(d, hq, bias=False)
+            self.k_proj = Lin(d, hkv, bias=False)
         else:
             self.q_proj, self.k_proj = shared_qk
         self.kv_tie = cfg.kv_tie  # Planck: K = V drops the value projection
         if not cfg.kv_tie:
-            self.v_proj = nn.Linear(d, hkv, bias=False)
-        self.o_proj = nn.Linear(hq, d, bias=False)
+            self.v_proj = Lin(d, hkv, bias=False)
+        self.o_proj = Lin(hq, d, bias=False)
 
         self.qk_norm = cfg.qk_norm
         if cfg.qk_norm:
@@ -118,17 +129,26 @@ class Attention(nn.Module):
             self.forget_b = nn.Parameter(torch.full((cfg.n_heads,), FORGET_B0))
         # Planck (S007, P-024): smeared keys, alpha[h] per KV head. A constant 0 (no RNG draw), so the arm starts
         # as the exact flag-off function and every other parameter keeps its draw. 1-D: AdamW 'scalar' group.
-        self.smear_key = cfg.smear_key
+        # S020: self.smear_key is the RAW-site smear (S007's form); with smear_site post_norm the same alpha smears
+        # the QK-normed key instead (self.smear_post), and smear_value adds beta per KV head, a constant 0 as alpha.
+        self.smear_key = cfg.smear_key and cfg.smear_site == "raw"
+        self.smear_post = cfg.smear_key and cfg.smear_site == "post_norm"
         if cfg.smear_key:
             self.smear_alpha = nn.Parameter(torch.zeros(cfg.n_kv_heads))
+        self.smear_value = cfg.smear_value
+        if cfg.smear_value:
+            self.smear_beta = nn.Parameter(torch.zeros(cfg.n_kv_heads))
+        # Planck (S021): PaTH in place of RoPE; its tensors are drawn by PlanckLM.reset_parameters, last.
+        self.path = path_attn_lib.PaTH(d, cfg.n_kv_heads, cfg.head_dim) if cfg.path_attn else None
 
-    def smear(self, k, starts=None):
+    def smear(self, k, starts=None, coef=None):
         """S007: raw keys k (B, T, Hkv, hd) -> k_t + alpha_h * k_(t-1). k_(t-1) reads zero at t = 0 and, with
-        starts (B, T) bool (True where a document starts; model.forward, from doc), at every document start."""
+        starts (B, T) bool (True where a document starts; model.forward, from doc), at every document start.
+        S020: the same on the QK-normed keys (smear_post), and on the values with coef = smear_beta."""
         prev = F.pad(k[:, :-1], (0, 0, 0, 0, 1, 0))       # prev[:, t] = k[:, t - 1], 0 at t = 0
         if starts is not None:
             prev = prev.masked_fill(starts[:, :, None, None], 0.0)
-        return k + self.smear_alpha.to(k.dtype).view(-1, 1) * prev
+        return k + (self.smear_alpha if coef is None else coef).to(k.dtype).view(-1, 1) * prev
 
     def forget_logf(self, x):
         """S005: log f, fp32 (B, H, T), from the attention input x (B, T, d); autocast off (at init
@@ -149,8 +169,10 @@ class Attention(nn.Module):
             bias = c.unsqueeze(-1) - c.unsqueeze(-2)
             return bias.masked_fill(~allowed, float("-inf"))
 
-    def forward(self, x, cos, sin, v1=None, mask=None, fg=None, smear=None):
+    def forward(self, x, cos, sin, v1=None, mask=None, fg=None, smear=None, meta=None):
         """Returns (out, v_local). v_local is this layer's own pre-mix values.
+        meta: S015 (meta_tokens only): a list (the meta pass: this layer's post-RoPE keys and mixed values are
+        appended to it) or this layer's meta (keys, values) that every query also attends.
         mask: None (plain causal), bool (B, 1, T, T), True = may attend (Planck), or a
         docattn.VarlenDocs (packed rows without a mask, doc_attn "varlen").
         fg: S005 (forget_gate only), model.forget_segments of the same mask (doc=None: plain causal).
@@ -159,21 +181,33 @@ class Attention(nn.Module):
         q = self.q_proj(x).view(B, T, self.n_heads, self.head_dim)
         k_raw = self.k_proj(x).view(B, T, self.n_kv_heads, self.head_dim)
         v = k_raw if self.kv_tie else self.v_proj(x).view(B, T, self.n_kv_heads, self.head_dim)
+        if self.smear_value:                  # S020: values smeared before the value residual mix (every path)
+            v = self.smear(v, smear, self.smear_beta)
         k = k_raw
         if self.smear_key:                    # S007: every path (doc=None, mask, varlen); V keeps k_raw
             k = self.smear(k_raw, smear)
         if self.qk_norm:
             q, k = self.q_norm(q), self.k_norm(k)
+        if self.smear_post:                   # S020: the smear on the normalised key, before RoPE (every path)
+            k = self.smear(k, smear)
         q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
         v_local = v
         if self.has_vr and v1 is not None:
             a1, a2 = self.vr_alpha[0], self.vr_alpha[1]
             v = self.vr_scale * (a1 * v + a2 * v1) * torch.rsqrt(a1 * a1 + a2 * a2)
+        if self.path is not None:             # S021: no RoPE; PaTH's logits on the mask and doc=None paths
+            w, beta = self.path.w_beta(x, smear)
+            out = path_attn_lib.attend(q, k, v, w, beta, mask, self.n_rep)
+            return self._out(out, x, B, T), v_local
         q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
         bias = None
         if self.forget_gate:                  # S005: every path, doc=None included (model refuses varlen)
             bias = self.forget_bias(x, fg)
-        if mask is not None and not isinstance(mask, torch.Tensor):
+        if isinstance(meta, list):            # S015 meta pass: keep this layer's meta keys and values
+            meta.append((k, v))
+        if meta is not None and not isinstance(meta, list):
+            out = arch2.meta_attend(q, k, v, meta, mask, self.n_rep)   # S015: meta keys + own keys
+        elif mask is not None and not isinstance(mask, torch.Tensor):
             out = mask.attend(q, k, v)        # docattn.VarlenDocs (GQA inside the kernel)
         else:
             k_, v_ = repeat_kv(k, self.n_rep), repeat_kv(v, self.n_rep)
@@ -183,24 +217,33 @@ class Attention(nn.Module):
                 out = F.scaled_dot_product_attention(q, k_, v_, is_causal=True)
             else:  # Planck: causal AND same-document, built by the model
                 out = F.scaled_dot_product_attention(q, k_, v_, attn_mask=mask)
+        return self._out(out, x, B, T), v_local
+
+    def _out(self, out, x, B, T):
+        """The gate (when on) and o_proj on the heads' outputs (B, H, T, hd)."""
         if self.attn_gate:
             gate = 2.0 * torch.sigmoid(self.attn_gate_proj(x))           # (B, T, H)
             out = out * gate.transpose(1, 2).unsqueeze(-1).to(out.dtype)
         out = out.transpose(1, 2).reshape(B, T, self.n_heads * self.head_dim)
-        return self.o_proj(out), v_local
+        return self.o_proj(out)
 
 
 class SwiGLU(nn.Module):
     """From Ultra: down(silu(gate(x)) * up(x))."""
 
-    def __init__(self, d: int, hidden: int):
+    def __init__(self, d: int, hidden: int, lin=nn.Linear):
         super().__init__()
-        self.gate_proj = nn.Linear(d, hidden, bias=False)
-        self.up_proj = nn.Linear(d, hidden, bias=False)
-        self.down_proj = nn.Linear(hidden, d, bias=False)
+        self.gate_proj = lin(d, hidden, bias=False)
+        self.up_proj = lin(d, hidden, bias=False)
+        self.down_proj = lin(hidden, d, bias=False)
 
     def forward(self, x):
         return self.down_proj(F.silu(self.gate_proj(x)) * self.up_proj(x))
+
+    def forward_d(self, x, conv, skip=None):
+        """S019 Canon site D: the conv on cat(gate, up) before the activation (the released LlamaCanonMLP)."""
+        g, u = conv(torch.cat([self.gate_proj(x), self.up_proj(x)], dim=-1), skip).chunk(2, dim=-1)
+        return self.down_proj(F.silu(g) * u)
 
 
 class CanonConv(nn.Module):
@@ -235,27 +278,37 @@ class Block(nn.Module):
     """From Ultra: pre-norm attention + SwiGLU with residuals. Planck: the norm scale is
     passed per call (effective depth), and mlp_hidden = 0 drops the MLP sublayer."""
 
-    def __init__(self, cfg: PlanckConfig, has_vr: bool, shared_qk=None):
+    def __init__(self, cfg: PlanckConfig, has_vr: bool, shared_qk=None, u: int = 0):
         super().__init__()
         self.attn_norm = RMSNorm(cfg.d_model, cfg.rms_eps)
         self.attn = Attention(cfg, has_vr, shared_qk)
         self.has_mlp = cfg.mlp_hidden > 0
         if self.has_mlp:
             self.mlp_norm = RMSNorm(cfg.d_model, cfg.rms_eps)
-            self.mlp = SwiGLU(cfg.d_model, cfg.mlp_hidden)
+            Mlp = arch2.ReluSquaredMLP if cfg.mlp_act == "relu2" else SwiGLU      # S010
+            self.mlp = Mlp(cfg.d_model, cfg.mlp_hidden, arch2.linear_cls(cfg))
+        if cfg.hyper_connections:   # S013: one hyper-connection per sublayer (k = 2u attention, 2u + 1 MLP)
+            self.hc_attn = arch2.HyperConn(cfg.d_model, cfg.hyper_connections, 2 * u)
+            if self.has_mlp:
+                self.hc_mlp = arch2.HyperConn(cfg.d_model, cfg.hyper_connections, 2 * u + 1)
         # Planck (S004): Canon convs on the normed input of attention (A) and of the MLP (C)
         sites = cfg.canon_sites()
         self.canon_a = CanonConv(cfg.d_model, cfg.canon_kernel) if "A" in sites else None
         self.canon_c = CanonConv(cfg.d_model, cfg.canon_kernel) if "C" in sites else None
+        self.canon_d = CanonConv(2 * cfg.mlp_hidden, cfg.canon_kernel) if cfg.canon_d() else None   # S019
+
+    def mlp_out(self, h, canon_skip=None):
+        """The MLP sublayer's output on its normed input h (S019: through site D when built)."""
+        return self.mlp(h) if self.canon_d is None else self.mlp.forward_d(h, self.canon_d, canon_skip)
 
     def forward(self, x, cos, sin, v1=None, norm_scale: float = 1.0, mask=None, canon_skip=None, fg=None,
-                smear=None):
+                smear=None, meta=None):
         h = self.attn_norm(x)
         if norm_scale != 1.0:
             h = h * norm_scale
         if self.canon_a is not None:        # every path (doc=None, mask, varlen); skip from doc
             h = self.canon_a(h, canon_skip)
-        a, v_local = self.attn(h, cos, sin, v1, mask, fg, smear)
+        a, v_local = self.attn(h, cos, sin, v1, mask, fg, smear, meta=meta)
         x = x + a
         if self.has_mlp:
             h = self.mlp_norm(x)
@@ -263,8 +316,31 @@ class Block(nn.Module):
                 h = h * norm_scale
             if self.canon_c is not None:
                 h = self.canon_c(h, canon_skip)
-            x = x + self.mlp(h)
+            x = x + self.mlp_out(h, canon_skip)
         return x, v_local
+
+    def forward_hc(self, H, cos, sin, v1=None, norm_scale: float = 1.0, mask=None, canon_skip=None, fg=None,
+                   smear=None):
+        """S013 hyper-connections: H (B, T, n, d) streams; each sublayer (its own pre-norm, norm scaling and Canon)
+        reads h_in = A_m(H)^T H and writes H <- B(H)^T out + A_r(H)^T H (arch2.HyperConn)."""
+        h_in, Hn = self.hc_attn.width(H)
+        h = self.attn_norm(h_in)
+        if norm_scale != 1.0:
+            h = h * norm_scale
+        conv_a, conv_c = self.canon_a, self.canon_c
+        if conv_a is not None:
+            h = conv_a(h, canon_skip)
+        a, v_local = self.attn(h, cos, sin, v1, mask, fg, smear)
+        H = self.hc_attn.depth(H, Hn, a)
+        if self.has_mlp:
+            h_in, Hn = self.hc_mlp.width(H)
+            h = self.mlp_norm(h_in)
+            if norm_scale != 1.0:
+                h = h * norm_scale
+            if conv_c is not None:
+                h = conv_c(h, canon_skip)
+            H = self.hc_mlp.depth(H, Hn, self.mlp(h))
+        return H, v_local
 
 
 def norm_scale_for(cfg: PlanckConfig, pos: int) -> float:

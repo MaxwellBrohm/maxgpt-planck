@@ -37,6 +37,8 @@ from model import build_model, ce_chunk_rows, compile_forward, compile_mode  # n
 from mtp import MTPHead, mtp_settings   # noqa: E402
 from optim import make_optimizer       # noqa: E402
 from selftest import run_selftests     # noqa: E402
+from span import span_settings         # noqa: E402
+from top import TOPHead, top_settings  # noqa: E402
 from trainer import Trainer            # noqa: E402
 
 
@@ -147,6 +149,10 @@ def main(argv=None) -> int:
     n_params = count_module(model)["total"]
     mtp, mtp_weight = mtp_settings(tc)     # S006 (train.mtp, mtp.py): 0 = off, the default
     head = MTPHead(mcfg.d_model, mcfg.rms_eps).to(device) if mtp else None   # training only, draws nothing
+    if top_settings(tc):                   # S012 (train.top, top.py): default off; the TOP head copies tok_emb
+        if mtp:
+            raise ValueError("train.top and train.mtp are two arms (S012, S006), not one")
+        head = TOPHead(model.tok_emb.weight, mcfg.seq_len).to(device)
     dmode = cfg["data"].get("mode", "pack")
     # packed-row attention kernel (docattn.py); auto = varlen on cuda+bf16, else mask
     doc_attn = resolve_doc_attn(tc.get("doc_attn", "auto"), device, precision)
@@ -176,11 +182,14 @@ def main(argv=None) -> int:
         assert init_ck["model_cfg"] == mcfg.to_dict(), "init_from checkpoint has another model shape"
         check_data_seed(init_ck, data_seed, cfg, "the init_from checkpoint")
     sched, stable_pts = build_schedule(sc, total_steps, n_params, batch_tokens, init_ck)
+    span = span_settings(tc, mcfg.seq_len, sched.total_steps, dmode)   # S017: None = off, the default
+    if span is not None and head is not None:
+        raise ValueError("train.span_curriculum with train.top or train.mtp is refused (one change per arm)")
 
     meta = {"model_cfg": mcfg.to_dict(), "n_params": n_params, "prereg_sha256": prereg["sha256"],
             "config_sha256": cfg_sha, "seed": seed, "precision": precision}
     if head is not None:                   # n_params stays the deployed model's total
-        meta["mtp_params"] = sum(p.numel() for p in head.parameters())
+        meta[f"{getattr(head, 'tag', 'mtp')}_params"] = sum(p.numel() for p in head.parameters())
     if "data_seed" in cfg:                 # E3 Part 3: in the checkpoints only when set
         meta["data_seed"] = data_seed
     tr = Trainer(model=model, optimizer=opt, loader=loader, sched=sched, device=device, amp=amp,
@@ -188,7 +197,7 @@ def main(argv=None) -> int:
                  log_every=int(tc.get("log_every", 10)), ckpt_every=int(tc.get("ckpt_every", 500)),
                  keep_last=int(tc.get("keep_last", 2)), stable_points=stable_pts, meta=meta,
                  lazy_metrics=bool(tc.get("lazy_metrics", False)), mtp=head, mtp_weight=mtp_weight,
-                 forward=fwd, ce_chunk=ce_chunk)
+                 forward=fwd, ce_chunk=ce_chunk, span=span)
 
     if (cfg.get("eval") or {}).get("rc12"):   # off unless eval.rc12.every > 0 (rc12_eval.py)
         from rc12_eval import make_hook
@@ -237,8 +246,12 @@ def main(argv=None) -> int:
             start["compile_backend"] = tc["compile_backend"]
     if ce_chunk:
         start["ce_chunk_rows"] = ce_chunk
-    if head is not None:                    # S006: deployed total (n_params) and training-only, apart
+    if head is not None and tr.aux_tag == "mtp":   # S006: deployed total (n_params) and training-only, apart
         start["mtp"] = {"heads": mtp, "weight": mtp_weight, "training_only_params": meta["mtp_params"]}
+    if head is not None and tr.aux_tag == "top":   # S012: the same, W = seq_len, weight 1
+        start["top"] = {"window": head.window, "weight": 1.0, "training_only_params": meta["top_params"]}
+    if span is not None:                    # S017
+        start["span_curriculum"] = {"short": span[0], "until_step": span[1]}
     if ind is not None:                     # SCREENS C6: logging only, recorded when on
         start["induction"] = {"every": ind.every, "file_sha256": ind.file_sha256, "gate": ind.gate_rows is not None}
     if "data_seed" in cfg:                  # E3 Part 3: in the start record only when set

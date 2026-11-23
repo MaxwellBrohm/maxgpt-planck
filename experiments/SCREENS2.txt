@@ -14,9 +14,10 @@ C6 readings were read before this was written (they are committed, ede95ce); no 
 This file is the batch overview AND the COMMON block (B1-B9) that every S0xx/notes.txt names as part of its
 pre-registration. B1-B9 are SCREENS.txt's C1-C9 with the amendments that batch 1 accumulated, adapted; where a clause
 here says "as C<n>", SCREENS.txt's text applies unchanged. Each notes.txt states only what differs.
-FREEZE: not before an independent critique round (recorded at the end as CHANGES AFTER CRITIQUE) and Max's sight of
-the four additions marked (+) below. Until then this is a draft: the generated configs and prereg.yaml files may
-name it (they hold no value), but none may be queued or run, and no batch 2 value may exist, before the freeze is
+FREEZE: not before an independent critique round (recorded at the end as CHANGES AFTER CRITIQUE) and Max's sight of the
+four additions marked (+) below and of S021 (it joined on a delegation, not on his answer; round 4, P2, 2026-11-21:
+CHANGES AFTER CRITIQUE (ROUND 4) at the end). Until then this is a draft: the generated configs and prereg.yaml files
+may name it (they hold no value), but none may be queued or run, and no batch 2 value may exist, before the freeze is
 committed (VERIFY FINDINGS, D2, below).
 
 WHY THIS BATCH, AND WHY THESE BETS
@@ -297,8 +298,8 @@ CODE THAT MUST LAND FIRST (harness/ and experiments/screens/ are W1's paths; bat
   Shared (experiments/screens): a batch 2 registry (arms, allowed keys, classes, k 5, seeds 1 and 101-105, the
   base2_s<seed> and own-BASE names, run root SCREENS2), the config generator and its B2 refusals, analyze.py with B4
   (1)-(5) (per-arm noise checks for every class, each watched failing on a mutant that skips it), B6's widened matched
-  LR and batch-2 onset sigma, B7's 18-contrast Holm family (13 until 2026-10-12, 17 until round 2) and OWN-SIZE list,
-  B4 (5)'s SEQUENTIAL
+  LR and batch-2 onset sigma, B7's 19-contrast Holm family (13 until 2026-10-12, 17 until round 2, 18 until S021;
+  round 4, P3) and OWN-SIZE list, B4 (5)'s SEQUENTIAL
   RULE (screens2_seq.py, 2026-10-12) wired into analyze2 with seeds 106-110 allowed only for look-2 runs, B1's REPLAY
   GATE (no arm verdict printed while a replay is out of its bar), S018's depth reading; no cap code (cap_check must not
   run for batch 2: a test).
@@ -554,10 +555,11 @@ below, which holds no batch 2 value)
       done. No interim pooled check is run, and no SIA family verdict (look 1 or 2) is read, printed or recorded before
       that check is recorded in a dated entry; contrasts of the other classes are read when their own look 1 is done.
       ORDER 2 is seed-major, so the pool completes with the last seed set. If a dated entry records that the queue
-      stopped (B8's E4 pause, a FLAG) with some SIA family look 1 not done, the pool closes at that entry over the
-      contrasts done; a contrast whose look 1 finishes later is read with the closed pool's outcome and its own per-arm
-      check, and never reopens the pool. So the outcome is decided once, before any SIA family verdict, and holds at
-      both looks; no recorded verdict is ever re-read by it.
+      stopped open-ended (B8's E4 pause, or a stop recorded with no planned end) with some SIA family look 1 not done,
+      the pool closes at that entry over the contrasts done (a FLAG resolved before the last seed set leaves the pool
+      open; round 4, P5, 2026-11-21); a contrast whose look 1 finishes later is read with the closed pool's outcome and
+      its own per-arm check, and never reopens the pool. So the outcome is decided once, before any SIA family verdict,
+      and holds at both looks; no recorded verdict is ever re-read by it.
     BOUND  C4's sqrt(chi2(0.95, df) / df) treats the residuals as independent. They are not: base2 is the reference
       of 7 family contrasts and base2v8 of 2, and s019_acd and s020_kv are the arm of two each. The bound is instead
       the 95th percentile, under the null, of the pooled SD over the class reference for the ACTUAL pool's pairing
@@ -756,8 +758,8 @@ STILL OWED (2026-10-12; none of it is done by this entry)
   - screens2.py's generated prereg.yaml text (found in the round 3 step; 11 uncommitted files under S0xx/configs and
     screens/configs2) still reads "INCONCLUSIVE (final at k 5, B4 (5))", t(0.975) as the only threshold and "Holm
     over batch 2's 13 contrasts": it is rewritten to the SEQUENTIAL RULE (c1, c2, look 2, the PROSE guard), the
-    18-contrast family, round 3's pooled check and S017's class before the configs are regenerated and committed,
-    with a test of the prereg text watched failing on the old wording.
+    19-contrast family (round 4, P3), round 3's pooled check and S017's class before the configs are regenerated and
+    committed, with a test of the prereg text watched failing on the old wording.
   - screens2_lib: S019 and S020 in SCREENS2 (S019's E1 pairing s019_acd with s019_ac; both S019 arms at one setting;
     S020's three arms, V2 pairing s020_kv with s020_raw, all three at one setting; round 2, M1), ORDER2, NAME2_RE
     (s019, s020), SEEDS2 106-110 allowed only for look-2 runs (a refusal test), plans2 for look 2.
@@ -929,3 +931,121 @@ and its authors' released code through a web fetch that returns summaries, as S0
   FOR OTHER WORKFLOWS: T001's owner: PaTH on the toy (a fifth R2 candidate, reported beside stick-breaking under a new
   pre-registration, R2's pick standing) is P-020's own-size test for PaTH; S021's NAIVE and CHUNKED forms could be
   ported to T001's layers.py.
+
+CHANGES AFTER CRITIQUE (ROUND 4) AND THE PORT (2026-11-21 and 2026-11-22, Claude; before any batch 2 value: no batch 2
+run has been queued or run, no S021 config exists, nothing was committed by this step and it did not contact the PC)
+  WHY. On 2026-10-19 the Build step died on an API error between wiring S021 into blocks.py and model.py, and Verify and
+  Commit+Launch never ran. Its uncommitted tree was ported onto origin/main on 2026-11-21. This step finished the build
+  on the Mac from that state (CPU only, 2026-11-21), applied critique round 4's LOW findings (P1-P5, the 10-19
+  critique:r2 report, clean), and on 2026-11-22 re-ran every Mac check, dry-ran the PC kit and fixed what that found.
+  ROUND 4 (each edited in place, dated): P1 S021's init-isolation test runs at BASE's MLP width (PaTH drawn last, BASE
+  bitwise); "keeps the pairing's draws common" is deleted (false at mlp_hidden 465). P2 FREEZE also needs Max's sight
+  of S021 (it joined on a delegation, not on his answer). P3 the two stale "18-contrast" lines read 19. P4 S014's
+  role_segments is a list; S020's value residual source is layer 0. P5 the pooled SIA check closes early only on an
+  open-ended stop (E4's pause or a stop with no planned end); a FLAG resolved before the last seed set leaves it open.
+  S021's REGISTERED CHECKS and S019's site D check were read on 10-19 before each flag was written and never recorded;
+  both are recorded now in their notes (every value matches; QK-norm is S021's registered difference).
+  S021 CODE (harness, default off; 2026-11-21): path.py (the three forms; the decoding step with a cache; the whole
+  attention under activation checkpointing, so one layer's T x T tensors are live at a time, as S021's ENGINE assumes;
+  bitwise equal gradients), model.py (PaTH drawn last, block by block; the conv's document starts; varlen refused),
+  docattn.py (set_doc_attn refuses varlen), config.py (refused with canon, qk_share and kv_tie beside forget_gate,
+  smear_key and every batch 2 flag), decode.py, attn_diag.py, testutil ARMS. Tests test_screen2_path.py,
+  test_screen2_path_model.py, test_screen2_path_run.py and 3 CUDA tests in test_screen2_cuda.py; mutants group b2_path.
+  The two mutants left stale on 10-19 (post_after_rope, value_in_to_dict) are retargeted.
+  S021 TOOLS (experiments/screens; 2026-11-21): screens2_lib.SETTING_FIRST (no S021 config until a logged ENGINE2 edit
+  names m8 or m4 after its smoke; check2 refuses any other setting), screens2.py smoke (the smoke's configs, in an
+  exported tree only), analyze2's OWN BASE CHECK (base2m8 against s005_base by B1's bar; a FLAG holds back H1 alone),
+  diag2_lib path2 (attended distance for the arm and its own BASE, mean beta and the share above 1), the PC kit's steps
+  C2 and E. Tests test_screens2_s021.py; mutants mutants_screens2c.py. l_has_code_always (mutants_screens2b) is now read
+  by test_screens2_s021.py: once path_attn existed, the look-2 test file could no longer kill it.
+  THE PORT'S VERIFY (2026-11-22; a second agent of the port, so not START MARK (3)'s independent check):
+  - pc2/make_s2cuda_kit.sh had never built a kit. zsh reads "$FULL:harness/config.py" as $FULL with its :h modifier
+    (".arness/config.py"), so every commit was refused as "no batch 2 flags". Fixed ("${FULL}:..."), and the kit's
+    s2cuda.sh now comes from the commit, not the working tree. New test tests/test_s2cuda_kit.py (a scratch commit in a
+    disposable shared clone: the kit builds, its sums verify, ref is 77ab43f and new the commit, the refusals, and
+    step E's "screens2.py smoke S021.path --setting m8" in the extracted tree); watched failing on the old script.
+  - pc2/s2cuda.sh step E's registered fallback to m4 could not run: the m8 smoke leaves its run directory, and
+    smoke2.py refuses an out_dir that is not empty, so an arm over the card at m8 read "setting none" (a FLAG) without
+    trying m4. Fixed (the arm's scratch run directory is removed before each setting). New test
+    tests/test_s2cuda_dry.py runs the real script against fakes of the PC (HOME, kit, nvidia-smi, flock, df, the venv's
+    python; the fake smoke2.py refuses a non-empty out_dir as gate_smoke.paths does): pass at m8 (bash 5 and /bin/bash
+    3.2), the m4 fallback, none, mutant B passing, STOP; watched failing on the old script (it read "setting none").
+  - Nothing held attend to its checkpoint: with recompute switched off every test stayed green, while S021's ENGINE
+    (and the m8 fit) assume it. New test test_recompute_keeps_no_t_by_t_tensor_for_backward (no float tensor ending in
+    (T, T) saved for backward with it on; one per layer at least with it off); mutant path_recompute_off.
+  - 16 verifier mutants of its own on S021 and S020 (w normalised over all KV heads, qk_share and kv_tie accepted,
+    decode without the scale, the conv stopping a tap early, v not drawn, b unused, b drawn, attn_diag's beta not
+    repeated for GQA, the mask ignored, a query reading the next key in its chunk, the Householder sign, v in the scalar
+    group, the budget without b, values smeared with the keys' alpha, recompute off): 15 killed by the existing tests,
+    the 16th (recompute off) after its new test. All 16 joined the registry (b2_path 15, b2_smear2 v_key_alpha), and
+    9 for the kit and its driver joined mutants_screens2c.py.
+  - The 11-21 mutant d_path2_beta_all_tokens (path2's beta over padded tokens too) survived its first run: the test
+    read path2 one row per batch, so nothing was ever padded. test_c6_jobs_and_path2 now also reads both rows in one
+    batch and requires every reading equal to the one-row reading; the mutant is killed.
+  - Configs: screens2.py check passes all 56 (17 arms x 3 g and base2_s101..105); each arm differs from base2 in
+    exactly its registry keys (plus micro 8 x accum 2 on the v8 arms), the same at every g; base2_s101..105 differ only
+    in name, out_dir and seed. The extracted kit's step E writes s021_path_g1_s1 (path_attn, mlp_hidden 465, mask, micro
+    8 x accum 2) and base2m8_s101, and refuses v8. launch_screens2.sh dry (a scratch bundle, fake cmd.exe): clones into
+    qcode/<commit12>, reads plans2/CURRENT2 (screens2_select) and execs the clone's screens2_waiter.sh.
+  RESULTS ON THE MAC (CPU, 2026-11-22, every run under the shared lock, one at a time; per-file tables in the port's
+  status note; no batch 2 value: smokes are labelled smoke and never read):
+    harness suite 1,255 passed, 124 skipped (all CUDA-only), 0 failed (port baseline before 11-21: 1,182 / 119 / 0).
+    screens suite 1,160 passed, 6 skipped, 1 failed: batch 1's guard test_screens_robust_code.py, failing by design
+      while plans/CURRENT names robustness_k5 (port baseline before 11-21: 1,142 / 6 / the same 1).
+    harness mutation_check.py, every group: 316 of 316 as expected (314 killed, the 2 registered equivalents survive);
+      batch 2's groups 148 (b2_path 41, b2_smear2 18, b2_canond 11, the 10-12 groups 78), batch 1's 168.
+    mutation_screens2.py: 115 (39 + 57 + 19): 114 killed on the first run; d_path2_beta_all_tokens killed after its
+      test fix above. l_has_code_always survives its old test file and is killed by test_screens2_s021.py.
+    CPU smokes at the 5M shape (each arm's real config, mask engine, micro 2 x T 2048, fp32, the leak self-tests, 3
+      steps): all 17 model arms pass (finite falling loss, finite gradients, every parameter with a gradient, params
+      equal to count_analytic: S021 5,011,693, S019 acd 5,053,653, S020 kv 5,010,181). s021_path's CPU step is about
+      x4.3 base2's (HOURS assumes x3 on the GPU; the PC smoke decides); its saved-for-backward bytes per row are
+      base2's (744 against 751 MiB), as the checkpoint intends. S012 and S017 are train-level keys, covered by their
+      CPU run tests.
+  PC PLAN (what still needs the RTX 5070, in order; every GPU step under ~/planck/locks/gpu.lock; hours are planning
+  estimates, NO CAP):
+    1 Kit (Mac, after the commit; any commit with this strand's paths works, a branch included, since it is built by
+      git archive): zsh experiments/screens/pc2/make_s2cuda_kit.sh <commit> <OUT outside the repo>; copy
+      s2cuda_ref.tgz, s2cuda_new.tgz and s2cuda.sha256 into the PC's planck-kit; then pcdetach.sh OUT/s2cuda.sh.
+    2 s2cuda.sh on the PC, one gpu.lock hold, about 1 to 1.5 h (A and B parity 10 to 30 min, C and C2 CUDA tests 15 to
+      40 min, D five 300-step smokes and S017 to step 3,830 about 20 min, E S021 at m8 and base2m8 about 5 to 10 min,
+      m4 too if m8 is over). Verify from the Mac: ~/planck/logs/s2cuda.log ends "DONE ok"; RESULT A rc 0, B rc 1, C and
+      C2 rc 0, every D rc 0, "RESULT E setting m8" (or m4); the JSON under ~/planck/dev/s2cuda_<time>/results/.
+    3 Mac: a dated entry with the smoke lines (tok/s, peak GiB, mem_fit) replacing HOURS' assumed factors; S019's and
+      S020's settings from their smokes; the logged ENGINE2 edit "S021.path": "m8" (or "m4"), then screens2.py build
+      (S021's three g-checks and the plan's last three lines) and screens2.py check.
+    4 Gates (no GPU): Max's sight of S021 and the freeze committed; the FIXED log; robustness_k5 off plans/CURRENT, then
+      harness/ on main with the suites green on an export of the index; boot2/45_screens2.sh installed in boot.d (pc/
+      owner); START MARK (3)'s independent verify, CONFIRMED; then the start mark.
+    5 Launch: git bundle create planck-kit/planck_screens2.bundle main; pcdetach.sh experiments/screens/
+      launch_screens2.sh. Selection about 23.8 h, seed sets about 44.5 h (68.3 h registered), up to about 168 h with
+      every conditional run (HOURS, revised 2026-10-19).
+  STILL OWED (ORDER 0, otherwise unchanged): steps 1 to 5 above; the CUDA checks of VERIFY FINDINGS N1 (b) and (c) are
+  steps 2 A to C.
+
+CHANGES AFTER THE PORT REVIEW (2026-11-22/23, Claude, the port's fixer step; before any batch 2 value: nothing was
+committed, no PC contact, no batch 2 run)
+  WHY. An adversarial review of the ported strand (a fresh reviewer; finding 1 and notes 4, 5) found that the PC kit
+  could not have passed: every 300-step smoke of step D would have failed, and step E would have read "setting none".
+  - smoke2.py's falling-loss rule wanted 40 logged losses. The trainer logs every train.log_every steps (10 in every
+    batch 2 config, from E2's base5m.yaml) and at the stop step, so 300 steps give 30 records and no 300-step smoke
+    could pass; only S017's 3,830-step smoke could. Fixed: loss_falling needs at least 20 logged losses and the mean
+    of the first third above the last third's; the verdict is one function (judge) that main uses. New test
+    tests/test_smoke2.py (11): the rule, every part of the verdict, the smoke table against s2cuda.sh's lines, each
+    smoked config's resolved log_every giving 20 records or more at its step count, and smoke2.main end to end on the
+    CPU (the real trainer, 300 steps at log_every 10 on synthetic data, torch.cuda's memory calls faked): 30 records,
+    pass. Watched failing on the old smoke2.py (the end-to-end case: loss_falling false, pass false, exit 1).
+  - Step B (the parity mutant) took any rc 1 as the catch, but default_parity also exits 1 on a traceback. It now
+    needs rc 1 and the line "[default_parity] FAIL". Dry test test_a_crashed_mutant_b_is_no_catch.
+  - The busy or hot GPU guard under the lock retried forever. It stops the run after 30 checks (queue_lib.sh's
+    gpu_lock bound). Dry test test_a_busy_gpu_stops_after_30_checks, watched failing on the old script (a timeout).
+  - Mutants (tests/mutants_screens2c.py, 19 -> 30): s_falling_40, s_falling_any_count, s_falling_halves,
+    s_falling_ends, s_pass_not_falling, s_pass_any_fit, s_pass_no_selftest, s_error_record_ok, s_switch_ignored,
+    c_b_rc_only, c_gpu_busy_unbounded; c_b_wants_0 retargeted (its old text is gone).
+  RESULTS (CPU, the port's final lane, every run under the shared lock): harness suite 1,255 passed, 124 skipped (all CUDA-only), 0 failed;
+    screens suite 1,173 passed, 6 skipped, 1 failed (batch 1's guard test_screens_robust_code.py, by design while
+    plans/CURRENT names robustness_k5; the 13 new tests are test_smoke2.py's 11 and test_s2cuda_dry.py's 2); harness
+    mutation_check.py, every group: 316 of 316 as expected (the harness is unchanged by this step);
+    mutation_screens2.py: 126 of 126 killed (39 + 57 + 30). The worktree's files hashed equal before and after the
+    lane (2026-11-23 00:00 to 07:42). Only this entry's RESULTS line was written after it.
+  PC PLAN: unchanged (steps 1 to 5 above). The smoke numbers of step 2 D and E are now readable as pass or fail.

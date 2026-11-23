@@ -1,6 +1,6 @@
 """SCREENS2 B4 (5) SEQUENTIAL RULE (experiments/SCREENS2.txt, entry "SEQUENTIAL RULE", 2026-10-12): C7 read as a
 two-look group-sequential design. Look 1 at k 5 (seeds 101-105); a contrast INCONCLUSIVE there (after B4 (3)) runs
-seeds 106-110 for the arm AND its reference (base2, an own BASE, base7 or S019's canon_ac) and is read once more at
+seeds 106-110 for the arm AND its reference (base2, an own BASE, base7, s019_ac or s020_raw) and is read once more at
 k 10 (look 2), which is final. Stdlib only (scipy is not in Planck's venv); no file is read here.
 
   spend      Lan-DeMets Pocock-type alpha spending, alpha(t) = 0.025 ln(1 + (e - 1) t), one-sided per direction
@@ -12,6 +12,8 @@ k 10 (look 2), which is final. Stdlib only (scipy is not in Planck's venv); no f
              -dbar > thr and, at look 1, every d_s < 0 (C7); at look 2 at least sign_min(k2) of the d_s < 0 (9 of 10:
              a one-sided sign test no weaker than C7's every-seed clause at k 5, p <= 1/32); WORSE mirrored;
              EQUAL |dbar| + thr < delta; p is the stagewise-ordering p (look 1: C7's two-sided t p)
+  guard      F(PROSE)'s guard and its sources at ONE look (round 2, M2): C7's t(0.975, df) at every look, never c1
+             or c2; look 1 every d_s on one side (C7 exactly), look 2 at least sign_min(k) of them; labels as C7
 The error control does not depend on the sign clauses, the EQUAL stop or B4 (3): each only removes crossings, so
 P0(BETTER) <= 0.025 (and WORSE, and EQUAL at |mu| = delta, by the same boundaries) under C7's t model.
 """
@@ -150,6 +152,25 @@ def reading(d: list[float], sd: float, df: int, base_mean: float, look: int, k1:
     p = 0.0 if not math.isfinite(dbar) else p_stagewise(abs(dbar) / se, look, df, b["k1"], b["k2"])
     return {"label": label, "d": d, "k": k, "dbar": dbar, "thr": thr, "c": c, "need": need, "delta": delta,
             "sd_ref": sd, "df": df, "look": look, "p_two_sided": p}
+
+
+def guard(d: list[float], sd: float, df: int, base_mean: float, look: int) -> dict:
+    """F(PROSE) (and its sources) at one look (SCREENS2 SEQUENTIAL RULE, PROSE GUARD): thr = t(0.975, df) x sd /
+    sqrt(k) at each look; look 1 needs every d_s on the side, look 2 sign_min(k); EQUAL as C7; p is C7's t p."""
+    if look not in (1, 2):
+        raise ValueError(f"look {look}")
+    k = len(d)
+    need = k if look == 1 else sign_min(k)
+    dbar = A.INF if any(x == A.INF for x in d) else sum(d) / k
+    se = sd / math.sqrt(k)
+    thr, delta = t_ppf(1 - ALPHA, df) * se, A.DELTA * base_mean
+    better = -dbar > thr and sum(x < 0 for x in d) >= need
+    worse = dbar > thr and sum(x > 0 for x in d) >= need
+    equal = abs(dbar) + thr < delta
+    label = "BETTER" if better else "WORSE" if worse else "EQUAL" if equal else "UNRESOLVED"
+    p = 0.0 if not math.isfinite(dbar) else 2 * (1 - t_cdf(abs(dbar) / se, df))
+    return {"label": label, "d": d, "k": k, "dbar": dbar, "thr": thr, "c": t_ppf(1 - ALPHA, df), "need": need,
+            "delta": delta, "sd_ref": sd, "df": df, "look": look, "p_two_sided": p}
 
 
 def extends(verdict: str) -> bool:

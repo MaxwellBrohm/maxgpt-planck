@@ -42,16 +42,48 @@ def count_analytic(cfg: PlanckConfig) -> dict:
         if u in vr:
             n += 3                              # vr_scale + vr_alpha[2]
         if cfg.mlp_hidden > 0:
-            n += d + 3 * d * cfg.mlp_hidden     # mlp_norm + SwiGLU
+            n += d + (2 if cfg.mlp_act == "relu2" else 3) * d * cfg.mlp_hidden   # mlp_norm + SwiGLU (S010 relu2: 2)
         n += len(cfg.canon_sites()) * d * cfg.canon_kernel   # S004 Canon kernels (0 when off)
+        n += cfg.canon_d() * 2 * cfg.mlp_hidden * cfg.canon_kernel   # S019 site D on cat(gate, up)
         if cfg.forget_gate:
             n += cfg.n_heads * (d + 1)          # S005 forget gate w (H, d) + b (H,)
         if cfg.smear_key:
             n += cfg.n_kv_heads                 # S007 smeared-key alpha, one per KV head
+        if cfg.smear_value:
+            n += cfg.n_kv_heads                 # S020 value-smear beta, one per KV head
+        if cfg.path_attn:                       # S021 PaTH: D_w, U_w, conv taps, v, b (path.py)
+            n += 32 * d + hkv * 32 + hkv * 3 + cfg.n_kv_heads * (d + 1)
+        n += _batch2_block(cfg, u, d, hq, hkv)
         blocks += n
     emb = cfg.vocab_size * d * (1 if cfg.tie_embeddings else 2)
-    body = blocks + d                           # + final norm
+    body = blocks + d + _batch2_model(cfg, d)   # + final norm (+ batch 2 model-level parameters)
     return {"total": emb + body, "embedding": emb, "body": body}
+
+def _batch2_block(cfg: PlanckConfig, u: int, d: int, hq: int, hkv: int) -> int:
+    """SCREENS batch 2 per unique block (0 when every flag is off)."""
+    n, h = 0, cfg.mlp_hidden
+    if cfg.multipliers:                         # S011: r (out) + c (in) per block matrix; a shared W_q/W_k once
+        owner = cfg.qk_owner(u)
+        if owner == u:
+            n += (hq + d) + (hkv + d)
+        n += (0 if cfg.kv_tie else hkv + d) + (d + hq)
+        if h > 0:
+            n += (2 if cfg.mlp_act == "relu2" else 3) * (h + d)
+    if cfg.hyper_connections:                   # S013: per sublayer d(n + 2) + n(n + 2) + 2
+        k = cfg.hyper_connections
+        n += (2 if h > 0 else 1) * (d * (k + 2) + k * (k + 2) + 2)
+    return n
+
+def _batch2_model(cfg: PlanckConfig, d: int) -> int:
+    """SCREENS batch 2 model-level parameters (0 when every flag is off)."""
+    n = 0
+    if cfg.dwa:                                 # S013: DWA i has i + 2 weights, i = 0..depth-1
+        n += cfg.depth * (cfg.depth + 3) // 2
+    if cfg.role_segments:                       # S014: 4 learned rows (the "none" row is a buffer)
+        n += 4 * d
+    n += cfg.meta_tokens * d                    # S015
+    n += cfg.mos * (d * d + d)                  # S016: W_k (d x d) and the prior row, per component
+    return n
 
 
 def count_mtp(cfg: PlanckConfig, mtp: int) -> int:
@@ -60,6 +92,11 @@ def count_mtp(cfg: PlanckConfig, mtp: int) -> int:
     run record reports the two apart (runs.jsonl start: n_params and mtp.training_only_params)."""
     return mtp * (cfg.d_model * cfg.d_model + cfg.d_model)
 
+
+def count_top(cfg: PlanckConfig) -> int:
+    """S012 (train.top; top.TOPHead): TRAINING-ONLY parameters of the TOP head U_TOP (vocab x d). Never in
+    count_analytic, as count_mtp."""
+    return cfg.vocab_size * cfg.d_model
 
 @dataclass
 class Constraints:

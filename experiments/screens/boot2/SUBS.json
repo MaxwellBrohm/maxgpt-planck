@@ -1,0 +1,62 @@
+[
+[
+"NAME=screens\n",
+"NAME=screens2\n"
+],
+[
+"OUT=$P/runs/SCREENS\n",
+"OUT=$P/runs/SCREENS2\n"
+],
+[
+"Q=$OUT/queue_screens.txt\n",
+"Q=$OUT/queue_screens2.txt\n"
+],
+[
+"ANY='queue_screens\\.sh|launch_screens\\.sh|(train|preflight)\\.py [^ ]*/experiments/(screens|S00[0-9]_[^/ ]*)/configs/|bpb\\.py [^ ]*/runs/SCREENS/|screens\\.py check'",
+"ANY='queue_screens2\\.sh|launch_screens2\\.sh|screens2_waiter\\.sh|(train|preflight)\\.py [^ ]*/experiments/(screens/configs2|S0(09|1[0-9]|2[0-9])_[^/ ]*/configs)/|bpb\\.py [^ ]*/runs/SCREENS2/|screens2\\.py check'"
+],
+[
+"SCREENS never ran here",
+"SCREENS2 never ran here"
+],
+[
+"' queue start: exp SCREENS, plan '",
+"' queue start: exp SCREENS2, plan '"
+],
+[
+"\"$TS queue start: exp SCREENS\"",
+"\"$TS queue start: exp SCREENS2\""
+],
+[
+"Read launch_screens.log",
+"Read launch_screens2.log"
+],
+[
+"\"${sline##* queue start: exp SCREENS, plan }\"",
+"\"${sline##* queue start: exp SCREENS2, plan }\""
+],
+[
+"[ -f \"$X/queue_screens.sh\" ] || refuse \"no clone of commit $ref at $C (launch_screens.sh made it; no other is used)\"",
+"[ -f \"$X/queue_screens2.sh\" ] || refuse \"no clone of commit $ref at $C (launch_screens2.sh made it; no other is used)\""
+],
+[
+"[ -f \"$X/plans/$plan\" ] || refuse \"no plan $plan in $X/plans\"",
+"[ -f \"$X/plans2/$plan\" ] || refuse \"no plan $plan in $X/plans2\""
+],
+[
+"got=$(sha256sum \"$X/plans/$plan\" | cut -c1-16)",
+"got=$(sha256sum \"$X/plans2/$plan\" | cut -c1-16)"
+],
+[
+"[ \"$got\" = \"$psha\" ] || refuse \"$X/plans/$plan has sha256",
+"[ \"$got\" = \"$psha\" ] || refuse \"$X/plans2/$plan has sha256"
+],
+[
+"Restarted by ~/planck/boot.d/40_screens.sh",
+"Restarted by ~/planck/boot.d/45_screens2.sh"
+],
+[
+"LAUNCH_LOG=$P/logs/launch_screens.log launch 'queue_screens\\.sh --code' \\\n    bash \"$X/queue_screens.sh\" --code \"$C\" --plan \"$X/plans/$plan\"",
+"LAUNCH_LOG=$P/logs/launch_screens2.log launch 'queue_screens2\\.sh --code' \\\n    bash \"$X/queue_screens2.sh\" --code \"$C\" --plan \"$X/plans2/$plan\""
+]
+]

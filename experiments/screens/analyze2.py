@@ -1,0 +1,253 @@
+"""SCREENS2 analyzer: C3 picks, look 1 and look 2 of every contrast (experiments/SCREENS2.txt B1, B4 (1)-(5), B7 with its
+SEQUENTIAL RULE; analyze2_lib, analyze2_pool). Reads run directories only (~/planck/runs/SCREENS2, batch 1's
+~/planck/runs/SCREENS for B1's REPLAY GATE, or copies); runs nothing. B6's onsets and C6 readings: analyze2_b6.py.
+
+  python analyze2.py picks --runs DIR [--out FILE]
+  python analyze2.py look1 --runs DIR --runs1 DIR1 --picks FILE [--pool-record FILE] [--out FILE] [--look2-out FILE]
+  python analyze2.py look2 --runs DIR --look1 FILE [--out FILE]
+picks: C3 per arm through batch 1's analyze.c3_pick (E2's e2pick: pick, PROSE guard, ties to the lower LR, at most 2
+extensions); --picks takes that output (every arm decided, or the command refuses).
+look1: the REPLAY GATE first (base2_s101..105 against batch 1's base_s101..105): a FLAG prints no arm verdict. Then
+every contrast at seeds 101-105; S021's OWN BASE CHECK (2026-11-21: base2m8 against batch 1's s005_base, the same keys,
+by B1's bar) holds back H1 alone when it flags. The SIA family is read only when every family contrast's look 1 is complete (or with
+--pool-record, a closed pool's recorded outcome: SCREENS2 POOLED SIA CHECK ACROSS LOOKS), its pooled check run ONCE.
+--look2-out writes the extension record screens2_reg.LOOK2_FILE wants, with an EMPTY "entry": a person fills in the
+dated entry that records this reading, then commits it (check2 refuses seeds 106-110 until then).
+look2: each extending contrast at k 10, after its replays (base2_s101_rp<n> and its ARM REPLAYS against their s101 runs
+by B1's bar at k 1) and with one fingerprint per pair (a reference rerun <ref>_rr<n> at the arm's fingerprint is used
+when the first run's differs); a missing or failed replay, or a pair across fingerprints, leaves that contrast unread.
+Then Holm over the 19 contrasts' final p (look-2 contrasts at their stagewise p).
+Every directory read is refused if it holds rc12_eval.jsonl (analyze.rc12_guard, C2's RC-12 GUARD).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+import analyze as AN
+import analyze2_lib as A2
+import analyze2_pool as PL
+import fingerprint2 as FP
+import screens2_lib as L2
+import screens2_reg as R
+import screens_lib as L
+
+
+def own_key(c: str) -> str | None:
+    """The OWN-SIZE row of a family contrast; S018's rows take its depth reading (analyze2_b6), not a verdict."""
+    if c.startswith("S018"):
+        return None
+    return c if c in A2.OWN_SIZE else c.split()[0]
+
+
+def values(runs: str, name: str) -> dict | None:
+    return AN.final(runs, name)
+
+
+OWN_BASE1 = {"S021 H1": ("m8", "s005_base")}   # contrast -> (the setting batch 1's run shares, its run prefix)
+
+
+def own_base_check(runs: str, runs1: str, contrast: str, replay: dict) -> dict:
+    """S021 notes OWN BASE CHECK: each base2<setting>_s<seed> beside batch 1's s005_base_s<seed> (mask engine, micro 8 x
+    accum 2) wherever that run exists, by B1's REPLAY GATE bar; outside the bar is a FLAG for the contrast (its verdict
+    is not read). At a setting batch 1 never ran (m4) the check does not apply. base2<setting> - base2 per seed is
+    reported, no rule."""
+    st, pre = OWN_BASE1[contrast]
+    setting = L2.ENGINE2.get(R.CONTRASTS[contrast][0])
+    seeds = A2.LOOK_SEEDS[1]
+    mine = {s: v for s in seeds if (v := values(runs, f"base2{setting}_s{s}")) is not None}
+    b2 = {s: v for s in seeds if (v := values(runs, f"base2_s{s}")) is not None}
+    out = {"setting": setting, "minus_base2": {s: {k: mine[s][k] - b2[s][k] for k in ("CHAT", "PROSE")}
+                                               for s in mine if s in b2}}
+    if setting != st:
+        return {**out, "applies": False, "why": f"batch 1 has no run at setting {setting}", "flag": False}
+    old = {s: v for s in seeds if (v := values(runs1, f"{pre}_s{s}")) is not None}
+    common = [s for s in mine if s in old]
+    if not common:
+        return {**out, "applies": False, "why": f"no {pre}_s<seed> run in batch 1's runs", "flag": False}
+    gate = A2.replay_gate({s: mine[s] for s in common}, {s: old[s] for s in common}, replay)
+    return {**out, "applies": True, "gate": gate, "flag": gate["flag"]}
+
+
+def picks(runs: str) -> dict:
+    AN.rc12_guard(runs)
+    return {f"{s}.{a}": AN.c3_pick(runs, s, a) for s in L2.ORDER2 for a in L2.SCREENS2[s]["arms"] if L2.has_code(s, a)}
+
+
+def decided(pk: dict) -> dict:
+    bad = sorted(k for k, v in pk.items() if not v.get("decided"))
+    if bad:
+        raise AN.Refused(f"picks not decided for {bad} (C3: every arm's pick first)")
+    return {k: v["pick"] for k, v in pk.items()}
+
+
+def pair_values(runs: str, contrast: str, g: dict, seeds) -> tuple[dict, dict, dict, dict]:
+    """(arm values, reference values, arm run names, reference run names) by seed; a missing run is left out."""
+    av, rv, an, rn = {}, {}, {}, {}
+    for s in seeds:
+        a, r = R.runs_of(contrast, g, L2.ENGINE2, s)
+        an[s], rn[s] = a, r
+        va, vr = values(runs, a), values(runs, r)
+        if va is not None:
+            av[s] = va
+        if vr is not None:
+            rv[s] = vr
+    return av, rv, an, rn
+
+
+def look1(runs: str, runs1: str, g: dict, e3: dict, part3: dict, pool_record: dict | None = None) -> dict:
+    AN.rc12_guard(runs)
+    AN.rc12_guard(runs1)
+    noise, u = e3["noise_5M_250M"], e3["quantiles"]["ub80_df7"]
+    b2 = {s: v for s in A2.LOOK_SEEDS[1] if (v := values(runs, f"base2_s{s}")) is not None}
+    b1 = {s: v for s in A2.LOOK_SEEDS[1] if (v := values(runs1, f"base_s{s}")) is not None}
+    gate = A2.replay_gate(b2, b1, e3["replay"])
+    out = {"rule": "SCREENS2 B4 (5) SEQUENTIAL RULE, look 1", "picks": g, "engine2": dict(L2.ENGINE2),
+           "replay_gate": gate, "contrasts": {}, "waiting": {}}
+    if gate["flag"]:
+        out["flag"] = "B1 REPLAY GATE: base2 outside the replay bar (or missing); no arm verdict is read"
+        return out
+    every = {**R.CONTRASTS, **R.REPORTED}
+    allc = {c: v for c, v in every.items() if all(x == "BASE" or x in g for x in v[:2])}
+    vals = {c: pair_values(runs, c, g, A2.LOOK_SEEDS[1]) for c in allc}
+    done = {c for c, (av, rv, _, _) in vals.items() if set(av) == set(rv) == set(A2.LOOK_SEEDS[1])}
+    out["waiting"] = {c: "look 1 not complete" for c in allc if c not in done}
+    out["waiting"].update({c: "no pick: its arm has no code or no g-check yet" for c in every if c not in allc})
+    out["own_base_checks"] = {}
+    for c in OWN_BASE1:
+        if c in done:
+            ob = own_base_check(runs, runs1, c, e3["replay"])
+            out["own_base_checks"][c] = ob
+            if ob["flag"]:
+                done.discard(c)
+                out["waiting"][c] = "OWN BASE CHECK: its own BASE outside B1's bar against batch 1's run (a FLAG)"
+    pooled = None
+    if pool_record is not None:
+        pooled, out["pooled_sia_check"] = pool_record["outcome"], {**pool_record, "from_record": True}
+    elif all(c in done for c in R.SIA_POOL):
+        first = {c: A2.contrast2(vals[c][0], vals[c][1], "SIA", noise, part3, u) for c in R.SIA_POOL}
+        contrib = {c: {"seeds": first[c]["seeds"], "arm_runs": vals[c][2], "ref_runs": vals[c][3]}
+                   for c in R.SIA_POOL if first[c]["readings"] and len(A2.A.residuals(first[c], "CHAT")) >= 2}
+        struct = PL.structure(contrib)
+        bound = PL.mc_bound(struct)
+        pooled = PL.check(first, struct, noise, u, bound)
+        out["pooled_sia_check"] = {"outcome": pooled, "bound": bound, "left_out": sorted(set(R.SIA_POOL) - set(contrib))}
+    for c, (arm, ref, cls) in allc.items():
+        if c not in done:
+            continue
+        if cls == "SIA" and c in R.CONTRASTS and pooled is None:
+            out["waiting"][c] = "SIA family: read only after the complete-pool check (POOLED SIA CHECK ACROSS LOOKS)"
+            continue
+        av, rv, an, rn = vals[c]
+        r = A2.read(av, rv, cls, noise, part3, u, 1, pooled if c in R.CONTRASTS else None)
+        r.update(arm_runs=an, ref_runs=rn, family=c in R.CONTRASTS)
+        if c in R.CONTRASTS and r.get("final") and own_key(c):
+            r["own_size"] = A2.own_size(own_key(c), r["verdict"])
+        out["contrasts"][c] = r
+    fam = {c: r for c, r in out["contrasts"].items() if r["family"] and r["readings"]}
+    out["holm_provisional"] = A2.holm19({c: r["readings"]["CHAT"]["p_two_sided"] for c, r in fam.items()})
+    out["extends"] = [c for c, r in out["contrasts"].items() if r["family"] and r["extends"]]
+    d = [out["contrasts"].get(f"S018 D{i}", {}) for i in (1, 2, 3)]
+    if all(x.get("final") for x in d):
+        out["S018_depth_inputs"] = [x["verdict"] for x in d]       # with D3's onset and IND (analyze2_b6) -> depth()
+    return out
+
+
+def replays_ok(runs: str, contrast: str, look1_rec: dict, e3: dict) -> tuple[bool, list]:
+    """LOOK-2 ENVIRONMENT and ARM REPLAYS: base2_s101 and this contrast's arm (and non-base2 reference) each have a
+    replay <run>_rp<n> (the last one) inside B1's bar at k 1 against its s101 run."""
+    g = look1_rec["picks"]
+    a, r = R.runs_of(contrast, g, look1_rec["engine2"], 101)
+    need = ["base2_s101", a] + ([r] if r != "base2_s101" else [])
+    notes, ok = [], True
+    for run in need:
+        reps = sorted((int(x.rsplit("_rp", 1)[1]), x) for x in os.listdir(runs) if x.startswith(run + "_rp"))
+        rv = values(runs, reps[-1][1]) if reps else None
+        ov = values(runs, run)
+        if rv is None or ov is None:
+            notes.append(f"{run}: no scored replay (LOOK-2 ENVIRONMENT / ARM REPLAYS)")
+            ok = False
+            continue
+        gt = A2.replay_gate({101: rv}, {101: ov}, e3["replay"])
+        notes.append({"run": run, "replay": reps[-1][1], "gate": gt})
+        ok = ok and not gt["flag"]
+    return ok, notes
+
+
+def look2(runs: str, look1_rec: dict, e3: dict, part3: dict) -> dict:
+    AN.rc12_guard(runs)
+    noise, u = e3["noise_5M_250M"], e3["quantiles"]["ub80_df7"]
+    g, pooled = look1_rec["picks"], (look1_rec.get("pooled_sia_check") or {}).get("outcome")
+    out = {"rule": "SCREENS2 B4 (5) SEQUENTIAL RULE, look 2", "contrasts": {}, "unread": {}}
+    for c in look1_rec["extends"]:
+        ok, notes = replays_ok(runs, c, look1_rec, e3)
+        if not ok:
+            out["unread"][c] = {"why": "replay missing or outside B1's bar: a FLAG for this contrast", "replays": notes}
+            continue
+        arm, ref, cls = R.CONTRASTS[c]
+        av, rv, pairs, bad = {}, {}, {}, []
+        for s in A2.LOOK_SEEDS[2]:
+            a, r = R.runs_of(c, g, look1_rec["engine2"], s)
+            if s in R.SEEDS_L2:
+                alts = [r] + sorted((x for x in os.listdir(runs) if x.startswith(r + "_rr")), key=lambda x: int(x[len(r) + 3:]))
+                r = next((x for x in alts if FP.load(os.path.join(runs, x)) is not None and
+                          FP.load(os.path.join(runs, a)) is not None and
+                          FP.key(FP.load(os.path.join(runs, x))) == FP.key(FP.load(os.path.join(runs, a)))), None)
+                if r is None:
+                    bad.append(s)
+                    continue
+            va, vr = values(runs, a), values(runs, r)
+            if va is not None and vr is not None:
+                av[s], rv[s], pairs[s] = va, vr, (a, r)
+        if bad or set(av) != set(A2.LOOK_SEEDS[2]):
+            out["unread"][c] = {"why": "look 2 incomplete, or a pair across fingerprints (rerun the reference at the "
+                                       "arm's: screens2.py rerun)", "seeds_across_fingerprints": bad,
+                                "missing": sorted(set(A2.LOOK_SEEDS[2]) - set(av) - set(bad))}
+            continue
+        k1 = len(look1_rec["contrasts"][c]["seeds"])
+        r_ = A2.read(av, rv, cls, noise, part3, u, 2, pooled if cls == "SIA" else None, k1)
+        out["contrasts"][c] = {**r_, "pairs": pairs, "replays": notes,
+                               **({"own_size": A2.own_size(own_key(c), r_["verdict"])} if own_key(c) else {})}
+    final = {c: r for c, r in look1_rec["contrasts"].items() if r.get("family") and r.get("final") and r["readings"]}
+    final.update(out["contrasts"])
+    if not out["unread"] and set(final) >= set(R.CONTRASTS) - set(look1_rec.get("waiting", {})):
+        ps = {c: r["readings"]["CHAT"]["p_two_sided"] for c, r in final.items() if r["readings"]}
+        out["holm"] = A2.holm19(ps, {c: 2 for c in out["contrasts"]})
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["picks", "look1", "look2"])
+    for k in ("--runs", "--runs1", "--picks", "--pool-record", "--out", "--look2-out", "--look1"):
+        ap.add_argument(k, default=None)
+    a = ap.parse_args(argv)
+    e3 = json.load(open(os.path.join(L.E3D, "results.json")))
+    part3 = json.load(open(os.path.join(L.E3D, "results_part3.json")))
+    try:
+        if a.cmd == "picks":
+            out = picks(a.runs)
+        elif a.cmd == "look1":
+            rec = json.load(open(a.pool_record)) if a.pool_record else None
+            out = look1(a.runs, a.runs1, decided(json.load(open(a.picks))), e3, part3, rec)
+            if a.look2_out and not out.get("flag"):
+                with open(a.look2_out, "w") as f:
+                    f.write(json.dumps({"extends": out["extends"], "picks": out["picks"], "engine2": out["engine2"],
+                                        "entry": ""}, indent=1, sort_keys=True) + "\n")
+        else:
+            out = look2(a.runs, json.load(open(a.look1)), e3, part3)
+    except AN.Refused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 3
+    txt = json.dumps(out, indent=1, sort_keys=True, default=str)
+    if a.out:
+        with open(a.out, "w") as f:
+            f.write(txt + "\n")
+    print(txt)
+    return 1 if out.get("flag") else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

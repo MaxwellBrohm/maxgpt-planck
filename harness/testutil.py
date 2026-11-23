@@ -48,6 +48,19 @@ ARMS = {
     "canon_ac": {"canon": "AC"},     # S004 (zero init; scramble makes the kernels non-zero)
     "forget_gate": {"forget_gate": True},   # S005 (scramble: f about 0.7, a strong recency bias)
     "smear_key": {"smear_key": True},       # S007 (zero init; scramble makes alpha about 1 + N(0, 0.25))
+    # SCREENS batch 2 (arch2.py; scramble makes every constant init non-trivial)
+    "qk_share2_wide": {"qk_share": 2, "mlp_hidden": 96},     # S009 (shared W_q/W_k, the saving in MLP width)
+    "relu2": {"mlp_act": "relu2", "mlp_hidden": 96},          # S010 (equal total: 2 x 96 = 3 x 64)
+    "multipliers": {"multipliers": True},                    # S011
+    "dwa": {"dwa": True},                                    # S013
+    "hc4": {"hyper_connections": 4},                         # S013
+    "role_segments": {"role_segments": [2, 3, 4, 6]},        # S014 (make_fake_data's role ids)
+    "meta_tokens": {"meta_tokens": 5},                       # S015
+    "mos2": {"mos": 2},                                      # S016
+    "canon_acd": {"canon": "ACD"},                           # S019 (site D on cat(gate, up); A and C as S004)
+    "smear_post": {"smear_key": True, "smear_site": "post_norm"},   # S020 (the smear on the QK-normed key)
+    "smear_kv": {"smear_key": True, "smear_value": True},    # S020 (keys as S007, values smeared too)
+    "path_attn": {"path_attn": True},                        # S021 (PaTH in place of RoPE; scramble: beta, w live)
 }
 
 

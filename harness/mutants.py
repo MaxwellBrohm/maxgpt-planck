@@ -230,3 +230,5 @@ import mutants_speed3  # noqa: E402,F401
 import mutants_diag  # noqa: E402,F401
 # ---------------- E3 Part 3 data_seed (train.py): mutants_dataseed.py (same split) ----------------
 import mutants_dataseed  # noqa: E402,F401
+# ---------------- SCREENS batch 2 flags (arch2.py, top.py, span.py): mutants_batch2.py (same split) ----------------
+import mutants_batch2  # noqa: E402,F401

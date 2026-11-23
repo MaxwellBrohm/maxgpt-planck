@@ -53,8 +53,9 @@ THE ARMS (each SIA by construction: new scalars from torch.zeros, no RNG draw; e
     init; values untouched. Parameters 24: 5,010,157.
   s020_kv: model.smear_key true, model.smear_value true (new field; default false). Keys exactly as S007; values v =
     v_proj(x) become v_t + beta_h * v_(t-1) in the same document (beta per KV head, zero init), before the value
-    residual mix, so v_local (what layer 1 hands the value residual) is the smeared value: a registered choice. With
-    kv_tie (BASE does not use it) the arm is refused. Parameters 24 + 24 = 48: 5,010,181.
+    residual mix, so v_local (what layer 0 hands the value residual, S013's count; AMENDED 2026-11-21, P4) is the
+    smeared value: a registered choice. With kv_tie (BASE does not use it) the arm is refused. Parameters 24 + 24 =
+    48: 5,010,181.
   B2: s020_raw one key against BASE (smear_key); s020_post and s020_kv two keys against BASE each (smear_key and the
     new field) and one against s020_raw (the new field); all within 0.01% of BASE.
 

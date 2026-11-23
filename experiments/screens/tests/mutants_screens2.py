@@ -1,0 +1,57 @@
+"""Mutants for SCREENS2's generator and check (screens2.py, screens2_lib.py; experiments/SCREENS2.txt B1-B9). Read by
+mutation_screens.py (name, file, old, new, test file); each must make tests/test_screens2.py fail."""
+SX = "experiments/screens/"
+LIB2, GEN2, T2 = SX + "screens2_lib.py", SX + "screens2.py", "test_screens2.py"
+A2, TA = SX + "analyze2_lib.py", "test_analyze2.py"
+MUTANTS_SCREENS2 = [
+    ("s2_extra_key_allowed", LIB2, "    allowed |= set(regd)\n", '    allowed |= set(regd) | {"train.grad_clip"}\n', T2),
+    ("s2_registered_unenforced", LIB2, "        if f.get(k, \"<absent>\") != v:\n", "        if False:\n", T2),
+    ("s2_exception_for_all", LIB2, 'exc = sid is not None and SCREENS2[sid].get("param_exception")', "exc = True", T2),
+    ("s2_s018_no_exception", LIB2, '"cls": "new init", "param_exception": True,', '"cls": "new init",', T2),
+    ("s2_lr_unchecked", LIB2, "            if not math.isclose(", "            if False and not math.isclose(", T2),
+    ("s2_seed_range", LIB2, '    if m["rp"] or (seed != GSEED and seed not in SEEDS):', "    if False:", T2),
+    ("s2_base_at_seed1", LIB2, "    if sid is None and seed == GSEED:", "    if False:", T2),
+    ("s2_role_unchecked", LIB2, '    if sid == "S014" and f.get("model.role_segments") != role_ids():', "    if False:", T2),
+    ("s2_span_unchecked", LIB2, '    if sid == "S017" and (', "    if False and (", T2),
+    ("s2_rc12_guard", LIB2, '    if "rc12" in (cfg.get("eval") or {}):', "    if False:", T2),
+    ("s2_c1b_unchecked", LIB2, '        bad.append(f"C1-b: {name} engine compile', '        pass  # bad.append(f"C1-b: {name} engine compile', T2),
+    ("s2_hook_unchecked", LIB2, '        bad.append(f"C6: {name} does not carry', '        pass  # bad.append(f"C6: {name} does not carry', T2),
+    ("s2_dir_unchecked", LIB2, "    if (os.path.basename(os.path.dirname(d)), os.path.basename(d)) != home:", "    if False:", T2),
+    ("s2_run_root_batch1", LIB2, 'RUN_ROOT = "runs/SCREENS2"', 'RUN_ROOT = "runs/SCREENS"', T2),
+    ("s2_no_ind_runs", GEN2, "            if g != 1.0:", "            if False:", T2),
+    ("s2_missing_pick_allowed", GEN2, "    if missing:\n", "    if False:\n", T2),
+    ("s2_own_base_skipped", GEN2,
+     '        for st in sorted({L2.ENGINE2[f"{s}.{a}"] for s, a in arms if f"{s}.{a}" in L2.ENGINE2}):', "        for st in []:", T2),
+    ("s2_order_s009_late", LIB2, 'ORDER2 = ["S009", "S018", "S010"', 'ORDER2 = ["S010", "S009", "S018"', T2),
+    ("s2_d2_pairs_base", LIB2, 'PAIR = {("S018", "smear7"): ("S018", "base7"), ', "PAIR = {", T2),
+    ("s2_s015_sia", LIB2, '"S015": {"dir": "S015_meta_tokens", "cls": "new init"', '"S015": {"dir": "S015_meta_tokens", "cls": "SIA"', T2),
+    ("s2_role_ids_wrong", LIB2, 'ROLE_TOKENS = ["<|system|>", "<|user|>", "<|assistant|>", "<|tool|>"]',
+     'ROLE_TOKENS = ["<|system|>", "<|user|>", "<|assistant|>", "<|end|>"]', T2),
+    ("s2_engine_per_screen", LIB2, '    key = f"{sid}.{arm}"\n', "    key = sid\n", T2),
+    ("s2_span_half_wrong", LIB2, 'SPAN = {"short": 1024, "until_step": 3815}', 'SPAN = {"short": 1024, "until_step": 3814}', T2),
+    # S016's repetition rate (rep_rate.py)
+    ("rr_blind", SX + "rep_rate.py", "        rep += g in seen\n", "        rep += 0\n", "test_rep_rate.py"),
+    ("rr_trigrams", SX + "rep_rate.py", "def rate(gen: list[int], n: int = 4)", "def rate(gen: list[int], n: int = 3)",
+     "test_rep_rate.py"),
+    ("rr_first_logit", SX + "rep_rate.py", "        t = int(logits[-1].argmax())", "        t = int(logits[0].argmax())",
+     "test_rep_rate.py"),
+    # the batch 2 decision rules (analyze2_lib.py)
+    ("a2_new_init_data_sd", A2, 'f = part3["families"][m]["INIT"]', 'f = part3["families"][m]["DATA"]', TA),
+    ("a2_new_init_no_sqrt2", A2, 'return math.sqrt(2) * f["rel"], int(f["df"])', 'return f["rel"], int(f["df"])', TA),
+    ("a2_own_check_blind", A2, '"limit_rel": lim, "df": df, "ok": sd <= lim}', '"limit_rel": lim, "df": df, "ok": True}', TA),
+    ("a2_reread_ignores_observed", A2, "            if key in own_failed:\n", "            if False:\n", TA),
+    ("a2_pooled_ignored", A2, '    pool_failed = {k: v for k, v in (pooled or {}).items() if cls == "SIA" and not v["ok"]}',
+     "    pool_failed = {}", TA),
+    ("a2_reread_not_underpowered", A2, 'r["labels"] + why + ["underpowered"]', 'r["labels"] + why', TA),
+    ("a2_holds_without_d2", A2, ' and d1 == "REJECT" and d2 == "NOMINATE":', ' and d1 == "REJECT":', TA),
+    ("a2_holds_without_d1", A2, ' and d1 == "REJECT" and d2 == "NOMINATE":', ' and d2 == "NOMINATE":', TA),
+    ("a2_layer_free_ignores_onset", A2,
+     '    if ok3 and d1 in ("TIE", "NOMINATE") and d3_onset != "LATER" and d3_ind != "LOWER":',
+     '    if ok3 and d1 in ("TIE", "NOMINATE"):', TA),
+    ("a2_replay_no_sqrt_k", A2, "(math.sqrt(2) * sd / math.sqrt(len(d)))", "(math.sqrt(2) * sd)", TA),
+    ("a2_holm_any_name", A2, "    if bad:\n        raise ValueError", "    if False:\n        raise ValueError", TA),
+    ("a2_own_size_default_runs", A2, "row.get(verdict, NOTRUN)", "row.get(verdict, RUNS)", TA),
+    # verify finding D2: BASE's prereg.yaml names SCREENS2.txt once
+    ("s2_prereg_base_twice", GEN2, "if sid else SOURCE_BASE",
+     'if sid else SOURCE_ARM.format(notes="experiments/SCREENS2.txt B1")', T2),
+]

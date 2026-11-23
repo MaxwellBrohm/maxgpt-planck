@@ -4,6 +4,11 @@ Structure and init follow Max's MaxGPT-Ultra model/model.py (MaxGPTUltra class, 
 Model/maxgpt-ultra). Planck adds a layer schedule: unique blocks (prelude, core, coda) and
 an effective forward order in which the core may loop (config.schedule()). Shared blocks
 are the same module objects, so parameters() and the parameter count see them once.
+SCREENS batch 2 (arch2.py, each default off): S014 role segments added to the embedding, S015 meta tokens (the
+meta pass and RoPE positions offset by meta_tokens), S013 DWA and hyper-connections (arch2.forward_blocks2), S016
+mixture-of-softmaxes logits (normalised log-probabilities, so the loss, bpb.py and decoding read them unchanged).
+S021 PaTH attention (path.py, config path_attn): no RoPE; each block's PaTH tensors are drawn last in reset_parameters
+(after every other draw, block by block); its conv reads the document starts (docattn.doc_starts); mask engine only.
 """
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+import arch2
 import docattn
 from blocks import Block, RMSNorm, norm_scale_for, precompute_rope
 from config import PlanckConfig
@@ -31,7 +37,7 @@ class PlanckLM(nn.Module):
             if owner != u:  # Planck (P-110): reuse the group owner's W_q and W_k modules
                 a = blocks[owner].attn
                 shared = (a.q_proj, a.k_proj)
-            blocks.append(Block(cfg, has_vr=(u in vr), shared_qk=shared))
+            blocks.append(Block(cfg, has_vr=(u in vr), shared_qk=shared, u=u))
         self.blocks = nn.ModuleList(blocks)
         self.sched = cfg.schedule()
         self.norm = RMSNorm(cfg.d_model, cfg.rms_eps)
@@ -39,11 +45,36 @@ class PlanckLM(nn.Module):
         if cfg.tie_embeddings:
             self.lm_head.weight = self.tok_emb.weight
 
-        cos, sin = precompute_rope(cfg.head_dim, cfg.seq_len, cfg.rope_theta)
+        self._init_batch2(cfg)
+        cos, sin = precompute_rope(cfg.head_dim, cfg.seq_len + cfg.meta_tokens, cfg.rope_theta)   # S015: + M
         self.register_buffer("rope_cos", cos, persistent=False)
         self.register_buffer("rope_sin", sin, persistent=False)
         self.doc_attn = "mask"   # packed-row attention kernel, docattn.set_doc_attn (not in cfg)
         self.reset_parameters()
+
+    def _init_batch2(self, cfg: PlanckConfig) -> None:
+        """SCREENS batch 2 model-level parameters, each only when its flag is on. Constants draw nothing; S015's
+        table and S016's W_k are drawn in reset_parameters after every BASE draw."""
+        d = cfg.d_model
+        if cfg.role_segments:   # S014: rows system, user, assistant, tool; "none" is a fixed zero buffer row
+            self.role_seg = nn.Parameter(torch.zeros(4, d))
+            self.register_buffer("role_none", torch.zeros(1, d), persistent=False)
+        if cfg.meta_tokens:     # S015
+            self.meta_tok = nn.Parameter(torch.empty(cfg.meta_tokens, d))
+        if cfg.mos:             # S016: prior W_pi zero (an even prior)
+            self.mos_prior = nn.Parameter(torch.zeros(cfg.mos, d))
+            self.mos_w = nn.ParameterList([nn.Parameter(torch.empty(d, d)) for _ in range(cfg.mos)])
+        if cfg.dwa:             # S013: DWA i averages X_0..X_(i+1); alpha = e_last (the identity) at init
+            self.dwa_alpha = nn.ParameterList([nn.Parameter(F.one_hot(torch.tensor(i + 1), i + 2).float())
+                                               for i in range(cfg.depth)])
+
+    def role_table(self) -> torch.Tensor:
+        """S014: (5, d) segment table, row 0 ("none") the fixed zero buffer."""
+        return torch.cat([self.role_none, self.role_seg], dim=0)
+
+    def mos_out(self, z: torch.Tensor) -> torch.Tensor:
+        """S016: fp32 log-probabilities of the mixture (arch2.mos_logprobs) over the tied head."""
+        return arch2.mos_logprobs(z, self.mos_prior, list(self.mos_w), self.lm_head.weight)
 
     @torch.no_grad()
     def reset_parameters(self) -> None:
@@ -61,6 +92,15 @@ class PlanckLM(nn.Module):
                 nn.init.normal_(p, mean=0.0, std=std / math.sqrt(2 * self.cfg.depth))
             elif name.endswith("attn_gate_proj.weight"):
                 nn.init.zeros_(p)
+        if self.cfg.meta_tokens and self.meta_tok.device.type != "meta":   # S015: after every BASE draw
+            nn.init.normal_(self.meta_tok, mean=0.0, std=std)
+        if self.cfg.mos and self.mos_w[0].device.type != "meta":           # S016: W_k = I + N(0, init_std), last
+            for w in self.mos_w:
+                nn.init.normal_(w, mean=0.0, std=std)
+                w.add_(torch.eye(w.size(0), device=w.device))
+        if self.cfg.path_attn and self.blocks[0].attn.path.path_wd.device.type != "meta":   # S021: last of all
+            for b in self.blocks:
+                b.attn.path.draw(std)
 
     def forward(self, idx: torch.Tensor, targets: torch.Tensor | None = None,
                 doc: torch.Tensor | None = None, pos: torch.Tensor | None = None,
@@ -80,7 +120,14 @@ class PlanckLM(nn.Module):
         assert T <= self.cfg.seq_len, f"T={T} exceeds seq_len {self.cfg.seq_len}"
         if self.cfg.forget_gate and self.doc_attn != "mask":   # S005: never run varlen without the bias
             raise RuntimeError(f"forget_gate needs doc_attn mask, got {self.doc_attn!r} (varlen takes no bias)")
+        if self.cfg.path_attn and self.doc_attn != "mask":     # S021: never run varlen (it would be RoPE and flash)
+            raise RuntimeError(f"path_attn needs doc_attn mask, got {self.doc_attn!r} (PaTH's logits need the mask)")
         x = self.tok_emb(idx)
+        if self.cfg.role_segments:                  # S014: the segment of each token, from idx and doc alone
+            x = x + self.role_table()[arch2.role_segment_ids(idx, doc, self.cfg.role_segments)].to(x.dtype)
+        M = self.cfg.meta_tokens
+        if M and doc is None and pos is None:       # S015: the row is one document after the meta tokens
+            pos = torch.arange(T, device=idx.device)[None]
         mask = None
         if doc is None and pos is None:
             cos = self.rope_cos[:T].to(x.dtype)[None, None]
@@ -88,6 +135,8 @@ class PlanckLM(nn.Module):
         else:
             if pos is None:
                 pos = positions_from_doc(doc)
+            if M:
+                pos = pos + M                       # S015: document positions start after the meta tokens
             cos = self.rope_cos[pos].to(x.dtype)[:, None]          # (B, 1, T, hd)
             sin = self.rope_sin[pos].to(x.dtype)[:, None]
             if doc is not None and self.doc_attn == "varlen":
@@ -105,18 +154,23 @@ class PlanckLM(nn.Module):
                 mask_fg = mask
             fg = forget_segments(mask_fg)
         smear = None        # S007: keys smear up to document starts, from doc (doc=None: the row start only)
-        if self.cfg.smear_key and doc is not None:
+        if (self.cfg.smear_key or self.cfg.path_attn) and doc is not None:   # S021: PaTH's conv stops there too
             smear = docattn.doc_starts(doc)
         v1 = None
-        for i, u in enumerate(self.sched):
+        loop2 = self.cfg.dwa or self.cfg.hyper_connections or M     # S013, S015: arch2's block loop instead
+        if loop2:
+            x = arch2.forward_blocks2(self, x, cos, sin, mask, canon_skip, fg, smear)
+        for i, u in enumerate([] if loop2 else self.sched):
             x, v_loc = self.blocks[u](x, cos, sin, v1, norm_scale_for(self.cfg, i), mask,
                                       canon_skip=canon_skip, fg=fg, smear=smear)
             if i == 0 and self.cfg.value_residual:
                 v1 = v_loc
         z = self.norm(x)
+        if ce_chunk and self.cfg.mos:
+            raise ValueError("train.ce_chunk_rows is refused with model.mos (the chunked loss reads lm_head only)")
         if ce_chunk and targets is not None:        # train.ce_chunk_rows: no full logits
             return self._chunked_out(z, targets, ce_chunk, reduction, return_hidden)
-        logits = self.lm_head(z)
+        logits = self.mos_out(z) if self.cfg.mos else self.lm_head(z)   # S016: log p of the mixture
         loss = None
         if targets is not None:
             flat = logits.view(-1, logits.size(-1)).float()

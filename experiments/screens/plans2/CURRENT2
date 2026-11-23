@@ -1,0 +1,5 @@
+# The plan launch_screens2.sh runs (one name from plans2/, first non-comment line). Change it by commit. Batch 1 reads
+# plans/CURRENT, never this file. screens2_select starts with "wait_mark SCREENS2 SCREENS2 PRECONDITIONS OK": it trains
+# nothing until Claude records SCREENS2 START MARK in a dated entry (SCREENS2.txt START MARK, on Max's Q5 answer) and
+# touches ~/planck/runs/SCREENS2/marks/SCREENS2_PRECONDITIONS_OK on the PC.
+screens2_select

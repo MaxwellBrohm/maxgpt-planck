@@ -118,3 +118,14 @@ HARNESS CODE NEEDED (default off; each test watched failing on its mutant; nothi
 COST (est., planning only)  2 arms x (3 g-check + 5 seed runs): s019_ac 0.42 h per run (S004's measured x1.375),
   s019_acd 0.59 h (assumed x1.9): about 8.1 h registered, plus up to 10 IND-only runs (about 5.1 h) and look-2 seeds
   if the SEQUENTIAL RULE extends a contrast (s019_acd and its reference, 5 runs each).
+
+REGISTERED CHOICE RECORD (2026-11-21, Claude, the port of the 2026-10-19 build; no S019 config was run and no result
+exists). The 10-19 build read the released code (facebookresearch/PhysicsLM4, huggingface/modeling_llama_canon.py and
+canon_helper.py, raw files fetched at 10:09 EDT, before its site D code at 10:10) and wrote the flag to it, but died
+before recording the reading; this record is written from that transcript's text. The released LlamaCanonMLP builds
+canonD = create_canon(intermediate_size x 2) and, in forward, runs it on cat(gate_proj(x), up_proj(x)), splits the
+result in two and returns down_proj(act(x1) x x3). create_canon: a depthwise causal short conv, kernel canon_kernel
+(default 4), no bias (canon_bias default false), no activation (canon_activation default false), residual
+(canon_residual default true). So site D sits on the two pre-activation branches, as this file registers: MATCHES.
+One conv over the 2 x 488 concatenated channels is, channel by channel, the registered pair of branch convs
+(harness/blocks.py Block.canon_d); the parameters stay 2 x 488 x 4 x 8 = 31,232 and the total 5,053,653. No amendment.

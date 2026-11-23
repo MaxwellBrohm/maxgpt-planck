@@ -1,0 +1,7 @@
+# SCREENS2 S010 arm relu2, g 0.5 x LR5, seed 1: B3 g-check (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s010_relu2_g0.5_s1
+out_dir: ../../../planck_root/runs/SCREENS2/s010_relu2_g0.5_s1
+seed: 1
+optim: {lr: 0.0015, embed_lr: 0.0015, scalar_lr: 0.0015}
+model: {mlp_act: relu2, mlp_hidden: 732}

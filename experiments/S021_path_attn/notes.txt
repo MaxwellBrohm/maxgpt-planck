@@ -47,7 +47,9 @@ THE CHANGE (one flag, with B2's equal-total fit)
   to exp(k_j^T (product over s = j+1..i of H_s) q_i), each H symmetric) and the released decoding step (each new
   token's H updates every cached key in place, and its own key is cached untransformed).
   INIT: D_w, U_w, v and the conv taps normal(0, 0.02), b zero (the released model's _init_weights; 0.02 is also the
-  harness's init_std), drawn after every BASE draw (registered last), so every BASE parameter keeps its draw. At init
+  harness's init_std), drawn after every BASE draw (registered last), so at BASE's own MLP width every BASE parameter
+  keeps its draw; at the arm's mlp_hidden 465 every draw after layer 0's MLP moves, as S009's and S010's width fits
+  (AMENDED 2026-11-21, critique round 4 P1; REGISTERED CHECKS RECORD below). At init
   v . a_t has SD about 0.28, so beta is about 1 and each H_t is close to a projection: distant keys start attenuated,
   and with no RoPE the arm starts away from BASE's function.
   PARAMETERS per layer 6,144 (D_w) + 6,144 (U_w) + 576 (conv) + 579 (v, b) = 13,443; 8 layers 107,544, so PaTH alone
@@ -86,8 +88,10 @@ BUDGET  B1. LEARNING RATE  B3 (the new matrices with the block matrices, b and t
 SEEDS AND PAIRING  Seeds 101-105 (look 1); 106-110 only by the SEQUENTIAL RULE (base2m8 then runs them too). H1 pairs
   s021_path with base2m8_s<seed>. Class NEW INIT (as S015 and S016): the new modules draw from the torch RNG and the
   arm starts away from BASE's function, so C4's SIA loosening does not hold, and H1 is not in the pooled SIA check.
-  The init-isolation test is still required (every BASE parameter bitwise; the loop draws nothing after build): it
-  keeps the pairing's draws common. SD_ref sqrt(2) x sigma_init (df 4) with B4 (3)'s per-arm check.
+  The init-isolation test is still required, on path_attn alone at BASE's MLP width (every BASE parameter bitwise,
+  PaTH drawn last in the registered order; the loop draws nothing after build); at 465 the draws after layer 0's MLP
+  differ, a reason for NEW INIT beside the one above (AMENDED 2026-11-21, critique round 4 P1: "it keeps the pairing's
+  draws common" deleted, it was false at 465). SD_ref sqrt(2) x sigma_init (df 4) with B4 (3)'s per-arm check.
   OWN BASE CHECK: each base2m8_s<seed> is read beside batch 1's s005_base_s<seed> (the same keys: mask engine, micro
   8 x accum 2) wherever that run exists, by B1's REPLAY GATE bar; outside the bar is a FLAG for S021 (no H1 verdict is
   read until it is resolved in a dated entry), as B1. base2m8 - base2 per seed is reported, no rule (S005's check of
@@ -188,3 +192,35 @@ COST (est., planning only; NO CAP)  s021_path 1.22 h per run (assumed x3 of base
   eager smoke, 192,092 tok/s, by SCREENS2 HOURS' method): 3 g-check and 5 seed runs of the arm and 5 base2m8 runs,
   about 11.8 h registered; up to 2.4 h of extensions, 6.1 h of IND-only runs and 8.1 h of look-2 seeds (the arm and
   base2m8, 5 each), about 28.4 h with every conditional run.
+
+REGISTERED CHECKS RECORD (2026-11-21, Claude, the port of the 2026-10-19 build; no S021 config, run or result exists)
+  When: the 10-19 build read the raw source (curl of raw files, its transcript at 11:20 EDT) and wrote path.py at 11:22,
+  so the reading came before the flag; it died before recording it. This record is written now from that transcript's
+  text and the same files fetched again as raw text on 2026-11-21 (fla/layers/path_attn.py last changed 2026-10-17,
+  so both reads saw one version; fla/ops/path_attn/naive.py, fla/modules/causal_conv1d/ops.py ShortConvolution,
+  fla/models/path_attn configuration and modeling). No code from it was run. Value by value against THE CHANGE:
+    rank 32, no bias      w_proj = Linear(hidden, 32, no bias) then Linear(32, kv_dim, no bias) (use_low_rank_w, the
+                          model's default): MATCHES.
+    conv                  ShortConvolution(kv_dim, kernel 3, bias False, activation silu): an nn.Conv1d subclass,
+                          depthwise (groups = channels), causal (padding K - 1), SiLU on its output, reset per sequence
+                          under cu_seqlens: MATCHES (here: taps read zero across a document start and before the row
+                          start). Its tap order (Conv1d's last tap on x_t) is a labelling of the same function class.
+    L2 norm per KV head   l2_norm over each head's head_dim channels, output fp32: MATCHES.
+    beta                  bt_proj Linear(hidden, num_kv_heads, bias True), sigmoid x 2 in fp32: MATCHES.
+    no RoPE               the layer has no rotary embedding: MATCHES.
+    product range         naive.py: (q w^T) kept for s <= i and (w beta k^T) for s > j inside a chunk, queries moved
+                          right to left across chunks, so s runs over (j, i] with H_i next to q_i: MATCHES.
+    scale                 k.shape[-1] ** -0.5, 1/sqrt(64): MATCHES.
+    init                  _init_weights: nn.Linear and nn.Conv1d weights normal(0, initializer_range 0.02), biases
+                          zero: MATCHES.
+    QK-norm               the layer's use_qk_norm defaults off and the released model does not set it; THE CHANGE keeps
+                          BASE's QK-norm on purpose (one change, the position encoding): the registered difference it
+                          already states. Not an amendment.
+    precision             the release runs w_proj and the conv at the model dtype and normalises in fp32; the flag runs
+                          both in fp32 (THE CHANGE: w and beta in fp32). Stricter, the same function. Not an amendment.
+    decoding              each new token's w and beta update every cached key (a rank-one step), then its own key is
+                          appended untransformed: MATCHES (path.recurrent_step, KVDecoder).
+  No value differs, so the clause, the parameters (13,443 per layer; 5,011,693 at mlp_hidden 465) and the init stand.
+  The optional CPU run of the naive reference: not done (it needs the package's imports; recorded as not run). The
+  harness's three forms are tested against each other and against explicit 64 x 64 products instead
+  (harness/test_screen2_path.py).
