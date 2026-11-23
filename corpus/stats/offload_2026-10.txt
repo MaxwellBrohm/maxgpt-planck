@@ -1,0 +1,176 @@
+OFFLOAD 2026-10-02: superseded intermediates moved from the planck home (WSL) to planck-archive/data_offload/ on the
+archive drive, same relative paths. Paths below are relative to the planck home and to planck-archive.
+
+Method (each line verified before its source was deleted): rsync -a per item; then file count, total bytes and the
+sha256 of the sorted (type, size, path) manifest equal on both sides; sha256 of every file equal on a seeded sample
+(seed 20261002, file selected when sha256("20261002:"+path)[:8] mod 20 == 0, i.e. about 5%; every file when the item
+has under 200 files); source unchanged (size and mtime of every entry) between the copy and the delete, and open by no
+process. The verifier was mutation-tested first on a small scratch folder: a same-size one-byte change on the copy
+failed the sample check, an extra file on the copy failed the manifest check, a clean copy passed.
+Per-file manifests, sample hash lists and summaries: planck-archive/data_offload/_manifests/<job>.{manifest.tsv,
+sample.tsv,summary.json}. Log: logs/offload_2026-10.log in the planck home.
+
+job                 source path            files   bytes            manifest sha256 (prefix)  sample files  verified / source deleted
+data_core_v0_work   data/core_v0_work      3484    89,028,528,917   e8ec4cd8245f72f8          190 (5.49 GB)  2026-10-02 19:36 / yes
+data_extracted      data/extracted         103     23,341,956,651   9f58c18fbfa835d9          103 (all)      2026-10-02 20:03 / yes
+runs_rolling_ckpts  runs/E2, runs/E3 ckpt_* 120     7,080,991,640   9f97a3ed0cd69ad9          120 (all)      2026-10-02 20:30 / yes
+dev_mr2_out         dev/mr2_out            287     4,024,060,000    160c73ed2e248bc9          9              2026-10-02 21:00 / yes
+dev_mr_out          dev/mr_out             225     3,235,645,957    a50a7d048d49512b          17             2026-10-02 21:02 / yes
+dev_amr_out         dev/amr_out            164     3,204,626,699    5a90d11a6f558f38          164 (all)      2026-10-02 21:04 / yes
+total                                      4383    129,915,809,864 bytes (120.99 GiB)
+
+Full manifest sha256: data_core_v0_work e8ec4cd8245f72f895382b93ce9f75f7ccfdca8882929376c9d97aae311b692f
+                      data_extracted    9f58c18fbfa835d947fff5bbdc1d9e24cfa4c80288c39baf24850750f66ae2f2
+                      runs_rolling      9f97a3ed0cd69ad951085a2d021d43752cbcb6754613bea96fd63bb8175b91d7
+                      dev_mr2_out       160c73ed2e248bc9792e78ab227e19ed2c150697e5c1848f08798380e7de6a50
+                      dev_mr_out        a50a7d048d49512b07674f34cb2eda755cce16b8c093e6a1549697e1d34497cd
+                      dev_amr_out       5a90d11a6f558f38ae59311edd0bd7c52c58d2bf72ace7cc7b03d54bd68e47e6
+
+Why each was superseded:
+- data/core_v0_work (stage1 shards, MinHash sidecars, ledger, dedup key store): pass A output of run_core_v0.sh.
+  stage1 STATUS.json "done" (787 files, 870 sealed shards); core_finalize wrote all five tiers into data/core_v0
+  (_tiers/tier1-5.json, MANIFEST.json, the 2026-09-26 review); neardedup_post.py reads only data/core_v0. Only the
+  producer scripts (run_core_v0.sh, core_finalize.py, core_status.py) name it; no boot.d, bin or queue script does.
+  Needed again only to rerun passes B-D or extend the global exact-dedup store: copy it back from the archive.
+- data/extracted (starter_v0, v0b, v0c): extractions of data/raw/starter (kept). starter_v0c is the input recorded
+  in data_prep/stats/starter_v0_8k/*.manifest.json (data/shards/starter_v0_8k, kept); v0 and v0b fed the tok_sample
+  folders (kept). No boot.d, bin or queue script reads it.
+- rolling ckpt_*.pt: only for runs with a nonzero final, SCORED (branch) or TRUNK_DONE (trunk), and every rolling
+  step below the final step. Each run's final (and trunk stable) files were first confirmed in planck-archive/E2 or
+  E3 with equal sha256; 192 files were copied there first for the 6 E2 20M runs and the 18 E3 runs (archive_loop.sh
+  file set: final, stable, logs, bpb). E2 20m_e6_r1_trunk was left in place (its final, stable_00012207 and
+  ckpt_00012200 are 0 bytes after the 2026-09-29 power cut). MODELS.md 1: E2's scorer read the two rolling
+  checkpoints before each final; they are kept, now in the archive drive copy.
+- dev/mr2_out, dev/mr_out, dev/amr_out: outputs of 2026-09-26 harness review probes (newest file 09-26); cited by
+  no doc, registry entry, boot.d, bin or queue script.
+
+Not moved (left in place):
+- data/core_v0 and data/core_v0_pd: core_v0_pd is the second near-dedup pass of core_v0 (commit 7e7c802, "originals
+  untouched"), but no doc adopts it as the corpus, and pipeline/BANKPASS.txt step 4 (2026-09-28) names data/core_v0
+  (9.3M docs) as its input. Unclear which one later work reads, so both stay.
+- dev/speed3_cache, dev/rev2c_out, dev/compile_c3: eligible scratch, but tens of thousands of small files reach the
+  archive drive at about 3 files per second (speed3_cache: 4,633 of 56,612 in 24 min). The speed3_cache copy was
+  stopped, nothing was deleted, and its partial copy on the archive drive was removed.
+- dev/speed3_rev3 (cited as raw evidence in harness/notes.txt), dev/e006_refs_* (registry locations).
+
+Rolling checkpoints moved (type, bytes, path; the manifest above):
+f	170932055	runs/E2/20m_e1.5_r1_b250M/ckpt_00007344.pt
+f	170932055	runs/E2/20m_e1.5_r1_b250M/ckpt_00007497.pt
+f	170932055	runs/E2/20m_e1.5_r1_b500M/ckpt_00014945.pt
+f	170932055	runs/E2/20m_e1.5_r1_b500M/ckpt_00015250.pt
+f	170931991	runs/E2/20m_e1.5_r1_trunk/ckpt_00011956.pt
+f	170931991	runs/E2/20m_e1.5_r1_trunk/ckpt_00012200.pt
+f	170932055	runs/E2/20m_e3_r1_b250M/ckpt_00007344.pt
+f	170932055	runs/E2/20m_e3_r1_b250M/ckpt_00007497.pt
+f	170932055	runs/E2/20m_e3_r1_b500M/ckpt_00014945.pt
+f	170932055	runs/E2/20m_e3_r1_b500M/ckpt_00015250.pt
+f	170931991	runs/E2/20m_e3_r1_trunk/ckpt_00011956.pt
+f	170931991	runs/E2/20m_e3_r1_trunk/ckpt_00012200.pt
+f	46572403	runs/E2/5m_e0.75_r1_b125M/ckpt_00003724.pt
+f	46572403	runs/E2/5m_e0.75_r1_b125M/ckpt_00003800.pt
+f	46572403	runs/E2/5m_e0.75_r1_b250M/ckpt_00007344.pt
+f	46572403	runs/E2/5m_e0.75_r1_b250M/ckpt_00007497.pt
+f	46572403	runs/E2/5m_e0.75_r1_b62M/ckpt_00001862.pt
+f	46572403	runs/E2/5m_e0.75_r1_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e0.75_r1_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e0.75_r1_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e1.5_r1_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e1.5_r1_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e1.5_r1_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e1.5_r1_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e1.5_r1_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e1.5_r1_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e1.5_r1_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e1.5_r1_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e12_r1_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e12_r1_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e12_r1_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e12_r1_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e12_r1_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e12_r1_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e12_r1_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e12_r1_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e3_r0.5_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e3_r0.5_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e3_r0.5_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e3_r0.5_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e3_r0.5_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e3_r0.5_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e3_r0.5_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e3_r0.5_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e3_r1_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e3_r1_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e3_r1_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e3_r1_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e3_r1_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e3_r1_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e3_r1_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e3_r1_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e3_r2_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e3_r2_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e3_r2_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e3_r2_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e3_r2_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e3_r2_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e3_r2_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e3_r2_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e3_r4_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e3_r4_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e3_r4_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e3_r4_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e3_r4_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e3_r4_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e3_r4_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e3_r4_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e3_r8_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e3_r8_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e3_r8_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e3_r8_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e3_r8_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e3_r8_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e3_r8_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e3_r8_trunk/ckpt_00006100.pt
+f	46572339	runs/E2/5m_e6_r1_b125M/ckpt_00003724.pt
+f	46572339	runs/E2/5m_e6_r1_b125M/ckpt_00003800.pt
+f	46572339	runs/E2/5m_e6_r1_b250M/ckpt_00007344.pt
+f	46572339	runs/E2/5m_e6_r1_b250M/ckpt_00007497.pt
+f	46572339	runs/E2/5m_e6_r1_b62M/ckpt_00001862.pt
+f	46572339	runs/E2/5m_e6_r1_b62M/ckpt_00001900.pt
+f	46572275	runs/E2/5m_e6_r1_trunk/ckpt_00005978.pt
+f	46572275	runs/E2/5m_e6_r1_trunk/ckpt_00006100.pt
+f	46572211	runs/E3/e3_5m_A_s1/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s1/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s1_R2/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s1_R2/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s1_R3/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s1_R3/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s2/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s2/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s3/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s3/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s4/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s4/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s5/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s5/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s6/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s6/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s7/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s7/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_A_s8/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_A_s8/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s1/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s1/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s2/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s2/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s3/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s3/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s4/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s4/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s5/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s5/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s6/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s6/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s7/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s7/ckpt_00007497.pt
+f	46572211	runs/E3/e3_5m_B_s8/ckpt_00007344.pt
+f	46572211	runs/E3/e3_5m_B_s8/ckpt_00007497.pt
