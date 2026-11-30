@@ -5657,3 +5657,44 @@ TESTS. test_lock_c's finalize test now runs six refused dates (a day before the 
   accepted and written, 2027 is refused). mutation_lock has five new mutants (no upper end, no lower end, the window
   ending in 2026 again, the written form unchecked, the order of the two dates unchecked), each watched killed by
   test_lock_c; the whole run is 125 of 125, logs/mutation_lock.txt re-recorded.
+
+STEP 16L-R (2026-11-30, Claude, lock track A: the first independent review of STEP 16L's date check, and its fixes;
+nothing under sealed/ or private/ read, listed or built; no model loaded; Mac only).
+REVIEW. A fresh reviewer on a frozen copy of 17f61fa (its own 21 mutants on day() and main()'s date lines, the whole
+  of mutation_lock rerun: 125 of 125, every name and verdict as recorded). Two findings.
+  (1) Digits of other scripts got through. day()'s form check used the pattern class that also matches Unicode
+    digits, and strptime's year and the second digit of its day take them too, so a year in fullwidth, Arabic-Indic
+    or Devanagari digits, or a day whose last digit is one, was accepted and written into the prereg as typed (shown
+    end to end on a scratch fixture: 11 edits and the lock record written). Nothing after it reads the date again.
+  (2) Two of its mutants lived: the window starting on 2026-09-30, and the window applied to the lock date only. No
+    case had a sealed date before the window with a lock date inside it. Also, once one refused case was wrongly
+    accepted, the cases after it failed for that reason and not their own.
+  Its suggestion, taken: a lock date after the machine's date is a typing slip a fixed last day would let through
+  until 2027-12-31.
+CHANGE. lock_finalize.day(): the form is checked in the digits 0 to 9 only. The fixed last day (2027-12-31) is gone:
+  main() refuses a lock date after the machine's date ("is after today"), so the window is 2026-10-01 to the day the
+  script runs, and a lock in 2027 still needs no code change after C. The sealed date keeps its two rules (a real
+  day from 2026-10-01, not after the lock date). The dates are still written as typed, which is now always the plain
+  YYYY-MM-DD form. No edit text, no rule of the test and no grader changed.
+TESTS. test_lock_c's finalize test: ten refused dates (the six of STEP 16L less the day after the old window, plus a
+  lock and a sealed day both on 2026-09-30, a sealed day on 2026-09-30 under a lock day inside the window, a day
+  with a space before it, a year whose first digit is a fullwidth 2, a sealed day ending in an Arabic-Indic 2), a
+  lock date of tomorrow by the machine's date, the sealed date after the lock date, and three accepted pairs
+  (2026-10-01 twice, today with 2026-10-01, today twice). A case that is wrongly accepted now has the draft put
+  back before the next case. Watched failing first: 17f61fa's lock_finalize.py fails the new test on exactly three
+  cases (the two other-script digits and tomorrow). mutation_lock's date mutants are now eight (a lock date after
+  today accepted, no lower end, the window starting a day early, the sealed date's own check skipped, the form
+  unchecked, the old pattern class back, spaces stripped first, the order unchecked); each was run alone against
+  test_lock_c and fails only the cases that name its rule.
+NOT CHANGED. The reviewer's other suggestions: writing the parsed date in place of the typed one (the same text now
+  that only the plain form passes), and checking the sealed date against the date of the commit named in
+  rc12/lock/SEALED_HASHES.txt (the sealed session writes that file and LOCK_STEPS step 3 reads the date off its
+  B14 line; left as a hand check).
+RUNS. Each of the eight date mutants alone against test_lock_c on a scratch copy: each fails only the cases that name
+  its rule (the window starting a day early: the two 2026-09-30 cases; the old pattern class: the two other-script
+  digits; spaces stripped: the space case; no check of today: the tomorrow case). mutation_lock whole, on a frozen
+  copy of the tree with this step's code and tests, 4 workers, 2026-11-30 05:59:15 to 06:15:16 EST: baseline pass,
+  128 of 128 killed (125 less STEP 16L's three window mutants and its form mutant, plus the eight above);
+  logs/mutation_lock.txt re-recorded from that run. The four lock tests on the final tree afterwards: all PASS.
+NOT RUN. Anything under sealed/ or private/; anything on the PC; lock_finalize on the real draft (LOCK_STEPS step 3,
+  lock day only).

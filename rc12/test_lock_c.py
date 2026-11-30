@@ -2,6 +2,7 @@
 of the real prereg draft in a temporary folder, and the S1 findings (rc12/notes.txt STEP 15). Stdlib, no model.
   python3 -B test_lock_c.py     (exit 1 on any failure)"""
 import contextlib
+import datetime
 import hashlib
 import io
 import os
@@ -159,20 +160,33 @@ def t_finalize(tmp):
         [sys.executable, "-B", os.path.join(HERE, "lock_finalize.py"), "--date", date, "--sealed-date", sealed,
          "--root", r], capture_output=True, text=True)
     draft = open(os.path.join(r, "prereg/RC-12.md")).read()
+    today = datetime.date.today()
+    refused = lambda p, words: (p.returncode != 0 and words in p.stdout + p.stderr and      # noqa: E731
+                                open(os.path.join(r, "prereg/RC-12.md")).read() == draft)
     for date, sealed, why in (("2026-09-30", "2026-09-29", "a day before the window"),
-                              ("2028-01-01", "2026-10-12", "a day after the window"),
+                              ("2026-09-30", "2026-09-30", "a lock day and a sealed day one day before the window"),
+                              ("2026-10-13", "2026-09-30", "a sealed day before the window"),
                               ("2026-11-31", "2026-10-12", "a day that is not in the calendar"),
                               ("2026-10-13", "2027-02-30", "a sealed day that is not in the calendar"),
                               ("2026-10-13", "2026-10-5", "a day not written YYYY-MM-DD"),
-                              ("13-10-2026", "2026-10-12", "a day written in another order")):
-        p = run(date, sealed)
-        check(p.returncode != 0 and "bad date" in p.stdout + p.stderr and
-              open(os.path.join(r, "prereg/RC-12.md")).read() == draft, f"finalize: {why} is not refused unchanged")
-    p = run("2026-10-12", "2026-10-13")
-    check(p.returncode != 0 and "is after the lock date" in p.stdout + p.stderr and
-          open(os.path.join(r, "prereg/RC-12.md")).read() == draft,
-          "finalize: a sealed build dated after the lock is not refused unchanged")
-    for date, sealed in (("2027-12-31", "2026-10-01"), ("2027-01-04", "2027-01-04")):   # the window's two ends; one day
+                              ("13-10-2026", "2026-10-12", "a day written in another order"),
+                              (" 2026-10-13", "2026-10-12", "a day with a space before it"),
+                              ("\uff12026-10-13", "2026-10-12", "a year whose first digit is a fullwidth 2"),
+                              ("2026-10-13", "2026-10-1\u0662", "a sealed day ending in an Arabic-Indic 2")):
+        ok = refused(run(date, sealed), "bad date")
+        check(ok, f"finalize: {why} is not refused unchanged")
+        if not ok:                                   # a case that got through must not decide the cases after it
+            write(r, "prereg/RC-12.md", draft)
+    ok = refused(run(str(today + datetime.timedelta(days=1)), "2026-10-12"), "is after today")
+    check(ok, "finalize: a lock date after the machine's date is not refused unchanged")
+    if not ok:
+        write(r, "prereg/RC-12.md", draft)
+    ok = refused(run("2026-10-12", "2026-10-13"), "is after the lock date")
+    check(ok, "finalize: a sealed build dated after the lock is not refused unchanged")
+    if not ok:
+        write(r, "prereg/RC-12.md", draft)
+    # accepted: the first day of the window twice, today with the first day, and today twice
+    for date, sealed in (("2026-10-01", "2026-10-01"), (str(today), "2026-10-01"), (str(today), str(today))):
         p = run(date, sealed)
         text = open(os.path.join(r, "prereg/RC-12.md")).read()
         check(p.returncode == 0 and f"20. LOCK RECORD ({date}" in text and

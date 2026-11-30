@@ -57,7 +57,7 @@ KILLED    lock_check.py: public copies unlike the archived files pass | test_loc
 KILLED    lock_check.py: OOD-H counts unchecked | test_lock_c.py: FAIL lock_check: stale OOD-H counts pass
 KILLED    lock_check.py: tracked sealed files pass | test_lock_c.py: FAIL lock_check: a tracked sealed file passes
 KILLED    lock_finalize.py: drifted draft edited | test_lock_c.py: FAIL finalize: a second run (a drifted draft) is not refused unchanged
-KILLED    lock_finalize.py: restarts not honored | test_lock_c.py: FAIL finalize: the dates 2027-12-31 and 2026-10-01 are not accepted (rc12/lock/SEED_ATTEMPTS.txt must name exa
+KILLED    lock_finalize.py: restarts not honored | test_lock_c.py: FAIL finalize: the dates 2026-10-01 and 2026-10-01 are not accepted (rc12/lock/SEED_ATTEMPTS.txt must name exa
 KILLED    sealed_public.py: build output published | test_lock_b.py: FAIL kit: the build's output (the items) reaches the public table
 KILLED    sealed_public.py: unplain gate output published | test_lock_b.py: FAIL kit: a public gate line with braces or brackets is published
 KILLED    sealed_public.py: sealed words in gate output published | test_lock_b.py: FAIL kit: a sealed content word reaches a public line
@@ -93,10 +93,13 @@ KILLED    lock_check.py: another seed passes | test_lock_c.py: FAIL lock_check: 
 KILLED    lock_check.py: tracked content files pass | test_lock_c.py: FAIL lock_check: a tracked content file: failures []
 KILLED    runner.py: runner loads another split's records | test_lock.py: FAIL split: runner loads sealed records under the dev split
 KILLED    lock_finalize.py: an edit dropped | test_lock_c.py: FAIL finalize: markers left ['\\(proposal'] (prereg/RC-12.md: 10 edits and the s20 lock record written
-KILLED    lock_finalize.py: a lock date after the window accepted | test_lock_c.py: FAIL finalize: a day after the window is not refused unchanged
-KILLED    lock_finalize.py: a lock date before the window accepted | test_lock_c.py: FAIL finalize: a day before the window is not refused unchanged
-KILLED    lock_finalize.py: the date window ends in 2026 again | test_lock_c.py: FAIL finalize: the dates 2027-12-31 and 2026-10-01 are not accepted (bad date 2027-12-31
+KILLED    lock_finalize.py: a lock date after today accepted | test_lock_c.py: FAIL finalize: a lock date after the machine's date is not refused unchanged
+KILLED    lock_finalize.py: a date before the window accepted | test_lock_c.py: FAIL finalize: a day before the window is not refused unchanged
+KILLED    lock_finalize.py: the date window starts a day early | test_lock_c.py: FAIL finalize: a lock day and a sealed day one day before the window is not refused unchanged
+KILLED    lock_finalize.py: the sealed date's own check skipped | test_lock_c.py: FAIL finalize: a sealed day before the window is not refused unchanged
 KILLED    lock_finalize.py: a date not written YYYY-MM-DD accepted | test_lock_c.py: FAIL finalize: a day not written YYYY-MM-DD is not refused unchanged
+KILLED    lock_finalize.py: a date in another script's digits accepted | test_lock_c.py: FAIL finalize: a year whose first digit is a fullwidth 2 is not refused unchanged
+KILLED    lock_finalize.py: a date with spaces around it accepted | test_lock_c.py: FAIL finalize: a day with a space before it is not refused unchanged
 KILLED    lock_finalize.py: a sealed build dated after the lock accepted | test_lock_c.py: FAIL finalize: a sealed build dated after the lock is not refused unchanged
 KILLED    lock_check.py: code named rc12/lock* exempt | test_lock_c.py: FAIL lock_check: rc12/lockstep.py changed after the build: failures []
 KILLED    sealed_overlap.py: (d) flags BIND's object words | test_lock_c.py: FAIL overlap: a valid sealed set (only the fixed slots kept) fails S1: [[], [], [], ['call', 'name']]
@@ -104,7 +107,7 @@ KILLED    sealed_overlap.py: (d) flags filler labels | test_lock_c.py: FAIL over
 KILLED    sealed_overlap.py: (d) flags an avoid list | test_lock_c.py: FAIL overlap: a valid sealed set (only the fixed slots kept) fails S1: [[], [], [], ['band', 'boat', 'puppy']]
 KILLED    sealed_public.py: no content word withheld | test_lock_b.py: FAIL kit: content_words is not the content's own non-dev words: set()
 KILLED    test_gens.py: stale BIND_AVOID passes | test_lock_d.py: FAIL content rules: BIND_AVOID with 'zorvex' not judged by its own rule: []
-KILLED    sealed_search.py: mutation_graders not a draw gate | test_lock_b.py: FAIL search: the draw gates are not prereg s13 S3 (iv)'s: {'mutation_audit_1', 'mutation_audit_2', 'validate_e
+KILLED    sealed_search.py: mutation_graders not a draw gate | test_lock_b.py: FAIL search: the draw gates are not prereg s13 S3 (iv)'s: {'test_gens', 'mutation_audit_2', 'mutation_audit_1'
 KILLED    sealed_search.py: a stopped draw unlogged | test_lock_b.py: FAIL search: a stopped draw is not logged or its trial seed is left
 KILLED    test_gens.py: a stale avoid word passes | test_lock_d.py: FAIL content rules: OWN_AVOID with 'zorvex' not judged by its own rule: []
 KILLED    test_gens.py: an item without its avoid word passes | test_lock_d.py: FAIL content rules: OWN_AVOID with 'puppy' not judged by its own rule: []
@@ -124,4 +127,4 @@ KILLED    fixtures_more.py: two-picks fixture replies with the other option | te
 KILLED    fixtures_more.py: two-picks fixture with one asserted pick (real graders pass it) | test_lock_d.py: FAIL G6: source_two gets the wrong verdict from the real graders on ['rc12-dev-own-001', 'rc12-dev-own-002', '
 KILLED    test_gens.py: a common word in a spare slot passes | test_lock_d.py: FAIL content rules: OWN_AVOID with ['my', 'my', 'my', 'my', 'team'] not judged by its own rule: []
 KILLED    sealed_search.py: fixed summary words redacted | test_lock_b.py: FAIL summary: test_gens not run; (withheld) S7 36.4; e2e fails: G2 (withheld) family 0.31; G10 (withheld) (wit
-MUTANTS killed 125/125
+MUTANTS killed 128/128
