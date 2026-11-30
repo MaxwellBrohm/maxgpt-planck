@@ -5620,3 +5620,21 @@ PINS. Every test that reads the prereg's text, run after the edit: test_lock, te
   test_oodh_wording, test_numbers14, lock_check.py check (draft): all PASS, so no pin moved and none was edited. The
   lock-day path checked on the edited draft: every one of lock_finalize.edits' old strings is found exactly once (the
   Status paragraph it rewrites is untouched), and the new line holds none of lock_check's draft markers.
+
+
+STEP 16M (2026-11-29, Claude, lock track A, LOCK_STEPS A2's last Mac check: dev_regrade --expect a2 at the commit and
+the A2c manifest; nothing under sealed/ or private/ read, listed or built; no model loaded; no Planck model scored;
+Mac only, no PC needed).
+SOURCES. The scratch Nov 3 copies of STEP 16 were lost to the temp cleaner (their folders survive, empty), so both
+  were rebuilt from the release folder of 2026-11-03 into empty folders, nothing downloaded: rc12_dev_public_models.tgz
+  (440 runs, 1,761 files, 440 DONE) and frontier_claude_runs.tgz (12 runs; as in STEP 16 each run got an empty DONE and
+  its model's meta.json, whose 12 copies match the manifest's frontier meta.json lines, 12 of 12), then that frontier
+  copy regraded with an export of e73db78 (dev_regrade, its default mode, exit 1 as expected): 4,128 rows, 1,572
+  changed, as STEP 16 recorded.
+REGRADE. From an export of 137f538 (its code equals 618d9d8's, C2; this commit and the one before it moved only text),
+  dev_regrade --expect a2 --procs 4: public 440 runs, 151,360 rows, 19 changed (unit up 0, down 0): RECALL losing
+  a2_cue 2 (A2), LOOKUP losing a2_cue 8 (A2b), LOOKUP gaining a3_value 9 (A2c, the rows --expect a2 refuses), exit 1
+  as LOCK_STEPS A2 says; frontier 12 runs, 4,128 rows, 0 changed, exit 0. From the output folder, shasum -a 256 -c
+  logs/regrade_a2c_manifest.txt: 1,808 of 1,808 OK, no FAILED line, exit 0. So no file differs and dev_panel,
+  dev_s11 and dev_extras14 need no re-run for the graders. This checks the graders of 137f538; if any grader code
+  changes before C, run it again at C (A3's export).
