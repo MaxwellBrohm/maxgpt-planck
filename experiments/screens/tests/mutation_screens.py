@@ -221,6 +221,8 @@ from mutants_robust import MUTANTS_ROBUST  # noqa: E402  (AMENDMENT SEEDS-103-10
 MUTANTS += MUTANTS_ROBUST
 from mutants_rbverify import MUTANTS_RBVERIFY  # noqa: E402  (SEEDS-103-105 after its check: NEW-INIT SD, locks)
 MUTANTS += MUTANTS_RBVERIFY
+from mutants_rbread import MUTANTS_RBREAD  # noqa: E402  (SEEDS-103-105's reading code, NEW-INIT-SD ANSWER)
+MUTANTS += MUTANTS_RBREAD
 
 def copy_tree(dst: str) -> None:
     ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")

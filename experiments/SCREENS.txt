@@ -3120,3 +3120,61 @@ opened, copied or looked at by this step or, by the record, by any earlier one.)
   WHAT STANDS: every registered k = 2 verdict, Holm reading, onset, C6 and replay label (AMENDMENT SEEDS-103-105, WHAT
     STANDS), and E3 PART 3 RESULT's scope, which keeps stage 1 and stage 2 on sigma_seed. The answer moves only which
     estimate labels the robustness reading; both are reported wherever it is used.
+
+ROBUSTNESS READING CODE (2026-11-29, Claude, the robustness reading-code step; Mac CPU, no model; the PC not reached;
+nothing committed when written. Written after AMENDMENT NEW-INIT-SD ANSWER was committed alone and before any
+robustness value is read: no file of the 33 runs or of the C6 robust group is on this machine.)
+  CODE: experiments/screens/robust_read_lib.py (pure) and robust_read.py (I/O), AMENDMENT SEEDS-103-105's NOT YET BUILT
+    list. "read" refuses the runs directory on any rc12_eval.jsonl (C2) and reads the committed k = 2 records only,
+    pinned by sha256 (stage2_verdicts.json, c6_readings.json, base_replay.json, c6_record.json, E3 results_part4d.json
+    and results_part3.json; results.json through screens_lib.params).
+    C7 at k = 5 (seeds 101 to 105, Holm over the 9) and at k = 3 (103 to 105, no Holm): analyze_lib.contrast at the
+      recorded picks, the SD by C4 class, S001 labelled at sqrt(2) x sigma_init (df 4) with its sigma_seed reading
+      beside; C4's checks at the reading's seeds (same init df 4 or 2, pooled SIA df 28 or 14); a failed check re-reads
+      at sigma_init with the reading at sqrt(2) x sigma_seed and the reading at the replaced SD beside it, no rule;
+      the BASE level label at E3 arm A's mean (stage2_report.at_e3_mean) on every contrast.
+    ONSET at k = 5: analyze.onset_readings at seeds 101 to 105 (thr t(0.975, 4) x sqrt(2) x sigma_seed / sqrt(5), Holm
+      over the 3); S005 descriptive; a k = 5 EARLIER for S006 is a flag to Max and never fires its trigger.
+    C6 at k = 5: c6read's checks, reading rule, sensitivity block and reported readings at five seeds; the robust
+      group's 30 runs are checked against their own record ("record": the PC's sha256sum of each final checkpoint and
+      the C6 code files at the commit that group ran from, by git show), every other run against c6_record.json.
+    BASE REPLAY at k = 5: basereplay.relabel with base_replay.json's D(r) on the k = 5 reading of every shared-BASE arm
+      (S005 not applicable), relabel_onset with its D_onset on each k = 5 onset.
+    AGREE / DISAGREE: each arm's k = 2 verdict against its k = 5 and k = 3 verdicts, each onset and C6 label and S005's
+      FLAG against k = 5, with the entry's wording ("not confirmed at k = 5", "nominated only at k = 5") and what each
+      disagreement would change; every DISAGREE is listed as a flag to Max. Output: one JSON and a text table.
+  CHOICES THE REGISTRATION LEAVES OPEN, each implemented the conservative way and each listed for Max (a dated entry
+    before the first value is read can change any of them):
+    (1) S001's Holm p on t(4), the df of the SD that labels it, where C4 AT K = 5 writes t(7): the larger p.
+    (2) "underpowered" on a re-read when the sigma_init SD is larger on F(CHAT) or on F(PROSE).
+    (3) k = 3 reads S001 at sigma_init too ("the same rule"), sigma_seed beside.
+    (4) A missing or unscored run: read at the seeds present (as analyze.py reads a missing run), labelled "seeds
+      missing [...]", never filled in.
+    (5) A re-read at k = 5 or k = 3 is labelled "noise check failed (pooled SIA)", not "noise check failed later": no
+      reading at these seeds was read before.
+    (6) AGREE compares the verdict or label alone; UNSTABLE, CCCC-ONLY, noise-check and "underpowered" labels are
+      reported beside it.
+    (7) The BASE replay label on the k = 5 C7 and onset readings only, as registered; not on k = 3 or on C6.
+    (8) The k = 3 thresholds and delta scale with BASE's mean over seeds 103 to 105, the seeds that reading reads.
+  NOT A CHOICE, FLAGGED: under the answer a failed pooled SIA check re-reads F(CHAT) at sqrt(2) x sigma_init, 0.287%,
+    below the u x SD_d of 0.328% whose check failed (F(PROSE) the other way, 0.210% against 0.198%), as HD_asst's
+    re-read was in AUDIT CORRECTIONS (1); the replaced SD's reading is reported beside every re-read. C6's new-init SD
+    stays E3 PART 4d's sqrt(2) x sigma_seed: Part 3 measured no IND or HD.
+  TESTS: tests/test_robust_read.py (22, synthetic values and fixture run trees with the committed E3 noise and k = 2
+    records; one test reproduces c6_record.json's code hashes at 2aa3787 by git and skips in a copy with no git).
+    Watched failing: before the code existed (collection error), then tests/mutants_rbread.py (49: robust_read_lib.py
+    23, robust_read.py 20, this file's answer entry 6) in mutation_screens.py, on a frozen copy, 4 shards: 47 of 49
+    killed. rr_seed_filter_ignored survived as an equivalent mutant (the BASE filter alone limits the contrast) and
+    now edits both filters; rr_record_twice_ok survived because the duplicate case also broke a line, and the test now
+    repeats one whole line; both rerun on a new frozen copy: 2 of 2 killed. test_screens_integration.py counts the
+    new list. The answer entry repeats four numbers that mutants_rbverify.py's rv_init_ref, rv_init_thr_chat,
+    rv_init_thr_prose and rv_seed_ref edited (each anchor then occurred twice or three times); they now anchor on
+    their own sentence, and with the 6 answer-entry mutants, on a frozen copy of the final tree: 10 of 10 killed.
+    Every one of mutation_screens.py's 823 anchors occurs exactly once in the final tree.
+  RUNS: experiments/screens/tests on the final tree before this paragraph's last lines, 23:24:55 to 23:29:14 EST:
+    1066 passed, 6 skipped (the three that need copies of the PC's queue files, the replay launch check while
+    CURRENT names robustness_k5, and the two git checks of 93bc10b and 77ab43f, which skip with "no git checkout
+    holding" the commit in this worktree, whose .git is a file).
+  NOT BUILT HERE: a writer of results.json, tables and out/ copies per screen (stage2_report.py's role at stage 2);
+    a check of the 33 runs' queue code records against 77ab43f at reading time (the launch guard is
+    test_screens_robust_code.py); the 33 runs' models/registry.jsonl lines.

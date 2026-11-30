@@ -1,0 +1,279 @@
+"""SCREENS.txt AMENDMENT SEEDS-103-105's reading code (its NOT YET BUILT list), with AMENDMENT NEW-INIT-SD ANSWER:
+C7 at seeds 101 to 105 and 103 to 105, the onset rule at k = 5, C6-DIAG's checks and reading rule at five seeds,
+BASE-REPLAY's label at k = 5, and the AGREE / DISAGREE table against the registered k = 2 readings. Report-only: no
+verdict, onset, C6 or replay label of the record moves. Reads run directories (a copy of the PC's runs/SCREENS holding
+the runs below) and the committed k = 2 records; runs nothing. Written 2026-11-29 before any robustness value was read.
+
+  python robust_read.py read --runs DIR --record-robust FILE [--out FILE] [--tables FILE]
+         [--stage2 F] [--c6-k2 F] [--replay F] [--record F] [--part4d F]
+  python robust_read.py record --sums FILE --commit REV [--repo DIR] --out FILE
+read: every run directory is refused if one holds rc12_eval.jsonl (C2), and each run read is checked again. The
+k = 2 records default to the committed files, pinned by sha256: screens/stage2_verdicts.json, c6_readings.json,
+base_replay.json, c6_record.json (the C6 record of every run the stage 2 C6 queue scored) and E3's results_part4d.json;
+E3's results.json (screens_lib.params) and results_part3.json are pinned too. --record-robust: the C6 record of the
+robust group's 30 runs, written by "record".
+record: from the PC's sha256sum of each robust C6 run's final checkpoint (lines "<sha256>  <run>/final_00007630.pt")
+and the commit the robust group ran from, the record c6read.checks reads: the checkpoint hashes, and the sha256 of each
+C6 code file (c6_record.json's paths) at that commit, read with git show (git's location variables removed).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+import analyze as A
+import analyze_lib as AL
+import basereplay as B
+import c6read as C6
+import c6read_lib as C
+import robust_read_lib as RL
+import screens_lib as L
+import stage2_report as S2
+
+SX = L.HERE
+PINS = {   # path: sha256 of each committed input
+    os.path.join(SX, "stage2_verdicts.json"): "2096bdf63bdd9b73583397fced27f20490452dad163de9553aebec1f87a0c8a2",
+    os.path.join(SX, "c6_readings.json"): "c66ae31a2adaf74407debed05b8d8c152dcd9f6525e01095cf90038d05f61baf",
+    os.path.join(SX, "base_replay.json"): "35f5c7027b8afa722f9bd4f9d62020bb7a983385387e2f7f93e874263a6843d9",
+    os.path.join(SX, "c6_record.json"): "7fde2d43c16b98f9e76338d542afc286b3fe6c2911745778e31dfe55c6b6c094",
+    os.path.join(L.E3D, "results_part4d.json"): "8a2afd7daed170f2ebef4a9723a4dfe42f9e02aebf2b6d4e93b0e2190e3afb57",
+    os.path.join(L.E3D, "results_part3.json"): "17b1614d0e0f26337c9e39cf7f91a7e5057c0155c84c110d9dc6f0ccd32bb71c",
+}
+STAGE2, C6K2, REPLAY, C6REC, PART4D, PART3 = PINS
+ROBUST_C6 = [f.format(s) for s in RL.NEW_SEEDS for k, (_, a, b) in RL.CONTRASTS.items()
+             for f in ((b, a) if k == "S005.forget" else (a,))]      # the C6 robust group's 30 runs (diag_runner)
+FINAL = "final_00007630.pt"
+
+
+def pinned(path: str) -> dict:
+    want = PINS.get(os.path.abspath(path))
+    got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    if want is not None and got != want:
+        raise A.Refused(f"{os.path.basename(path)}: sha256 {got[:16]}..., want {want[:16]}... (the committed record)")
+    if want is None:
+        raise A.Refused(f"{path}: not a pinned input; the k = 2 records are read only from the committed files")
+    return json.load(open(path))
+
+
+def bpb_values(runs: str) -> dict:
+    return {k: (cls, {s: A.final(runs, a.format(s)) for s in RL.SEEDS5}, {s: A.final(runs, b.format(s)) for s in RL.SEEDS5})
+            for k, (cls, a, b) in RL.CONTRASTS.items()}
+
+
+def verdict_part(runs: str, p1: dict, p3n: dict, u: float) -> dict:
+    vals = bpb_values(runs)
+    out = {"k5": RL.read_set(vals, RL.SEEDS5, p1, p3n, u, holm=True),
+           "k3": RL.read_set(vals, RL.SEEDS3, p1, p3n, u, holm=False)}
+    for blk in out.values():
+        for c in blk["contrasts"].values():
+            c["verdict_at_e3_mean"] = S2.at_e3_mean(c, p1) if c["readings"] else None
+    return out
+
+
+def onset_part(runs: str) -> dict:
+    """AMENDMENT BASE-DIAG's ONSET RULE with k = 5 (analyze.onset_readings at seeds 101 to 105, S004 at its g 1 pick);
+    S005 descriptive against its own BASE; S006's k = 5 EARLIER is a flag to Max, never the trigger."""
+    p = {"seeds": {c: list(RL.SEEDS5) for c in ("same init", "SIA", "new init")}}
+    on = A.onset_readings(runs, p, {"S004.canonac": 1.0})
+    a = {s: A.onset_half(runs, f"s005_forget_g1_s{s}") for s in RL.SEEDS5}
+    b = {s: A.onset_half(runs, f"s005_base_s{s}") for s in RL.SEEDS5}
+    d = [a[s][1] - b[s][1] for s in RL.SEEDS5 if a[s][1] is not None and b[s][1] is not None]
+    on["s005_descriptive"] = {"arm_onset_half": {s: a[s][1] for s in RL.SEEDS5},
+                              "base_onset_half": {s: b[s][1] for s in RL.SEEDS5},
+                              "states": {s: [a[s][0], b[s][0]] for s in RL.SEEDS5}, **AL.onset_descriptive(d)}
+    early = on["contrasts"].get("S006.mtp", {}).get("label") == "EARLIER"
+    on["s006_trigger"] = {"k5_earlier": early, "fires": False,
+                          "flag": "S006 reads EARLIER at k = 5: a flag to Max; the FOLLOW-UP TRIGGER reads the "
+                                  "registered k = 2 onset and does not fire on this alone" if early else None}
+    return on
+
+
+def c6_part(runs: str, k5: dict, part4d: dict, rec_old: dict, rec_new: dict) -> dict:
+    """AMENDMENT C6-DIAG's CHECKS and READING RULE at seeds 101 to 105 (c6read's functions; PART 4d's SDs, df 7, by
+    class); the robust group's runs are checked against rec_new, every other run against the committed record."""
+    seeds = list(RL.SEEDS5)
+    cr = {k: (k.split(".")[0], cls, (lambda s, f=a: f.format(s)), (lambda s, f=b: f.format(s)))
+          for k, (cls, a, b) in RL.CONTRASTS.items()}
+    names = sorted({f(s) for _, _, a, b in cr.values() for f in (a, b) for s in seeds} | set(C6.BASE5))
+    chk = {n: C6.checks(runs, n, rec_new if n in ROBUST_C6 else rec_old) for n in names}
+    ok = lambda n: chk[n]["ok"]  # noqa: E731
+    out: dict = {"rule": "SCREENS.txt AMENDMENT C6-DIAG, READING RULE, at k = 5 (AMENDMENT SEEDS-103-105)",
+                 "checks": chk, "records": {"robust group": rec_new.get("commit"), "other runs": rec_old.get("commit")},
+                 "metrics": {}}
+    classes = {k: v[1] for k, v in cr.items()}
+    for m in C.RULED + ("HDn_asst", "HDn_user"):
+        job = C6.P4.METRICS[m][0]
+        vals = {k: tuple({s: C6.value(C6.load(runs, f(s), job), m) if ok(f(s)) else None for s in seeds} for f in (a, b))
+                for k, (_, _, a, b) in cr.items()}
+        noise = part4d["metrics"][m]["part1_5M"]["noise"]
+        if m in C.RULED:
+            out["metrics"][m] = {**C.read_metric(vals, classes, noise), "part4d_noise": noise}
+        else:
+            out["metrics"][m] = {"contrasts": {k: {**C.descriptive(C.paired(a, b)[1]), "arm": a, "base": b}
+                                               for k, (a, b) in vals.items()}, "part4d_noise": noise}
+    chat = k5["contrasts"]["S005.forget"].get("readings", {}).get("CHAT", {}).get("label")
+    hd5 = out["metrics"]["HD_asst"]["contrasts"].get("S005.forget")
+    out["s005_flag"] = {"chat_label": chat, "hd_asst_label": (hd5 or {}).get("label"),
+                        "flagged": C.s005_flag(chat or "", hd5)}
+    out["scorer_replay"] = {m: part4d["metrics"][m]["part1_5M"].get("scorer_replay") for m in C6.P4.METRICS}
+    rep = C6.reported(runs, cr, seeds, ok)
+    sp = rep.get("s001_sink_paired")
+    if sp:
+        per = sp["gate_on_minus_off_per_seed"]
+        nl = len(sp["seeds_negative_per_layer"])
+        sp["seeds_positive_per_layer"] = [[s for s in seeds if per[s] and per[s][i] > 0] for i in range(nl)]
+    out["reported"] = rep
+    return out
+
+
+def replay_part(k5: dict, onsets: dict, replay: dict) -> dict:
+    """BASE REPLAY at k = 5: every shared-BASE arm's k = 5 reading with each d_s moved by -D(r) at all five seeds
+    (basereplay.relabel at the reading's SD); each k = 5 onset with BASE moved by D_onset; S005 not applicable."""
+    dmap = {k: r["D"]["value"] if isinstance(r.get("D"), dict) else None for k, r in replay["readings"].items()}
+    labels = {k: B.relabel(c, dmap) if k in RL.SHARED else "not applicable" for k, c in k5["contrasts"].items()}
+    on = {k: B.relabel_onset(o, replay["D_onset"]) for k, o in onsets["contrasts"].items()}
+    return {"rule": "SCREENS.txt AMENDMENT BASE-REPLAY, LABEL, at k = 5", "D": dmap, "D_onset": replay["D_onset"],
+            "labels": labels, "onset_labels": on}
+
+
+def onset_label(o: dict) -> str:
+    return o.get("label") or o.get("reading", "not read")
+
+
+def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict) -> dict:
+    rows, flags = {}, []
+    for k in RL.CONTRASTS:
+        c2, c5, c3 = k2["contrasts"][k], v["k5"]["contrasts"][k], v["k3"]["contrasts"][k]
+        r = {"k2": c2["verdict"], "k5": c5["verdict"], "k5_labels": c5["labels"], "k5_holm": c5["holm"],
+             "k3": c3["verdict"], "k3_labels": c3["labels"], "replay_k5": rp["labels"][k],
+             "at_k5": RL.verdict_agree(c2["verdict"], c5["verdict"], "k = 5"),
+             "at_k3": RL.verdict_agree(c2["verdict"], c3["verdict"], "k = 3")}
+        rows[k] = r
+        flags += [f"{k}: {r[x]['says']}; {r[x]['would_change']}" for x in ("at_k5", "at_k3") if r[x]["agree"] == "DISAGREE"]
+    ons = {}
+    for k in RL.ONSET_KEYS:
+        a, b = onset_label(k2["onsets"]["contrasts"][k]), onset_label(onsets["contrasts"][k])
+        ons[k] = {"k2": a, "k5": b, "replay_k5": rp["onset_labels"][k], **RL.label_agree(a, b, f"{k} onset")}
+        if ons[k]["agree"] == "DISAGREE":
+            flags.append(ons[k]["says"])
+    if onsets["s006_trigger"]["flag"]:
+        flags.append(onsets["s006_trigger"]["flag"])
+    c6r = {}
+    for m in C.RULED:
+        for k in RL.CONTRASTS:
+            a = c6k2["metrics"][m]["contrasts"][k]
+            b = c6["metrics"][m]["contrasts"][k]
+            la, lb = a.get("label") or a["reading"], b.get("label") or b["reading"]
+            c6r[f"{m} {k}"] = {"k2": la, "k5": lb, "k5_labels": b.get("labels", []), "k5_holm": b.get("holm"),
+                               **RL.label_agree(la, lb, f"{k} {m}")}
+            if c6r[f"{m} {k}"]["agree"] == "DISAGREE":
+                flags.append(c6r[f"{m} {k}"]["says"])
+    f2, f5 = c6k2["s005_flag"]["flagged"], c6["s005_flag"]["flagged"]
+    s5 = RL.label_agree("flagged" if f2 else "not flagged", "flagged" if f5 else "not flagged", "S005's FLAG")
+    if s5["agree"] == "DISAGREE":
+        flags.append(s5["says"])
+    return {"verdicts": rows, "onsets": ons, "c6": c6r, "s005_flag": s5, "flags_to_max": flags,
+            "note": "nothing is adopted or dropped on the robustness reading alone; each flag goes to Max"}
+
+
+def text(t: dict) -> str:
+    out = ["AGREE / DISAGREE (SCREENS.txt AMENDMENT SEEDS-103-105; the k = 2 verdicts stand)",
+           f"{'arm':18}{'k = 2':12}{'k = 5':12}{'':10}{'k = 3':12}{'':10}{'Holm k = 5':15}BASE replay k = 5"]
+    for k, r in t["verdicts"].items():
+        out.append(f"{k:18}{r['k2']:12}{r['k5']:12}{r['at_k5']['agree']:10}{r['k3']:12}{r['at_k3']['agree']:10}"
+                   f"{str(r['k5_holm']):15}{r['replay_k5']}")
+    out.append("onsets (k = 2 / k = 5)")
+    out += [f"  {k:16}{r['k2']:12}{r['k5']:12}{r['agree']:10}{r['replay_k5']}" for k, r in t["onsets"].items()]
+    out.append("C6 (k = 2 / k = 5)")
+    out += [f"  {k:28}{r['k2']:12}{r['k5']:12}{r['agree']}" for k, r in t["c6"].items()]
+    out.append(f"  {t['s005_flag']['says']} ({t['s005_flag']['agree']})")
+    out.append("FLAGS TO MAX" + ("" if t["flags_to_max"] else ": none"))
+    out += [f"  {f}" for f in t["flags_to_max"]]
+    return "\n".join(out) + "\n"
+
+
+def read(runs: str, rec_new: dict, stage2: str = STAGE2, c6k2: str = C6K2, replay: str = REPLAY,
+         record: str = C6REC, part4d: str = PART4D) -> dict:
+    A.rc12_guard(runs)
+    k2, c2, rp2, rec_old, p4 = (pinned(x) for x in (stage2, c6k2, replay, record, part4d))
+    p = L.params()                                   # E3 results.json pinned by sha256 (screens_lib)
+    e3 = json.load(open(os.path.join(L.E3D, "results.json")))
+    p1, u = e3["noise_5M_250M"], p["u"]
+    p3n = RL.init_noise(pinned(PART3)["rule1"], p1)
+    v = verdict_part(runs, p1, p3n, u)
+    on = onset_part(runs)
+    c6 = c6_part(runs, v["k5"], p4, rec_old, rec_new)
+    rp = replay_part(v["k5"], on, rp2)
+    return {"rule": "SCREENS.txt AMENDMENT SEEDS-103-105, THE ROBUSTNESS READING; AMENDMENT NEW-INIT-SD ANSWER",
+            "verdicts": v, "onsets": on, "c6": c6, "base_replay": rp, "table": table(k2, c2, v, on, c6, rp)}
+
+
+def git(repo: str, *a: str) -> bytes:
+    env = {k: x for k, x in os.environ.items() if not k.startswith("GIT_")}
+    r = subprocess.run(["git", "-C", repo, *a], capture_output=True, env=env)
+    if r.returncode:
+        raise A.Refused(f"git {' '.join(a)}: {r.stderr.decode(errors='replace').strip()}")
+    return r.stdout
+
+
+def record(sums: str, rev: str, repo: str, paths: list[str]) -> dict:
+    ck = {}
+    for ln in open(sums, encoding="utf-8"):
+        if not ln.strip():
+            continue
+        m = re.fullmatch(r"([0-9a-f]{64}) [ *]([^/\s]+)/(\S+)", ln.rstrip("\n"))
+        if not m or m.group(3) != FINAL:
+            raise A.Refused(f"--sums: not a sha256sum line of a {FINAL}: {ln.strip()[:80]}")
+        if m.group(2) in ck:
+            raise A.Refused(f"--sums: {m.group(2)} twice")
+        ck[m.group(2)] = m.group(1)
+    miss, extra = sorted(set(ROBUST_C6) - set(ck)), sorted(set(ck) - set(ROBUST_C6))
+    if miss or extra:
+        raise A.Refused(f"--sums: missing {miss}, not in the robust group {extra}")
+    full = git(repo, "rev-parse", "--verify", f"{rev}^{{commit}}").decode().strip()
+    code = {q: hashlib.sha256(git(repo, "show", f"{full}:{q}")).hexdigest() for q in paths}
+    return {"ckpt_sha256": dict(sorted(ck.items())), "code_sha256": code, "commit": full[:7]}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("read")
+    r.add_argument("--runs", required=True)
+    r.add_argument("--record-robust", required=True)
+    for k, d in (("--stage2", STAGE2), ("--c6-k2", C6K2), ("--replay", REPLAY), ("--record", C6REC),
+                 ("--part4d", PART4D), ("--out", None), ("--tables", None)):
+        r.add_argument(k, default=d)
+    c = sub.add_parser("record")
+    c.add_argument("--sums", required=True)
+    c.add_argument("--commit", required=True)
+    c.add_argument("--repo", default=L.ROOT)
+    c.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "record":
+            paths = sorted(pinned(C6REC)["code_sha256"])
+            res = record(a.sums, a.commit, a.repo, paths)
+            open(a.out, "w").write(json.dumps(res, indent=1, sort_keys=True) + "\n")
+            return 0
+        res = read(a.runs, json.load(open(a.record_robust)), a.stage2, a.c6_k2, a.replay, a.record, a.part4d)
+    except A.Refused as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 3
+    txt = json.dumps(res, indent=1, sort_keys=True, default=str)
+    if a.out:
+        open(a.out, "w").write(txt + "\n")
+    if a.tables:
+        open(a.tables, "w").write(text(res["table"]))
+    if not a.out:
+        print(txt)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

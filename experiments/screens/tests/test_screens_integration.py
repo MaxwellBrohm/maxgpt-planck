@@ -146,9 +146,10 @@ def test_integration_counts():
     from mutants_capremoved import MUTANTS_CAPREMOVED
     from mutants_robust import MUTANTS_ROBUST
     from mutants_rbverify import MUTANTS_RBVERIFY
+    from mutants_rbread import MUTANTS_RBREAD
     assert len(M.MUTANTS) == MUT_ALL + len(MUTANTS_VFIX) + len(MUTANTS_CAP31) + len(MUTANTS_REGREPLAY) + \
         len(MUTANTS_S2RULES) + len(MUTANTS_S2V) + len(MUTANTS_CLOSED) + len(MUTANTS_CAPREMOVED) + \
-        len(MUTANTS_ROBUST) + len(MUTANTS_RBVERIFY)                                                  # later lists
+        len(MUTANTS_ROBUST) + len(MUTANTS_RBVERIFY) + len(MUTANTS_RBREAD)                            # later lists
     assert f"experiments/screens/tests {SUITE} passed" in f and f"{MUT_ALL} of {MUT_ALL} killed" in f
     assert f"{len(MUTANTS_C6DIAG)} and tests/mutants_integ.py's {len(MUTANTS_INTEG)} now in it" in f
     by = collections.Counter(m[0].split("_")[0] for m in MUTANTS_INTEG)

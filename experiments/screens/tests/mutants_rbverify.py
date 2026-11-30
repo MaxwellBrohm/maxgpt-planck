@@ -7,14 +7,15 @@ SX = "experiments/screens/"
 RW, TX = SX + "robust_waiter.sh", "experiments/SCREENS.txt"
 V, K = "test_screens_robust_verify.py", "test_robust_waiter_locks.py"
 MUTANTS_RBVERIFY = [
-    # the entry
+    # the entry (rv_init_ref, rv_init_thr_chat, rv_init_thr_prose and rv_seed_ref re-anchored 2026-11-29 on their own
+    # sentence: AMENDMENT NEW-INIT-SD ANSWER repeats the numbers)
     ("rv_as_registered_back", TX, "SD_ref by the arm's C4 class\n      (E3 Part 1,",
      "SD_ref by the arm's C4 class\n      as registered (E3 Part 1,", V),
     ("rv_no_departure", TX, "this is a departure from C4, not C4 as\n      registered", "this is C4 as\n      registered", V),
-    ("rv_init_ref", TX, "0.287%", "0.288%", V),
-    ("rv_init_thr_chat", TX, "0.356%", "0.355%", V),
-    ("rv_init_thr_prose", TX, "0.261%", "0.262%", V),
-    ("rv_seed_ref", TX, "sqrt(2) x sigma_seed 0.361%", "sqrt(2) x sigma_seed 0.362%", V),
+    ("rv_init_ref", TX, "sqrt(2) x sigma_init 0.287% / 0.210%; k = 5", "sqrt(2) x sigma_init 0.288% / 0.210%; k = 5", V),
+    ("rv_init_thr_chat", TX, "against 0.356% / 0.261%", "against 0.355% / 0.261%", V),
+    ("rv_init_thr_prose", TX, "against 0.356% / 0.261%", "against 0.356% / 0.262%", V),
+    ("rv_seed_ref", TX, "sigma_seed 0.361% / 0.210%, sqrt(2) x sigma_init", "sigma_seed 0.362% / 0.210%, sqrt(2) x sigma_init", V),
     ("rv_not_max", TX, "is Max's call", "is this entry's call", V),
     ("rv_no_reread_scope", TX, "the SD a failed C4 check re-reads at", "the SD of S001 alone", V),
     ("rv_t_df", TX, "(t(0.975, 4) for sigma_init)", "(t(0.975, 7) for sigma_init)", V),
