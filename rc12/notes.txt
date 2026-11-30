@@ -5590,3 +5590,19 @@ TESTS (Mac, ~/.venvs/planck, -B, on the tree before the commit): test_pins_engin
 NOT DONE HERE: runbook steps 4b (the queue for these two rows on C2's code, after 4a), 5 (verify_dev_runs from C2's
   code dir), 6 (pull with an md5 manifest) and 7 (dev_extras14 with the five, s12's tier-1 numbers, the
   stop-and-tell check).
+
+
+STEP 16D (2026-11-29, Claude, lock track A, LOCK_STEPS A2's third "still to run before C" item: part D of
+test_numbers14 and mutation_numbers14 with the raw copies; nothing under sealed/ or private/ read, listed or built;
+no model loaded; no Planck model scored; Mac only (the PC unreachable, not needed), run at 618d9d8's code).
+DATA. --raw and --panel: the public copy of STEP 16A2D-R (scratch lockA/a2d/fixr3/data/rg_fr, the 440 runs regraded
+  with A2d's graders); with that round's frontier copy it passes logs/regrade_a2c_manifest.txt, 1,808 of 1,808 OK,
+  checked again today. --lik: a folder of links to the 12 passed model folders of the rc12_lik copy pulled on
+  2026-11-23 (STEP 16CR; LiquidAI__LFM2-2.6B.part left out); its 65 files checked again against the PC side's md5
+  list of 2026-11-23: 65 of 65 equal. The links were remade to the copy's new place (the scratch folder moved).
+RESULTS. test_numbers14 --raw --panel --lik: PASS, 4,342 raw numbers compared (STEP 16A2D-R's run with --raw and
+  --panel only compared 2,566; origin/main's log read 3,217 before the 2026-11-19 recording). mutation_numbers14 with
+  the same three: baseline PASS (4,342), 26 of 26 right (2 of them the gate's pass and fail), 0 not run: the 8 raw
+  mutants that were "not run" in the committed log (the rederive rules OWN, COMPOSE, BIND, greedy, foils, chance and
+  p10 rank, and s12's role-cut share) are each killed by part D. logs/mutation_numbers14.txt re-recorded from this
+  run. LOCK_STEPS A2's third item is done.
