@@ -86,8 +86,9 @@ FIRST_DAY = datetime.date(2026, 10, 1)
 def day(d):
     """The calendar day d names, or None: d must be written YYYY-MM-DD in the digits 0 to 9 (a bare \\d also takes the
     other scripts' digits, and the date is written into the locked file as typed), be a real day, and not lie before
-    FIRST_DAY. There is no fixed last day: main() refuses a lock date after the machine's date instead, so a lock that
-    slips into 2027 needs no code change after commit C (rc12/notes.txt STEP 16L and 16L-R)."""
+    FIRST_DAY. There is no fixed last day: main() takes as the lock date only the machine's own date on the day it
+    runs, so a lock that slips into 2027 needs no code change after commit C (rc12/notes.txt STEP 16L, 16L-R and
+    16L-R2)."""
     if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):
         return None
     try:
@@ -107,8 +108,9 @@ def main():
     for d, ok in zip((a.date, a.sealed_date), days):
         if ok is None:
             sys.exit(f"bad date {d}")
-    if days[0] > datetime.date.today():
-        sys.exit(f"the lock date {a.date} is after today, {datetime.date.today()}; nothing written")
+    today = datetime.date.today()
+    if days[0] != today:
+        sys.exit(f"the lock date {a.date} is not today, {today} by this machine's clock; nothing written")
     if days[1] > days[0]:
         sys.exit(f"the sealed build's date {a.sealed_date} is after the lock date {a.date}; nothing written")
     path = os.path.join(a.root, FINAL)

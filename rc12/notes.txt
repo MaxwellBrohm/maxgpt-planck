@@ -5698,3 +5698,47 @@ RUNS. Each of the eight date mutants alone against test_lock_c on a scratch copy
   logs/mutation_lock.txt re-recorded from that run. The four lock tests on the final tree afterwards: all PASS.
 NOT RUN. Anything under sealed/ or private/; anything on the PC; lock_finalize on the real draft (LOCK_STEPS step 3,
   lock day only).
+
+STEP 16L-R2 (2026-11-30, Claude, lock track A: a second independent review, of STEP 16L-R's commit 398c50e, and its
+fixes; nothing under sealed/ or private/ read, listed or built; no model loaded; Mac only).
+CORRECTION to STEP 16L-R's RUNS: "125 less STEP 16L's three window mutants and its form mutant, plus the eight above"
+  adds to 129, not 128. STEP 16L had 5 date mutants and STEP 16L-R had 8: 125 less 5 plus 8 is 128. The 128 was right.
+REVIEW. A fresh reviewer on a frozen copy of 398c50e (103 runs of the script on a scratch fixture, 71 direct calls of
+  day(), its own 24 mutants, the whole of mutation_lock rerun: 128 of 128, every name and verdict as recorded). It
+  found no accepted input that should have been refused, and every refused run left the tree unchanged. Findings:
+  (1) Two of its mutants lived. A one-digit month in the form check: strptime takes one, so from January 2027 a lock
+    date typed 2027-1-04 would have been written that way under that mutant, and no case had a one-digit month that
+    is otherwise a legal day. And the today check skipped when the sealed date is not before the lock date: the only
+    tomorrow case paired it with an earlier sealed date.
+  (2) STEP 16L-R's count, corrected above.
+  Suggestions taken: a lock date in the past passed (any day from 2026-10-01, so a slip like 2026-11-03 for
+  2026-12-03, or a date before the draft's own dated text); today() was read twice (at midnight the message could
+  name the next day); the test read today once and then ran its cases, so a run across midnight could fail or let a
+  mutant live; the rule follows the TZ variable (with a zone a day ahead, tomorrow's date was accepted).
+CHANGE. main(): the lock date must BE the machine's date on the day the script runs ("is not today"), read once.
+  LOCK_STEPS step 3 already says --date <today>; the argument stays, as the hand-typed date the machine's clock
+  must agree with. So the lock date has no window any more; FIRST_DAY (2026-10-01) is the sealed date's first day.
+  LOCK_STEPS step 3 says to run with TZ unset. No edit text, no rule of the test and no grader changed.
+TESTS. test_lock_c's finalize test runs every case with today as the lock date unless the lock date is the thing
+  under test: twelve "bad date" cases (STEP 16L-R's ten, the one-digit day now on the sealed side, plus a one-digit
+  month on each side), four "is not today" cases (tomorrow; tomorrow with tomorrow as the sealed date; yesterday;
+  2026-10-13), the sealed date after the lock date (today and tomorrow), and two accepted pairs (today with
+  2026-10-01, today twice). The main case and the second-run case use today. If the test starts in the last minute
+  of the day it waits until just after midnight first. Watched failing first: 398c50e's lock_finalize.py fails the
+  four "is not today" cases (yesterday and 2026-10-13 are accepted and written; tomorrow is refused in other words).
+  mutation_lock's date mutants are now twelve: STEP 16L-R's eight, with "a lock date after today accepted" now the
+  comparison turned to "before", plus a lock date before today accepted, the today check skipped when the two dates
+  are equal, a one-digit month accepted and a one-digit day accepted; each was run alone against test_lock_c and
+  fails only the cases that name its rule.
+NOT CHANGED. A zone set in TZ that is a day ahead or behind still moves "today": no test can pin the machine's zone
+  without a fake clock, so it is a line in LOCK_STEPS and not a check. A machine clock that is wrong refuses a right
+  date or takes a wrong one; the lock commit's own date is the second record.
+RUNS. Each of the twelve date mutants alone against test_lock_c on a scratch copy: each fails only the cases that
+  name its rule. mutation_lock whole, on a frozen copy of the tree with this step's code and tests, 4 workers,
+  2026-11-30 06:41:30 to 07:23:29 EST (it shared the machine with other sweeps): baseline pass, 132 of 132 killed
+  (128 less STEP 16L-R's 8 date mutants plus these 12); logs/mutation_lock.txt re-recorded from that run (one kill
+  line of the log names the day it ran, since the test's lock date is today). The four lock tests on the final
+  tree afterwards: all PASS.
+NOT RUN. Anything under sealed/ or private/; anything on the PC; lock_finalize on the real draft (LOCK_STEPS step 3,
+  lock day only); an independent review of this step's change to "must be today" (the lock's own A3 check order
+  reads lock_finalize again before commit C).

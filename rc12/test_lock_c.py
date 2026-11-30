@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -156,48 +157,53 @@ def t_finalize(tmp):
     write(r, LC.S5, f"commit {'e' * 40} (x)\nsha256 {'f' * 64}  rc12_sealed.jsonl\n")
     write(r, LC.DRAWS, "draw 1: PASS; ceiling S7 35.1\naccepted draw 1\nsuperseded: content fix; void\ndraw 2: FAIL\n"
           "draw 3: PASS; ceiling S7 36.42; e2e fails: none\naccepted draw 3\n")
-    run = lambda date="2026-10-13", sealed="2026-10-12": subprocess.run(
+    now = datetime.datetime.now()
+    if (now.hour, now.minute) == (23, 59):          # the lock date must be the machine's date: never run across midnight
+        time.sleep(65 - now.second)
+    today = datetime.date.today()
+    day, late, early = str(today), str(today + datetime.timedelta(days=1)), str(today - datetime.timedelta(days=1))
+    run = lambda date=day, sealed="2026-10-12": subprocess.run(
         [sys.executable, "-B", os.path.join(HERE, "lock_finalize.py"), "--date", date, "--sealed-date", sealed,
          "--root", r], capture_output=True, text=True)
     draft = open(os.path.join(r, "prereg/RC-12.md")).read()
-    today = datetime.date.today()
     refused = lambda p, words: (p.returncode != 0 and words in p.stdout + p.stderr and      # noqa: E731
                                 open(os.path.join(r, "prereg/RC-12.md")).read() == draft)
-    for date, sealed, why in (("2026-09-30", "2026-09-29", "a day before the window"),
-                              ("2026-09-30", "2026-09-30", "a lock day and a sealed day one day before the window"),
-                              ("2026-10-13", "2026-09-30", "a sealed day before the window"),
-                              ("2026-11-31", "2026-10-12", "a day that is not in the calendar"),
-                              ("2026-10-13", "2027-02-30", "a sealed day that is not in the calendar"),
-                              ("2026-10-13", "2026-10-5", "a day not written YYYY-MM-DD"),
-                              ("13-10-2026", "2026-10-12", "a day written in another order"),
-                              (" 2026-10-13", "2026-10-12", "a day with a space before it"),
-                              ("\uff12026-10-13", "2026-10-12", "a year whose first digit is a fullwidth 2"),
-                              ("2026-10-13", "2026-10-1\u0662", "a sealed day ending in an Arabic-Indic 2")):
-        ok = refused(run(date, sealed), "bad date")
-        check(ok, f"finalize: {why} is not refused unchanged")
+    cases = [("bad date", d, s, why) for d, s, why in (
+        ("2026-09-30", "2026-09-29", "a day before the window"),
+        ("2026-09-30", "2026-09-30", "a lock day and a sealed day one day before the window"),
+        (day, "2026-09-30", "a sealed day before the window"),
+        ("2026-11-31", "2026-10-12", "a day that is not in the calendar"),
+        (day, "2027-02-30", "a sealed day that is not in the calendar"),
+        (day, "2026-10-5", "a sealed day with a one-digit day"),
+        ("2027-1-04", "2026-10-12", "a lock day with a one-digit month"),
+        (day, "2027-1-04", "a sealed day with a one-digit month"),
+        ("13-10-2026", "2026-10-12", "a day written in another order"),
+        (" " + day, "2026-10-12", "a day with a space before it"),
+        ("\uff12" + day[1:], "2026-10-12", "a year whose first digit is a fullwidth 2"),
+        (day, "2026-10-1\u0662", "a sealed day ending in an Arabic-Indic 2"))]
+    cases += [("is not today", d, s, why) for d, s, why in (
+        (late, "2026-10-12", "a lock date of tomorrow"),
+        (late, late, "a lock date and a sealed date of tomorrow"),
+        (early, "2026-10-12", "a lock date of yesterday"),
+        ("2026-10-13", "2026-10-12", "a lock date in the past"))]
+    cases.append(("is after the lock date", day, late, "a sealed build dated after the lock"))
+    for words, date, sealed, why in cases:
+        ok = refused(run(date, sealed), words)
+        check(ok, f"finalize: {why} is not refused unchanged with '{words}'")
         if not ok:                                   # a case that got through must not decide the cases after it
             write(r, "prereg/RC-12.md", draft)
-    ok = refused(run(str(today + datetime.timedelta(days=1)), "2026-10-12"), "is after today")
-    check(ok, "finalize: a lock date after the machine's date is not refused unchanged")
-    if not ok:
-        write(r, "prereg/RC-12.md", draft)
-    ok = refused(run("2026-10-12", "2026-10-13"), "is after the lock date")
-    check(ok, "finalize: a sealed build dated after the lock is not refused unchanged")
-    if not ok:
-        write(r, "prereg/RC-12.md", draft)
-    # accepted: the first day of the window twice, today with the first day, and today twice
-    for date, sealed in (("2026-10-01", "2026-10-01"), (str(today), "2026-10-01"), (str(today), str(today))):
-        p = run(date, sealed)
+    for sealed in ("2026-10-01", day):               # accepted: today with the window's first day, and today twice
+        p = run(day, sealed)
         text = open(os.path.join(r, "prereg/RC-12.md")).read()
-        check(p.returncode == 0 and f"20. LOCK RECORD ({date}" in text and
+        check(p.returncode == 0 and f"20. LOCK RECORD ({day}" in text and
               f"built {sealed} in the sealed session" in text,
-              f"finalize: the dates {date} and {sealed} are not accepted ({p.stdout[-200:]}{p.stderr[-200:]})")
+              f"finalize: the dates {day} and {sealed} are not accepted ({p.stdout[-200:]}{p.stderr[-200:]})")
         write(r, "prereg/RC-12.md", draft)
     p = run()
     text = open(os.path.join(r, "prereg/RC-12.md")).read()
     left = [m for m in LC.MARKERS if re.search(m, text)]
     check(p.returncode == 0 and not left, f"finalize: markers left {left} ({p.stdout[-200:]}{p.stderr[-200:]})")
-    check("20. LOCK RECORD (2026-10-13" in text and f"sha256 {'f' * 64}  rc12_sealed.jsonl" in text and
+    check(f"20. LOCK RECORD ({day}" in text and f"sha256 {'f' * 64}  rc12_sealed.jsonl" in text and
           "draw 3 was accepted, of 3 draws in all, 1 restart(s)" in " ".join(text.split()) and "is 36.42." in text,
           "finalize: the lock record is missing or wrong")
     p = run()
