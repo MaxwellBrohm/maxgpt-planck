@@ -3302,3 +3302,121 @@ is on this machine, and none was opened.)
     skipped (the same six as before). mutation_screens.py --only the 122 rbread mutants, on a frozen copy, 4 shards,
     04:21 to 04:38 EST: 122 of 122 killed, none INVALID. Every anchor of mutation_screens.py (896) occurs exactly once.
   NOT RUN: anything on the PC. The copy-back script has still only run on a Mac fixture tree.
+
+ROBUSTNESS READING CODE, THIRD REVIEW (2026-11-30, Claude, the robustness reading-code fixer round, two fixers: K1 the
+records side, K2 the output side and this entry; Mac CPU, no model; the PC not reached. K1's change was committed
+locally (f612983, not pushed) before this was written; K2's change and this entry were not committed when written.
+Before any robustness value is read: no file of the 33 runs or of the C6 robust group is on this machine, and none was
+opened.)
+  FINDINGS of the third independent review (2026-11-30, two verifiers on frozen copies of 4d33fd9. A: 51 mutants of its
+    own, 20 surviving; a realistic queue log built from the queue's scripts and attacks on it. B: 54 mutants of its
+    own, 39 surviving; the copy-back on a fixture tree under both bashes) and what changed:
+    A (1) The copy-back looked for a robust clone's plan at <clone>/plans/robustness_k5.txt, but launch_screens.sh and
+      chain_waiter.sh clone to ~/planck/qcode/<commit12>/ and read <clone>/experiments/screens/plans/. "robust clones:"
+      in state.txt was always empty, so a clean queue would have been refused (fail closed, the reading blocked). The
+      copy-back is now in the repo, experiments/screens/robust_copyback.sh, and tests the launchers' path; a test pins
+      both launchers' clone lines and runs the copy-back on clones made their way into record, check and read.
+    A (2) A foreign queue start whose "queue start:" text was lost to a NUL run or split by one passed, its train lines
+      credited to the robustness session before it. Now: a piece after a NUL run or a lone CR inside a line that does
+      not begin with a time stamp opens a session of its own with no time; any text whose letters, lowercased, hold
+      "queuestart" is a start line, parsed or not; and a code list no start line matches (an orphan), stamped after a
+      session's start (or in a session with no time) and at or before one of that session's robustness train lines, is
+      refused ("no queue start line for it, and <run>'s train line at <time> follows it"). ORPHAN CODE LISTS below.
+    A (3) The log was split by Python's splitlines, which also breaks on VT, FF, FS, GS, RS, NEL, LS and PS. It is now
+      split on "\n" only with one trailing "\r" dropped, and read with no newline translation; a lone CR inside a line
+      breaks it like a NUL run (universal newlines had read a lone CR as a line end). All eight characters are tested.
+    A, lower: a path listed twice in a code list is refused; a list matched by two queue starts, parsed or not, is
+      refused ("the code list of two queue starts"); a --record-robust that is valid JSON but not a record object exits
+      3 "refused"; a robust run with no final checkpoint no longer stops the copy-back (B (3)). A's (5) and (8) are
+      under NOT CHANGED. A's fixture-needing survivors are ported as mutants with tests (a_start_prefix_match,
+      a_start_no_strip, a_train_search, a_train_basename, a_list_earliest, a_list_stamp_loose, a_sum_short, the four
+      a_clones_*).
+    B (1) text() printed no labels at all, though choice (6) says the other labels are "reported beside" the verdict,
+      and its test compared text() with itself. text() now prints under each arm its k = 5 labels and its k = 3
+      labels as the JSON carries them ("none" when there are none), each C6 row its Holm at k = 5 and its k = 5
+      labels, and a block "RUNS WITH NO FINAL CHECKPOINT" (": none", or one line per run with its state). No line is
+      over 150 characters: a longer one wraps at spaces, continuation lines indented. table() takes the code records'
+      no_final from read() and adds one flag per such run, "<run>: no final checkpoint on the PC (<state>); read at the
+      seeds present". The whole text() of the test module's fixture is pinned in tests/golden_robust_table.txt, read
+      row by row against the fixture's known states before it was pinned; the --tables file is compared with it;
+      every flag is in the text, whole and in order; a table with no flags prints "FLAGS TO MAX: none"; every table
+      cell is asserted against the block it comes from, on that fixture (S002 nonormscale: k = 5 NOMINATE, DISAGREE;
+      k = 3 TIE, AGREE) and on a variant whose k = 3 and k = 5 labels differ (S003 unscored at seed 101 only: k = 5
+      "seeds missing [101]", k = 3 none). B's 15 survivors on the table and text are mutants now, each killed.
+    B (2) The S006 trigger flag is pinned whole; a k = 5 LATER (the variant) and a k = 5 UNRESOLVED give no flag and
+      k5_earlier False, and "fires" is False in all three readings (b_onset_trigger_flag_says_fires,
+      b_onset_trigger_on_later, k2_trigger_fires_on_earlier).
+    B (3) The copy-back's records phase hashes each C6 robust run's final checkpoint if it has one and writes the rest
+      to no_final.txt ("<run> <state>", DIVERGED, GAP, DIVERGED+GAP, none or absent); a missing final never stops it.
+      record takes --no-final and refuses unless each of the 30 runs is in exactly one of the two files; the record
+      carries no_final. CHOICE (4) below.
+    B (4) The copy-back runs in two phases. "records" writes queue_screens.txt, code_lists/, queue_sha256.txt,
+      state.txt, rc12.txt, final_sha256.txt and no_final.txt, and no value file and no tar. "runs" is refused unless
+      those seven are present, and adds only robust_runs.tar and files_sha256.txt. The new subcommand check runs the
+      records checks alone and opens no value. experiments/screens/ROBUST_READ_STEPS.txt gives the eight steps: records,
+      copy, record, check, runs (only if check exited 0), copy (the first step that brings a value file to the Mac),
+      tar extraction (writes the files without parsing them), read (the first step that opens a value). read checks
+      the run files before any value is opened: the value and marker files of the 60 run directories it reads are
+      exactly files_sha256.txt's, each with its sha256 (a half-extracted tar refuses).
+    B, lower: rc12.txt is read (missing, or listing any run directory, refuses: C2); queue_sha256.txt must name exactly
+      queue_screens.txt and every code list, each sha256 matching; the record must equal the copy's final_sha256.txt
+      and no_final.txt as record parses them (a stale or hand-made record refuses); B's other survivors have a test
+      and a mutant each (TESTS).
+    NEW RULE (K1, found by running A's attacks on the first build): a train text of a robustness run that is not a
+      whole train line of its own (glued after other text, inside a start line, or naming a config in a directory) is
+      refused; "queue stops at: train X" and "prereg refused for X.yaml" are not train texts and still pass.
+  CHOICE (4), A RUN WITH NO FINAL CHECKPOINT: it is in no_final.txt and the record, listed in the table's RUNS WITH NO
+    FINAL CHECKPOINT and flagged to Max with its state. Nothing of it is filled in: C7 reads it as analyze.final reads
+    it (no final bpb or a GAP marker: "seeds missing [s]" at k = 5 and, for seeds 103 to 105, at k = 3; a DIVERGED
+    marker: C7's divergence rule); a C6 contrast that needs it reads "descriptive" with "value missing at seeds [s]"
+    (C6-DIAG's registered rule; its C6 check 1, no JSON, or check 2, the checkpoint not in the record, fails, so no
+    value of it is read); an onset contrast that needs it is descriptive (the ONSET RULE), and S005's descriptive
+    onset drops that seed.
+  ORPHAN CODE LISTS, the legitimate ways a list exists with no start line after it, from the scripts (queue_screens.sh
+    writes the list directly before its start line and nothing between the two can exit; launch_screens.sh,
+    chain_waiter.sh, robust_waiter.sh, s006_waiter.sh and pc/wsl/boot.d/40_screens.sh write no list; every launch
+    refusal exits before the list is written): a queue cut within seconds of its start, the list on disk and the start
+    line lost, then a relaunch with its own list and start line: passes (the cut session trained nothing, so every
+    train line of the session the orphan falls in precedes it); a gpu.lock stop with the waiter's relaunch, and a boot
+    resume: each relaunch writes its own list and start line, passes. Tested: orphans stamped before the robustness
+    start, after its last train line and in an earlier session (unit tests); orphans 40 s before each robust start and
+    one after the plan finished in A's realistic log (K1's scratch run, not a test). Refused, fail closed, each
+    judged implausible: a robustness start line lost alone while one of its later train lines survived (the two are
+    written seconds apart into the same page; the records cannot tell it from a lost foreign start line); a line cut
+    short without NULs glued to a hand relaunch; non-stamped text directly after a NUL tail (40_screens.sh writes a
+    newline first, so only a hand relaunch could); a start whose own list was lost (no list, or another start's list).
+  K1's tests read for vacuity (by K2, as a reviewer would: does each fixture produce the state its name claims, can
+    each assert fail): none found vacuous; every rule K1 added has a mutant that was watched killed. One fixture line
+    built a directory inside a conditional expression; it is now two plain lines, testing the same thing.
+  NOT CHANGED: A's (5), a forged exact start line inside a foreign session: no script prints one, and such a line now
+    needs a code list of its own (none: refused; another start's: refused). A's (8): code_check compares the code
+    paths only, as registered; the plan's sha256 and the S00x configs are outside the registration. B's note that
+    state_clones drops a clone path holding a space (fails closed). The second review's NOT CHANGED (verdict_agree's
+    last branch) stands. Survivors not ported: A judged a_commit_none_ok, b_commits_none_kept,
+    a_unparsed_stamp_search, a_train_lazy, b_rec_in and a_start_plan_any equivalent or near equivalent (not re-checked
+    here); K1 judged a_sum_match equivalent ("(.+)" reaches the end of every line the split gives); B's
+    b_cc_list_earliest and b_cc_state_no_stop are the same edits as a_list_earliest and a_clones_never_off, which are
+    ported. Every other B survivor is ported.
+  TESTS: tests/test_robust_read.py 33 to 50; tests/test_robust_copyback.py new, 6 (the copy-back under PATH bash and
+    /bin/bash 3.2 on a fixture HOME with the PC's layout, both phases, into record, check and read; a run with no
+    final in each of the five states; usage refusals; rc12.txt). tests/golden_robust_table.txt new.
+    tests/mutants_rbread.py 122 to 242: K1 77 (56 k1_*, 21 from the verifiers) and 7 re-anchored with the same
+    intent; K2 43 (29 of B's: the 15 on the table and text, the 2 on the trigger, b_k3_no_e3_mean,
+    b_read_e3_unpinned_part3, b_onset_s005_none_guard_b, b_onset_s005_halves_swapped, b_onset_s005_states_swapped,
+    b_c6_scorer_replay_none, b_c6_sink_pos_ge0, b_label_agree_says_agree, b_main_always_print,
+    b_reread_registered_sd_from_r, b_sd_source_wrong and b_summary_drops_p; 14 k2_* on the labels lines, the C6
+    Holm and labels columns, the no-final block, flag and routing, the line width, the flag wrap and "fires").
+  RUNS (Mac, under the screens lock, at most 4 processes): K1, on frozen copies of its tree: the 199 rbread mutants
+    in 4 shards, 06:38:32 to 07:09:37 EST, 197 killed (k1_list_match_parsed_only and a_clones_always_on survived; two
+    cases added), then those 2 on a new frozen copy, 07:23:50 to 07:26:19 EST, 2 of 2 killed; experiments/screens/tests
+    on its final tree, 07:26:24 to 07:31:04 EST, 1094 passed, 6 skipped. K2: its 43 new mutants on a frozen copy, 4
+    shards, 07:45:09 to 07:57:20 EST, 43 of 43 killed. On the final tree with this entry written (only this RUNS
+    paragraph filled in after): experiments/screens/tests, 07:57:40 to 08:03:19 EST, 1100 passed, 6 skipped (the two
+    that need copies of the PC queue files, the 2026-10-11 PC log copy, the replay launch check while CURRENT names
+    robustness_k5, and the two git checks of 93bc10b and 77ab43f); every rbread mutant (242) on a new frozen copy, 4
+    shards, 08:03:31 to 08:52:58 EST, 242 of 242 killed, none INVALID. Every anchor of mutation_screens.py (1016)
+    occurs exactly once.
+  NOT RUN: anything on the PC; the copy-back has run only on Mac fixture trees, never on the real runs/SCREENS or
+    ~/planck/qcode. The full mutation_screens.py sweep (only the rbread mutants). pc/tests: no file under pc/ names
+    robust_read or robust_copyback, and this round changed nothing there. The git checks of 93bc10b and 77ab43f skip
+    in this worktree ("no git checkout holding" the commit; its .git is a file).

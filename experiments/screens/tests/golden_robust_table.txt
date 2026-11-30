@@ -1,0 +1,92 @@
+AGREE / DISAGREE (SCREENS.txt AMENDMENT SEEDS-103-105; the k = 2 verdicts stand)
+arm               k = 2       k = 5                 k = 3                 Holm k = 5     BASE replay k = 5
+  (under each arm its labels at k = 5 and at k = 3, reported beside the verdict; AGREE compares the verdict alone)
+S001.nogate       TIE         TIE         AGREE     TIE         AGREE     does not hold  BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+S002.novres       REJECT      REJECT      AGREE     REJECT      AGREE     holds          BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+S002.noqknorm     TIE         TIE         AGREE     TIE         AGREE     does not hold  BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+S002.nonormscale  TIE         NOMINATE    DISAGREE  TIE         AGREE     does not hold  BASE replay: sensitive (TIE at the replay level)
+    k = 5 labels: none
+    k = 3 labels: none
+S003.adamw        REJECT      REJECT      AGREE     REJECT      AGREE     holds          BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+S004.canonac      NOMINATE    NOMINATE    AGREE     NOMINATE    AGREE     holds          BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+S005.forget       NOMINATE    TIE         DISAGREE  TIE         DISAGREE  does not hold  not applicable
+    k = 5 labels: none
+    k = 3 labels: none
+S006.mtp          REJECT      REJECT      AGREE     REJECT      AGREE     holds          BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+S007.smear        TIE         NOMINATE    DISAGREE  NOMINATE    DISAGREE  holds          BASE replay: stable
+    k = 5 labels: none
+    k = 3 labels: none
+onsets (k = 2 / k = 5)                              BASE replay k = 5
+  S004.canonac    UNRESOLVED  EARLIER     DISAGREE  BASE replay: sensitive (UNRESOLVED at the replay level)
+  S006.mtp        UNRESOLVED  EARLIER     DISAGREE  BASE replay: sensitive (UNRESOLVED at the replay level)
+  S007.smear      UNRESOLVED  UNRESOLVED  AGREE     BASE replay: stable
+C6 (k = 2 / k = 5)                                              Holm k = 5     k = 5 labels
+  IND S001.nogate             UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S002.novres             UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S002.noqknorm           UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S002.nonormscale        UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S003.adamw              UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S004.canonac            UNRESOLVED  HIGHER      DISAGREE  holds          none
+  IND S005.forget             UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S006.mtp                UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  IND S007.smear              UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_asst S001.nogate         LOWER       UNRESOLVED  DISAGREE  does not hold  none
+  HD_asst S002.novres         LOWER       UNRESOLVED  DISAGREE  does not hold  none
+  HD_asst S002.noqknorm       UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_asst S002.nonormscale    LOWER       UNRESOLVED  DISAGREE  does not hold  none
+  HD_asst S003.adamw          LOWER       UNRESOLVED  DISAGREE  does not hold  none
+  HD_asst S004.canonac        LOWER       UNRESOLVED  DISAGREE  does not hold  none
+  HD_asst S005.forget         LOWER       LOWER       AGREE     holds          none
+  HD_asst S006.mtp            UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_asst S007.smear          UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S001.nogate         UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S002.novres         UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S002.noqknorm       UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S002.nonormscale    UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S003.adamw          UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S004.canonac        UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S005.forget         UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S006.mtp            UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  HD_user S007.smear          UNRESOLVED  UNRESOLVED  AGREE     does not hold  none
+  S005's FLAG: flagged at k = 2, not flagged at k = 5 (DISAGREE)
+RUNS WITH NO FINAL CHECKPOINT: none
+FLAGS TO MAX
+  S002.nonormscale: nominated only at k = 5 (k = 2 TIE); a 20 to 30M confirmation would be queued on this reading; none is queued unless Max decides
+  S005.forget: k = 2 NOMINATE not confirmed at k = 5 (reads TIE); the 20 to 30M confirmation its k = 2 NOMINATE leads to would not be supported by
+    this reading; Max decides whether it is still queued
+  S005.forget: k = 2 NOMINATE not confirmed at k = 3 (reads TIE); the 20 to 30M confirmation its k = 2 NOMINATE leads to would not be supported by
+    this reading; Max decides whether it is still queued
+  S007.smear: nominated only at k = 5 (k = 2 TIE); a 20 to 30M confirmation would be queued on this reading; none is queued unless Max decides
+  S007.smear: nominated only at k = 3 (k = 2 TIE); a 20 to 30M confirmation would be queued on this reading; none is queued unless Max decides
+  S004.canonac onset: UNRESOLVED at k = 2, EARLIER at k = 5; at k = 2 this onset was reported beside S004's verdict and changed no verdict (AMENDMENT
+    BASE-DIAG, ONSET RULE; S004's ONSET READING), so no registered consequence moves; reported to Max
+  S006.mtp onset: UNRESOLVED at k = 2, EARLIER at k = 5; at k = 2 this onset (S006's Q2) decided its FOLLOW-UP TRIGGER and its ledger wording: only
+    EARLIER pre-registers the three arms (the NTP-to-MTP curriculum, two aux heads, 20M) and makes the row "earlier induction at a loss cost at 5M";
+    the trigger reads the registered k = 2 onset, so neither moves on this reading alone; Max decides
+  S006 reads EARLIER at k = 5: a flag to Max; the FOLLOW-UP TRIGGER reads the registered k = 2 onset and does not fire on this alone
+  S004.canonac IND: UNRESOLVED at k = 2, HIGHER at k = 5; at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG, READING
+    RULE), so no registered consequence moves; reported to Max
+  S001.nogate HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG, READING
+    RULE), so no registered consequence moves; reported to Max
+  S002.novres HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG, READING
+    RULE), so no registered consequence moves; reported to Max
+  S002.nonormscale HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG,
+    READING RULE), so no registered consequence moves; reported to Max
+  S003.adamw HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG, READING
+    RULE), so no registered consequence moves; reported to Max
+  S004.canonac HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG, READING
+    RULE), so no registered consequence moves; reported to Max
+  S005's FLAG: flagged at k = 2, not flagged at k = 5; at k = 2 the FLAG marked S005's NOMINATE (P-020 a 5M loss candidate, FLAGGED for lower HD_asst;
+    its behaviour test PLAN 3d at 30M; nothing adopted, STAGE 2 VERDICTS); whether the flag is carried is Max's decision

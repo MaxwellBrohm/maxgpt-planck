@@ -38,6 +38,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 
 import analyze as A
 import analyze_lib as AL
@@ -166,8 +167,11 @@ def onset_label(o: dict) -> str:
     return o.get("label") or o.get("reading", "not read")
 
 
-def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict) -> dict:
-    rows, flags = {}, []
+def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict, no_final: dict) -> dict:
+    """The AGREE / DISAGREE table. no_final: the code records' runs with no final checkpoint on the PC {run: state}
+    (the copy-back's no_final.txt, through the record), each a flag to Max."""
+    rows = {}
+    flags = [f"{n}: no final checkpoint on the PC ({st}); read at the seeds present" for n, st in sorted(no_final.items())]
     for k in RL.CONTRASTS:
         c2, c5, c3 = k2["contrasts"][k], v["k5"]["contrasts"][k], v["k3"]["contrasts"][k]
         r = {"k2": c2["verdict"], "k5": c5["verdict"], "k5_labels": c5["labels"], "k5_holm": c5["holm"],
@@ -200,23 +204,45 @@ def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict) -> di
                         RL.S005_FLAG_DECIDED)
     if s5["agree"] == "DISAGREE":
         flags.append(f"{s5['says']}; {s5['would_change']}")
-    return {"verdicts": rows, "onsets": ons, "c6": c6r, "s005_flag": s5, "flags_to_max": flags,
-            "note": "nothing is adopted or dropped on the robustness reading alone; each flag goes to Max"}
+    return {"verdicts": rows, "onsets": ons, "c6": c6r, "s005_flag": s5, "no_final": dict(sorted(no_final.items())),
+            "flags_to_max": flags, "note": "nothing is adopted or dropped on the robustness reading alone; each flag goes to Max"}
+
+
+WIDTH = 150         # no printed line is longer
+
+
+def fit(line: str, sub: str = "      ") -> list:
+    """One printed line, wrapped at spaces to WIDTH characters, each continuation line indented by sub."""
+    if len(line) <= WIDTH:
+        return [line]
+    return textwrap.wrap(line, WIDTH, subsequent_indent=sub, break_long_words=False, break_on_hyphens=False)
+
+
+def labels_text(xs: list) -> str:
+    return "; ".join(xs) if xs else "none"
 
 
 def text(t: dict) -> str:
     out = ["AGREE / DISAGREE (SCREENS.txt AMENDMENT SEEDS-103-105; the k = 2 verdicts stand)",
-           f"{'arm':18}{'k = 2':12}{'k = 5':12}{'':10}{'k = 3':12}{'':10}{'Holm k = 5':15}BASE replay k = 5"]
+           f"{'arm':18}{'k = 2':12}{'k = 5':12}{'':10}{'k = 3':12}{'':10}{'Holm k = 5':15}BASE replay k = 5",
+           "  (under each arm its labels at k = 5 and at k = 3, reported beside the verdict; AGREE compares the verdict alone)"]
     for k, r in t["verdicts"].items():
-        out.append(f"{k:18}{r['k2']:12}{r['k5']:12}{r['at_k5']['agree']:10}{r['k3']:12}{r['at_k3']['agree']:10}"
+        out += fit(f"{k:18}{r['k2']:12}{r['k5']:12}{r['at_k5']['agree']:10}{r['k3']:12}{r['at_k3']['agree']:10}"
                    f"{str(r['k5_holm']):15}{r['replay_k5']}")
-    out.append("onsets (k = 2 / k = 5)")
-    out += [f"  {k:16}{r['k2']:12}{r['k5']:12}{r['agree']:10}{r['replay_k5']}" for k, r in t["onsets"].items()]
-    out.append("C6 (k = 2 / k = 5)")
-    out += [f"  {k:28}{r['k2']:12}{r['k5']:12}{r['agree']}" for k, r in t["c6"].items()]
-    out.append(f"  {t['s005_flag']['says']} ({t['s005_flag']['agree']})")
+        out += fit(f"    k = 5 labels: {labels_text(r['k5_labels'])}")
+        out += fit(f"    k = 3 labels: {labels_text(r['k3_labels'])}")
+    out.append(f"{'onsets (k = 2 / k = 5)':52}BASE replay k = 5")
+    for k, r in t["onsets"].items():
+        out += fit(f"  {k:16}{r['k2']:12}{r['k5']:12}{r['agree']:10}{r['replay_k5']}")
+    out.append(f"{'C6 (k = 2 / k = 5)':64}{'Holm k = 5':15}k = 5 labels")
+    for k, r in t["c6"].items():
+        out += fit(f"  {k:28}{r['k2']:12}{r['k5']:12}{r['agree']:10}{str(r['k5_holm']):15}{labels_text(r['k5_labels'])}")
+    out += fit(f"  {t['s005_flag']['says']} ({t['s005_flag']['agree']})")
+    out.append("RUNS WITH NO FINAL CHECKPOINT" + ("" if t["no_final"] else ": none"))
+    out += [f"  {n}: {st}" for n, st in t["no_final"].items()]
     out.append("FLAGS TO MAX" + ("" if t["flags_to_max"] else ": none"))
-    out += [f"  {f}" for f in t["flags_to_max"]]
+    for f in t["flags_to_max"]:
+        out += fit(f"  {f}", "    ")
     return "\n".join(out) + "\n"
 
 
@@ -236,7 +262,7 @@ def read(runs: str, rec_new: dict, copy: str, stage2: str = STAGE2, c6k2: str = 
     rp = replay_part(v["k5"], on, rp2)
     return {"rule": "SCREENS.txt AMENDMENT SEEDS-103-105, THE ROBUSTNESS READING; AMENDMENT NEW-INIT-SD ANSWER",
             "code_records": code, "verdicts": v, "onsets": on, "c6": c6, "base_replay": rp,
-            "table": table(k2, c2, v, on, c6, rp)}
+            "table": table(k2, c2, v, on, c6, rp, code["no_final"])}
 
 
 def in_scope(path: str) -> bool:

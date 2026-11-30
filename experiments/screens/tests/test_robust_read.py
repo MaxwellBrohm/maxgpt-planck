@@ -4,7 +4,7 @@ Written 2026-11-29 before any robustness value was read: none has been copied to
 made-up values with the committed E3 noise and k = 2 records.
   ~/.venvs/planck/bin/python -m pytest -q experiments/screens/tests/test_robust_read.py
 """
-import glob, hashlib, json, math, os, shutil, subprocess, sys  # noqa: E401
+import glob, hashlib, json, math, os, re, shutil, subprocess, sys  # noqa: E401
 
 import pytest
 
@@ -12,10 +12,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.dirname(HERE), HERE]
 import analyze as A  # noqa: E402
 import analyze_lib as AL  # noqa: E402
+import c6read as C6  # noqa: E402
 import privacy  # noqa: E402
 import robust_read as R  # noqa: E402
 import robust_read_lib as RL  # noqa: E402
 import screens_lib as L  # noqa: E402
+import stage2_report as S2  # noqa: E402
 from robust_lib import NEW as RB_NEW  # noqa: E402
 from test_analyze import write_run  # noqa: E402
 from test_screens_integration import lines  # noqa: E402
@@ -140,7 +142,9 @@ def test_s001_labels_at_sigma_init_and_sigma_seed_is_beside():
     assert b["readings"]["CHAT"]["thr"] == pytest.approx(T7 * math.sqrt(2) * P1["F(CHAT)"]["sigma_seed_rel"] / math.sqrt(5))
     p = c["readings"]["CHAT"]["p_two_sided"]
     assert p == pytest.approx(2 * (1 - AL.t_cdf(x / c["readings"]["CHAT"]["sd_ref"] * math.sqrt(5), 4)))
-    assert "sigma_init" in c["sd_source"]
+    assert c["sd_source"] == "sqrt(2) x sigma_init (E3 Part 3, df 4)"
+    sp = b["readings"]["CHAT"]       # the reading beside keeps its p (on t(7), the sigma_seed SD's df)
+    assert sp["p_two_sided"] == pytest.approx(2 * (1 - AL.t_cdf(x / sp["sd_ref"] * math.sqrt(5), 7)))
     r3 = RL.read_set(vals_of({"S001.nogate": [x] * 5}), RL.SEEDS3, P1, P3N, U, holm=False)["contrasts"]["S001.nogate"]
     assert r3["readings"]["CHAT"]["thr"] == pytest.approx(T4 * P3["F(CHAT)"][NI]["ref_rel"] / math.sqrt(3))
     assert r3["readings"]["CHAT"]["k"] == 3 and r3["beside_sigma_seed"]["readings"]["CHAT"]["df"] == 7
@@ -154,6 +158,8 @@ def test_sia_and_same_init_thresholds_at_k5_and_k3():
             T7 * U * P1["F(CHAT)"]["SD_d_rel"] * 1.15 / math.sqrt(k))
         assert r["S003.adamw"]["readings"]["CHAT"]["thr"] == pytest.approx(T7 * P1["F(CHAT)"]["SD_d_rel"] * 1.15 / math.sqrt(k))
         assert r["S004.canonac"]["verdict"] == "NOMINATE" and r["S003.adamw"]["verdict"] == "REJECT"
+        assert (r["S004.canonac"]["sd_source"], r["S003.adamw"]["sd_source"]) == ("SIA (E3 Part 1, df 7)",
+                                                                                  "same init (E3 Part 1, df 7)")
         assert r["S004.canonac"]["readings"]["CHAT"]["delta"] == pytest.approx(0.0115)
 
 
@@ -179,6 +185,10 @@ def test_same_init_check_at_df_4_and_its_reread():
     assert c["readings"]["CHAT"]["df"] == 4 and c["reread_sd_larger"]["CHAT"]
     assert c["beside_sigma_seed"]["readings"]["CHAT"]["df"] == 7
     assert c["at_registered_sd"]["readings"]["CHAT"]["sd_ref"] == pytest.approx(P1["F(CHAT)"]["SD_d_rel"])
+    # the SD the re-read replaced is the registered one (SD_d), not the re-read's own sigma_init
+    assert c["sd_ref_registered"] == {m: x["sd_ref"] for m, x in c["at_registered_sd"]["readings"].items()}
+    assert c["sd_ref_registered"]["CHAT"] == pytest.approx(P1["F(CHAT)"]["SD_d_rel"]) != c["readings"]["CHAT"]["sd_ref"]
+    assert c["sd_source"] == "sqrt(2) x sigma_init (E3 Part 3, df 4)"
     r3 = RL.read_set(vals_of({"S003.adamw": [0.0, 0.0, 0.01, 0.02, 0.03]}), RL.SEEDS3, P1, P3N, U, False)
     assert r3["same_init_checks"]["S003.adamw"]["CHAT"]["df"] == 2
 
@@ -258,6 +268,9 @@ def test_agree_and_disagree_said_plainly_both_ways():
                                                              "would_change": None}
     assert RL.label_agree("UNRESOLVED", "EARLIER", "S006.mtp onset")["agree"] == "DISAGREE"
     assert RL.label_agree("LOWER", "LOWER", "x")["agree"] == "AGREE"
+    assert RL.label_agree("LOWER", "LOWER", "S005.forget HD_asst") == {
+        "agree": "AGREE", "says": "S005.forget HD_asst: LOWER at k = 2 and at k = 5", "would_change": None}
+    assert RL.label_agree("UNRESOLVED", "EARLIER", "S006.mtp onset")["says"] == "S006.mtp onset: UNRESOLVED at k = 2, EARLIER at k = 5"
 
 
 def test_a_reject_not_confirmed_says_the_bet_it_ended_may_reopen():
@@ -351,7 +364,7 @@ def put(runs, name, chat, prose, ind, hd_a, onset, code, sink=0.5, hd_u=None):
         json.dump({**meta, "result": {"smear_alpha": [{"alpha": [a, a]}]}}, open(os.path.join(d, "modules.json"), "w"))
 
 
-def tree(tmp, old_code_on=(), code_new=None):
+def tree(tmp, old_code_on=(), code_new=None, g1_on=-153):
     runs = str(tmp)
     new_code = CODE_NEW if code_new is None else code_new
     for s in RL.SEEDS5:
@@ -366,7 +379,7 @@ def tree(tmp, old_code_on=(), code_new=None):
             on = BASE_ON[s] + ARM_ON.get(k, 0)
             put(runs, n, 1.15 + D_CHAT[k][i], 1.38 + D_PROSE.get(k, [0.0] * 5)[i], ind, hd, on, code,
                 sink=0.4 if k == "S001.nogate" else 0.5, hd_u=0.05)      # HD_user as BASE's: S005 LOWER on HD_asst only
-        put(runs, f"s006_mtp_g1_s{s}", 1.16, 1.39, 8.0, 0.1, BASE_ON[s] - 153, None)     # IND-only: no C6 JSON
+        put(runs, f"s006_mtp_g1_s{s}", 1.16, 1.39, 8.0, 0.1, BASE_ON[s] + g1_on, None)    # IND-only: no C6 JSON
     names = [n for n in os.listdir(runs)]
     rec_old = {"ckpt_sha256": {n: ck_of(n) for n in names if n not in R.ROBUST_C6}, "code_sha256": CODE_OLD,
                "commit": "old0000"}
@@ -497,6 +510,9 @@ def test_end_to_end_verdicts_k5_and_k3(fixture_read):
     # scaled threshold, so the label differs from the verdict; every other arm keeps its verdict there
     assert k5["S002.noqknorm"]["readings"]["CHAT"]["label"] == "EQUAL"
     assert {k: c["verdict_at_e3_mean"] for k, c in k5.items()} == dict(want5, **{"S002.noqknorm": "NOMINATE"})
+    # at k = 3 too (the BASE level label "on every contrast"): noqknorm's dbar is under the k = 3 threshold at both means
+    assert {k: c["verdict_at_e3_mean"] for k, c in k3.items()} == dict(want5, **{"S002.nonormscale": "TIE"})
+    assert all(c["verdict_at_e3_mean"] == S2.at_e3_mean(c, P1) for c in list(k5.values()) + list(k3.values()))
     assert k5["S005.forget"]["readings"]["CHAT"]["d"] == pytest.approx(D_CHAT["S005.forget"])
     assert k3["S005.forget"]["readings"]["CHAT"]["d"] == pytest.approx([0.001] * 3)
     assert all(c["seeds"] == list(RL.SEEDS5) for c in k5.values()) and all(c["seeds"] == [103, 104, 105] for c in k3.values())
@@ -585,7 +601,7 @@ def test_a_reject_not_confirmed_reaches_max_with_its_bet(fixture_read):
     v["k5"]["contrasts"]["S003.adamw"]["verdict"] = "TIE"
     v["k3"]["contrasts"]["S006.mtp"]["verdict"] = "INCONCLUSIVE"
     k2, c6k2 = json.load(open(R.STAGE2)), json.load(open(R.C6K2))
-    fl = R.table(k2, c6k2, v, res["onsets"], res["c6"], res["base_replay"])["flags_to_max"]
+    fl = R.table(k2, c6k2, v, res["onsets"], res["c6"], res["base_replay"], {})["flags_to_max"]
     assert ("S003.adamw: k = 2 REJECT not confirmed at k = 5 (reads TIE); whether the bet this REJECT ended is reopened: "
             "S003's REJECT: row 19's 30M check drops its AdamW arm, and a later optimizer flip at larger size is not "
             "looked for (STAGE 1 VERDICTS); the k = 2 REJECT stands and reopening the bet is Max's decision") in fl
@@ -600,7 +616,7 @@ def test_an_s005_hd_asst_disagreement_reaches_max_as_the_flag_input(fixture_read
     c6 = copy.deepcopy(res["c6"])
     c6["metrics"]["HD_asst"]["contrasts"]["S005.forget"]["label"] = "UNRESOLVED"
     k2, c6k2 = json.load(open(R.STAGE2)), json.load(open(R.C6K2))
-    t = R.table(k2, c6k2, res["verdicts"], res["onsets"], c6, res["base_replay"])
+    t = R.table(k2, c6k2, res["verdicts"], res["onsets"], c6, res["base_replay"], {})
     assert t["c6"]["HD_asst S005.forget"]["would_change"] == RL.C6_S005_HD != RL.C6_DECIDED
     assert ("S005.forget HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label fed S005's FLAG (BETTER on "
             "CHAT with LOWER HD_asst) on S005's NOMINATE; the S005's FLAG line says whether the FLAG moves; reported to "
@@ -656,23 +672,156 @@ def test_replay_relabel_moves_every_one_of_the_five_seeds():
     assert got["labels"]["S007.smear"].startswith("BASE replay: sensitive")
 
 
-def test_tables_text_and_cli(fixture_read, tmp_path, monkeypatch):
+GOLDEN = os.path.join(HERE, "golden_robust_table.txt")       # text() of fixture_read, each row read by hand once
+TRIGGER_FLAG = ("S006 reads EARLIER at k = 5: a flag to Max; the FOLLOW-UP TRIGGER reads the registered k = 2 onset "
+                "and does not fire on this alone")
+
+
+def flags_in(txt):
+    """The FLAGS TO MAX block of text() with each wrapped flag joined back into one line."""
+    block = txt.split("\nFLAGS TO MAX\n", 1)[1]
+    return [x[2:] for x in re.sub(r"\n {4}(?=\S)", " ", block).splitlines()]
+
+
+@pytest.fixture(scope="module")
+def variant_read(tmp_path_factory, coderepo):
+    """fixture_read's tree with: s003_adamw_e3_r2_s101 unscored (no bpb.jsonl: a seed missing at k = 5 only);
+    s007_smear_g1_s104 with a GAP marker and no final checkpoint or C6 JSON (no_final.txt "GAP": missing at k = 5 and
+    at k = 3); s001_nogate_g1_s103's SINK equal to its BASE's (a zero paired difference at one seed); s005_base_s104 with
+    no diag.jsonl (no S005 BASE onset at 104); S006's g 1 onsets one interval LATER than BASE at every seed."""
+    root = tmp_path_factory.mktemp("variant")
+    runs, rec_old, rec_new = tree(root / "runs", g1_on=153)
+    os.remove(os.path.join(runs, "s003_adamw_e3_r2_s101", "bpb.jsonl"))
+    gap = os.path.join(runs, "s007_smear_g1_s104")
+    open(os.path.join(gap, "GAP"), "w").close()
+    shutil.rmtree(os.path.join(gap, "c6"))
+    att = os.path.join(runs, "s001_nogate_g1_s103", "c6", "attn.json")
+    a = json.load(open(att))
+    a["result"]["sink"] = [[0.5, 0.5]] * 2
+    json.dump(a, open(att, "w"))
+    os.remove(os.path.join(runs, "s005_base_s104", "diag.jsonl"))
+    repo, one, _, want = coderepo
+    nf = {"s007_smear_g1_s104": "GAP"}
+    copy = queue_copy(root, one, no_final=nf)
+    run_files(runs, copy)
+    rec_new = dict(rec_for(copy, one), code_sha256=rec_new["code_sha256"])
+    assert "s007_smear_g1_s104" not in rec_new["ckpt_sha256"] and rec_new["no_final"] == nf
+    real = R.pinned
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(R, "pinned", lambda p: rec_old if p == R.C6REC else real(p))
+        return R.read(runs, rec_new, copy, repo=repo, want=want), runs
+
+
+def test_the_text_table_is_the_golden(fixture_read):
+    t = fixture_read[0]["table"]
+    txt = R.text(t)
+    assert txt == open(GOLDEN).read()
+    assert max(len(x) for x in txt.splitlines()) <= R.WIDTH == 150
+    assert flags_in(txt) == t["flags_to_max"] and len(t["flags_to_max"]) == 15       # every flag, whole, in order
+    assert R.text(dict(t, flags_to_max=[])).endswith("\nRUNS WITH NO FINAL CHECKPOINT: none\nFLAGS TO MAX: none\n")
+
+
+def test_table_cells_come_from_their_own_blocks(fixture_read, variant_read):
+    c6k2 = json.load(open(R.C6K2))
+    for res in (fixture_read[0], variant_read[0]):
+        v, t = res["verdicts"], res["table"]
+        for k, r in t["verdicts"].items():
+            c5, c3 = v["k5"]["contrasts"][k], v["k3"]["contrasts"][k]
+            assert (r["k5"], r["k5_labels"], r["k5_holm"]) == (c5["verdict"], c5["labels"], c5["holm"])
+            assert (r["k3"], r["k3_labels"]) == (c3["verdict"], c3["labels"])
+            assert r["replay_k5"] == res["base_replay"]["labels"][k]
+            assert r["at_k3"] == RL.verdict_agree(r["k2"], c3["verdict"], "k = 3", k)
+        for mk, r in t["c6"].items():
+            m, k = mk.split(" ")
+            b = res["c6"]["metrics"][m]["contrasts"][k]
+            assert (r["k5"], r["k5_labels"], r["k5_holm"]) == (b.get("label") or b["reading"], b.get("labels", []),
+                                                              b.get("holm"))
+    # the k = 2 C6 labels and Holm differ from the k = 5 ones here, so a cell read from the k = 2 block would show
+    t = fixture_read[0]["table"]
+    assert t["c6"]["HD_asst S002.novres"]["k5_labels"] == [] != c6k2["metrics"]["HD_asst"]["contrasts"]["S002.novres"]["labels"]
+    assert t["c6"]["HD_asst S001.nogate"]["k5_holm"] == "does not hold" != c6k2["metrics"]["HD_asst"]["contrasts"]["S001.nogate"]["holm"]
+    n = t["verdicts"]["S002.nonormscale"]        # k = 3 and k = 5 differ in verdict
+    assert (n["k2"], n["k5"], n["at_k5"]["agree"], n["k3"], n["at_k3"]["agree"]) == ("TIE", "NOMINATE", "DISAGREE",
+                                                                                    "TIE", "AGREE")
+    vt = variant_read[0]["table"]["verdicts"]    # k = 3 and k = 5 differ in labels
+    assert vt["S003.adamw"]["k5_labels"] == ["seeds missing [101]"] and vt["S003.adamw"]["k3_labels"] == []
+    assert vt["S007.smear"]["k5_labels"] == ["seeds missing [104]"] == vt["S007.smear"]["k3_labels"]
+
+
+def test_labels_and_runs_with_no_final_are_printed(variant_read):
+    res = variant_read[0]
+    t, txt = res["table"], R.text(res["table"])
+    lines = txt.splitlines()
+    i = next(j for j, x in enumerate(lines) if x.startswith("S003.adamw "))
+    assert lines[i + 1:i + 3] == ["    k = 5 labels: seeds missing [101]", "    k = 3 labels: none"]
+    i = next(j for j, x in enumerate(lines) if x.startswith("S007.smear "))
+    assert lines[i + 1:i + 3] == ["    k = 5 labels: seeds missing [104]", "    k = 3 labels: seeds missing [104]"]
+    assert res["code_records"]["no_final"] == t["no_final"] == {"s007_smear_g1_s104": "GAP"}
+    assert "RUNS WITH NO FINAL CHECKPOINT\n  s007_smear_g1_s104: GAP\nFLAGS TO MAX\n" in txt
+    assert t["flags_to_max"][0] == "s007_smear_g1_s104: no final checkpoint on the PC (GAP); read at the seeds present"
+    assert flags_in(txt) == t["flags_to_max"] and max(len(x) for x in lines) <= 150
+    c6 = res["c6"]
+    assert not c6["checks"]["s007_smear_g1_s104"]["ok"] and c6["metrics"]["IND"]["contrasts"]["S007.smear"]["reading"] == "descriptive"
+    assert t["c6"]["IND S007.smear"]["k5"] == "descriptive"
+    import copy                                     # a C6 row's k = 5 labels are printed beside its Holm
+    tl = copy.deepcopy(t)
+    tl["c6"]["IND S004.canonac"]["k5_labels"] = [RL.FAILED_POOLED, "underpowered"]
+    assert ("  IND S004.canonac            UNRESOLVED  HIGHER      DISAGREE  holds          noise check failed (pooled SIA); "
+            "underpowered\n") in R.text(tl)
+
+
+def test_the_s006_trigger_flag_is_pinned_and_only_earlier_raises_it(fixture_read, variant_read, tmp_path):
+    assert fixture_read[0]["onsets"]["s006_trigger"] == {"k5_earlier": True, "fires": False, "flag": TRIGGER_FLAG}
+    later = variant_read[0]["onsets"]
+    assert later["contrasts"]["S006.mtp"]["label"] == "LATER"
+    assert later["s006_trigger"] == {"k5_earlier": False, "fires": False, "flag": None}
+    assert not [f for f in variant_read[0]["table"]["flags_to_max"] if "S006 reads" in f]
+    on = R.onset_part(tree(tmp_path / "runs", g1_on=0)[0])
+    assert on["contrasts"]["S006.mtp"]["label"] == "UNRESOLVED"
+    assert on["s006_trigger"] == {"k5_earlier": False, "fires": False, "flag": None}
+
+
+def test_s005_onset_and_the_reported_c6_readings(fixture_read, variant_read):
+    sd = variant_read[0]["onsets"]["s005_descriptive"]        # no S005 BASE onset at 104: read at the four others
+    assert sd["d"] == [-153] * 4 and sd["dbar"] == -153 and sd["earlier"] == 4
+    assert sd["arm_onset_half"] == {s: BASE_ON[s] - 153 for s in RL.SEEDS5}
+    assert sd["base_onset_half"] == {**{s: BASE_ON[s] for s in RL.SEEDS5}, 104: None}
+    assert sd["states"][104][0] == "ok" != sd["states"][104][1] and sd["states"][101] == ["ok", "ok"]
+    sp = variant_read[0]["c6"]["reported"]["s001_sink_paired"]       # zero difference at 103: neither sign
+    assert sp["gate_on_minus_off_per_seed"][103] == [0.0, 0.0]
+    assert sp["seeds_positive_per_layer"] == [[101, 102, 104, 105]] * 2 and sp["seeds_negative_per_layer"] == [[], []]
+    p4 = json.load(open(R.PART4D))
+    sr = fixture_read[0]["c6"]["scorer_replay"]
+    assert sr == {m: p4["metrics"][m]["part1_5M"]["scorer_replay"] for m in C6.P4.METRICS}
+    assert set(sr) == {"IND", "HD_asst", "HD_user", "HDn_asst", "HDn_user"} and None not in sr.values()
+
+
+def test_tables_text_and_cli(fixture_read, tmp_path, monkeypatch, capsys):
     res, runs, rec_old, rec_new, copy, repo, want = fixture_read
-    txt = R.text(res["table"])
-    assert "S004.canonac      NOMINATE    NOMINATE    AGREE     NOMINATE    AGREE     holds" in txt
-    assert "S005.forget       NOMINATE    TIE         DISAGREE  TIE         DISAGREE" in txt
-    assert "FLAGS TO MAX" in txt and "nominated only at k = 5 (k = 2 TIE)" in txt
     rn = tmp_path / "rec.json"
     rn.write_text(json.dumps(rec_new))
     real = R.pinned
     monkeypatch.setattr(R, "pinned", lambda p: rec_old if p == R.C6REC else real(p))
     monkeypatch.setattr(R, "REGISTERED", want)
     out, tab = tmp_path / "o.json", tmp_path / "t.txt"
+    capsys.readouterr()
     assert R.main(["read", "--runs", runs, "--record-robust", str(rn), "--queue-copy", copy, "--repo", repo,
                    "--out", str(out), "--tables", str(tab)]) == 0
+    assert capsys.readouterr().out == ""                       # with --out, the JSON goes to the file only
     got = json.load(open(out))
-    assert got["table"]["verdicts"]["S007.smear"]["k5"] == "NOMINATE" and tab.read_text() == txt
+    assert got["table"]["verdicts"]["S007.smear"]["k5"] == "NOMINATE" and tab.read_text() == open(GOLDEN).read()
     assert got["code_records"]["commit"] == want[0] and got["code_records"]["ok"]
+    assert R.main(["read", "--runs", runs, "--record-robust", str(rn), "--queue-copy", copy, "--repo", repo]) == 0
+    assert json.loads(capsys.readouterr().out)["table"] == got["table"]       # without it, to stdout
+
+
+def test_the_part3_noise_is_read_only_through_its_pin(fixture_read, monkeypatch):
+    res, runs, rec_old, rec_new, copy, repo, want = fixture_read
+    real = R.pinned
+    monkeypatch.setattr(R, "pinned", lambda p: rec_old if p == R.C6REC else real(p))
+    monkeypatch.setitem(R.PINS, R.PART3, "0" * 64)
+    with pytest.raises(A.Refused, match=r"results_part3.json: sha256 17b1614d0e0f2633\.\.\., want 0000000000000000"):
+        R.read(runs, rec_new, copy, repo=repo, want=want)
 
 
 def test_rc12_and_unpinned_inputs_are_refused(tmp_path, capsys, monkeypatch):
@@ -890,8 +1039,8 @@ def test_the_record_must_agree_with_the_copy(tmp_path, coderepo):
                 dict(r, ckpt_sha256={k: v for k, v in ck.items() if k != "s007_smear_g1_s105"}),
                 dict(r, no_final={"s007_smear_g1_s105": "GAP"})):
         exact(c, repo, bad, want, why)
-    c2 = queue_copy(tmp_path / "x", one, no_final={"s007_smear_g1_s105": "GAP"}) if os.makedirs(tmp_path / "x") is None \
-        else None
+    os.makedirs(tmp_path / "x")
+    c2 = queue_copy(tmp_path / "x", one, no_final={"s007_smear_g1_s105": "GAP"})
     r2 = rec_for(c2, one)
     assert "s007_smear_g1_s105" not in r2["ckpt_sha256"] and r2["no_final"] == {"s007_smear_g1_s105": "GAP"}
     g = R.code_check(c2, repo, r2, want)
@@ -1252,7 +1401,8 @@ def test_new_files_hold_no_private_identifier_and_no_dash():
     pats = privacy.patterns()
     files = [os.path.join(L.HERE, f) for f in ("robust_read.py", "robust_read_lib.py", "robust_copyback.sh",
                                                 "ROBUST_READ_STEPS.txt")] + \
-        [os.path.join(HERE, f) for f in ("test_robust_read.py", "mutants_rbread.py", "test_robust_copyback.py")]
+        [os.path.join(HERE, f) for f in ("test_robust_read.py", "mutants_rbread.py", "test_robust_copyback.py",
+                                         "golden_robust_table.txt")]
     for f in files:
         t = open(f).read()
         assert privacy.hits(t, pats) == [] and "\u2014" not in t and "\u2013" not in t, f
