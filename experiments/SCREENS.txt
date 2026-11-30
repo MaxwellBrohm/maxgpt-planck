@@ -3420,3 +3420,142 @@ opened.)
     ~/planck/qcode. The full mutation_screens.py sweep (only the rbread mutants). pc/tests: no file under pc/ names
     robust_read or robust_copyback, and this round changed nothing there. The git checks of 93bc10b and 77ab43f skip
     in this worktree ("no git checkout holding" the commit; its .git is a file).
+
+ROBUSTNESS READING CODE, THE CHECKS OF THE THIRD REVIEW'S FIXES (2026-11-30, Claude, the session that ran the fixer
+round, after independent checkers on frozen copies, each a fresh agent that saw no one's reasoning: K5D read f612983
+and 7718583; K5E read the answer to K5D; K5F read the answer to K5E; K5G read the answer to K5F. Mac CPU, no model;
+the PC not reached. Not committed when written. Before any robustness value is read: no file of the 33 runs or of the
+C6 robust group is on this machine, and none was opened.)
+  K5D (40 mutants of its own, 19 surviving; its own queue log built event by event from the queue's scripts, with real
+    clones of five commits, power cuts with and without a NUL tail, a flicker that left an orphan list, a gpu.lock
+    stop, a DIVERGED run and a GAP run, through both copy-back phases under both bashes into record, check and read,
+    made-up values only) found no false refusal on its clean case or its variants, no attack on the records that
+    reached a value or a pinned record, and no vacuous test among those added; the 242 rbread mutants were killed
+    again on its own frozen copy. It found three things to fix, none of them a wrong number:
+    (1) THE NO-FINAL FLAG SAID THE WRONG THING FOR A DIVERGED RUN: table() flagged every run with no final checkpoint
+      "read at the seeds present", false for a DIVERGED run (C7 never drops a diverged arm seed: +inf, UNSTABLE).
+      And no_final.txt and final_sha256.txt covered only the C6 robust group's 30 runs, so one of S006's three g 1
+      runs at seeds 103 to 105 (read by the onset rule alone) with no final would have printed under "RUNS WITH NO
+      FINAL CHECKPOINT: none".
+    (2) COPY-BACK TESTS: a marker left out of the tar, or only the first code list copied, passed both test files.
+    (3) ORPHAN AND HIDDEN-TRAIN-TEXT TESTS: nothing tested that every orphan list is examined, or that S006's g 1 runs
+      count as robustness runs in those two rules. The code was right.
+  K5E (16 mutants of its own, 5 surviving; every state on an arm, on S005's BASE and on S006's g 1 run through the real
+    copy-back into read) read the first answer, which had rewritten the flag as one sentence per state describing
+    the rules. Two things to fix, no wrong number: clauses of those sentences that no test read, with two surviving
+    mutants of the registered rules behind them (a diverged onset arm read from its diag.jsonl; a missing BASE seed
+    not labelled); and the "none" sentence, false for the runs C7 or the onset rule never reads and silent on whether
+    a run with no marker had been read. Describing the rules in words was the mistake; the sentences are gone.
+  K5F (14 mutants of its own, 5 surviving; seven cases of its own through the real path, among them an arm and its
+    BASE both lost at one seed, runs scored with no diag.jsonl, a truncated one and one whose IND never rises, and
+    both kinds of noise-check re-read, forced) read the second answer, the flag as the reading's own account of the
+    run. No crash, no false statement about a seed's fate at k = 5, the hand-written expectations right by its own
+    reading of the rules. Two things to fix, no wrong number: the account read only the k = 5 block and said "(the
+    same at k = 3)", but a contrast left with fewer than 2 seeds at k = 3 reads no seed at all while the flag said
+    "read at the seeds present" or "+inf"; and three of its mutants that took the account from the run's own files
+    or state, not from the reading's blocks, survived. Lower: "reads its curve" for a run whose curve gives no
+    onset; code_check did not hold the record to the 33 names (only record did).
+  K5G (15 mutants of its own, 2 surviving; nine cases of its own through the real path, on new-init, same-init and SIA
+    arms, with both re-reads forced) read the third answer. The few-seeds clause appears exactly when a block has no
+    readings; covers() refuses only what record already refuses and runs before sessions, values or pinned files;
+    the fourteen expectations right by its own reading. Two things to fix, no wrong number: "reads its onset" for a
+    run whose paired run has no onset at that seed, where the onset rule forms no difference; and a line of this
+    entry about K5F that contradicted itself (fixed above). The answer to K5G (the pair clause of the onset part and
+    its fixture cases) has had no independent check: the hand-written expectations and its mutants are the evidence.
+  WHAT CHANGED, as it stands after the four answers:
+    THE FLAG IS THE READING'S OWN ACCOUNT OF THE RUN. robust_read.no_final_read takes, for each run with no final
+      checkpoint, what this reading did with it, from the reading's own blocks:
+        C7: the fate of the run's seed in its contrast, from the k = 5 block (the seed is in both seed sets and its
+          fate is the same in both): "seed s is missing from <arm>" (in the contrast's seeds_missing), "seed s is
+          dropped from <arm> (its BASE diverged)" (in dropped_base_diverged), "seed s scores +inf in <arm> (diverged,
+          never dropped)" (analyze.final says diverged and the seed is used), or "seed s is read in <arm> (its
+          bpb.jsonl holds its final rows)"; then, for every block whose contrast has no readings, "; at k = 3 <arm>
+          has fewer than 2 seeds left and reads no seed" (or "at k = 5 and k = 3"). "does not read this run" for
+          S006's g 1 run, which is in no C7 contrast.
+        Onset rule: "has no onset of it (<analyze.onset_half's state>: missing, diverged, diag incomplete, final
+          IND <= 0)"; "reads its onset" (onset_half says ok, and the run it is paired with at that seed, the arm's
+          BASE or in S005 the other of the pair, has an onset in the onset block); "has its onset, but the run it is
+          paired with at seed s has none: no difference is read there"; or "does not read this run" (the rule reads
+          the three onset arms and S005's pair).
+        C6: "reads no value of it" (the run fails C6-DIAG's checks, as every robust group run without its final in the
+          record does), "reads it", or "does not read this run".
+      The flag is "<run>: no final checkpoint on the PC (<state>). C7: ... Onset rule: ... C6: ...", and the table
+      carries the account as "no_final_read". The flag wording in the entry above (B (1), "read at the seeds present")
+      is superseded. CHOICE (4) above stands as the rule, with one sharpening: a run with no final and no DIVERGED or
+      GAP marker is read from the files it has, so if it was scored before its final left the PC, C7 and the onset
+      rule read it (and the flag says so); "an onset contrast that needs it is descriptive" holds for a run the
+      onset rule has no onset of.
+      TESTED end to end from the real copy-back (test_robust_copyback.py), on a fixture PC with sixteen runs with no
+      final, the expected account of each written out by hand from the registered rules: a DIVERGED arm and a
+      DIVERGED+GAP arm (+inf at that seed, UNSTABLE at k = 5 and k = 3, nothing missing or dropped); S005 with seeds
+      104 and 105 lost on both sides (arm and BASE DIVERGED at 104: dropped with its BASE, never +inf; arm DIVERGED
+      and BASE with GAP at 105: missing), which leaves S005 one seed at k = 3, so each S005 flag ends "; at k = 3
+      S005.forget has fewer than 2 seeds left and reads no seed", and the k = 3 contrast is asserted INCONCLUSIVE with
+      no readings; S005's pair at 103, both scored before their finals left, the arm without diag.jsonl (both read by
+      C7; the arm "has no onset of it (diag incomplete)", its BASE "has its onset, but the run it is paired with at
+      seed 103 has none"); a GAP arm and an absent arm (missing); a "none" run never scored (missing); S004's arm
+      scored before its final left, at 103 (read by C7, "reads its onset", not read by C6) and at 104, where the
+      shared BASE has no diag.jsonl ("has its onset, but the run it is paired with at seed 104 has none"); S006's
+      g 1 run DIVERGED at 103, scored with an IND that never rises at 104 ("final IND <= 0") and with GAP at 105 (the
+      S006 onset descriptive with all three in its why; none of the three in C6's checks). Both blocks short of seeds
+      ("at k = 5 and k = 3") is tested on made-up blocks. The checkers' surviving mutants behind this are killed by
+      it (e_onset_diverged_ok, e_readset_miss_arm_only, f_c7_own_files_missing, f_c7_dropped_from_state,
+      f_onset_incomplete_ok, f_onset_curve_state for the onset state, g_few_k3_only, g_few_join_comma).
+    THE RECORD COVERS ALL 33 RUNS. The copy-back's records phase hashes the final of each of the 33 robustness runs
+      that has one and lists the rest in no_final.txt; record refuses unless each of the 33 is in exactly one of the
+      two files ("not a robustness run" for any other name), and code_check now holds the record and the copy to the
+      same rule (robust_read.covers), so a copy and a record that agree on a wrong set of names are refused before
+      anything is read. c6read.checks still reads only the C6 group's 30 from the record. "each of the 30 runs" in the
+      entry above (B (3)) is superseded.
+    COPY-BACK TESTS (K5D (2)). The runs phase's tar listing and files_sha256.txt are compared with the fixture tree's
+      own value and marker files (bpb.jsonl, diag.jsonl, log.jsonl, DIVERGED, GAP, rc12_eval.jsonl, c6/*.json of the
+      60 runs): d_cb_divergd_not_tarred (a diverged run would have read "seeds missing"), d_cb_gap_not_tarred,
+      d_cb_rc12_not_tarred. The fixture PC holds three code lists (the robustness start's, an earlier session's own,
+      a legitimate orphan after the plan); all three must reach code_lists/ and "code lists 3" is printed
+      (d_cb_lists_one, and a variant that copies one and counts three).
+    ORPHAN AND HIDDEN-TRAIN-TEXT TESTS (K5D (3)). A legitimate orphan in an earlier session, then one inside the
+      robustness session: refused naming the second (d_orphan_break_first_only). An orphan followed only by S006's
+      g 1 train lines is refused (d_orphan_c6_only). A glued train text of s006_mtp_g1_s105 is refused
+      (d_hidden_c6_only).
+    LOWER, changed: a files_sha256.txt that is not UTF-8 is tested to refuse, not trace back
+      (d_files_unicode_uncaught). The copy-back's default OUT was robust_copy/ beside the script, which inside a
+      checkout would leave that tree with an untracked directory; it is now ~/planck/robust_copy, tested to write
+      nothing beside the script. ROBUST_READ_STEPS.txt says ROBUST_REF is the code commit of the robustness_k5.txt
+      "queue start:" lines that are followed by train lines of the 33 runs (state.txt lists every clone holding the
+      plan, later commits' too) and that step 2 copies with scp or rsync (a file a file browser adds inside
+      code_lists/ makes check refuse, fail closed).
+  NOT CHANGED: the checkers' other survivors, which they judged equivalent or contrived (K5D: d_after_stamp_search,
+    d_hidden_single_space, d_hidden_whole_loose, d_frag_cr_rstrip_all, d_orphan_start_same_second, d_qsha_space_path,
+    d_fit_strict_lt, d_lists_filtered, d_files_c6_dotfiles_skipped, d_cb_final_e, d_cb_records_tail_dropped; K5E:
+    e_flag_unsorted, e_cb_nl_count_glob, e_unstable_any_seed; K5F and K5G: f_read_k3_block and its variants,
+    equivalent because seeds 103 to 105 are in both seed sets; not re-checked here). K5G's wording note: when a
+    flag ends with the k = 3 clause, its first clause is the k = 5 block's and does not say so. A
+    files_sha256.txt and a tar extraction cut at the same file boundary would pass with the lost runs read as "seeds
+    missing": the two are written by separate commands and a cut copy ends inside a file, so both ending on one
+    boundary is judged implausible, and "seeds missing" is printed, not hidden. The fail-closed refusals listed under
+    ORPHAN CODE LISTS above stand. A queue log that crosses the end of daylight time is not tested: the list stamp
+    and the start line are both the PC's local clock, seconds apart, so only a start inside the repeated hour could
+    mis-order, and that refuses.
+  TESTS: tests/test_robust_read.py 50 (the account and the flag inside the labels test; the 33 names inside the record
+    and copy test); tests/test_robust_copyback.py 6 to 7 (the default OUT). tests/mutants_rbread.py 242 to 283: 41 new
+    (k4_flag_no_state and 18 k4_nf_* on the account, k4_record_c6_only, k4_record_cover_unchecked,
+    k4_cc_cover_unchecked, k4_cb_no_s006, k4_cb_out_beside_script; K5D's d_cb_divergd_not_tarred, d_cb_gap_not_tarred,
+    d_cb_rc12_not_tarred, d_cb_lists_one with d_cb_lists_one_counted_all, d_orphan_break_first_only, d_orphan_c6_only,
+    d_hidden_c6_only, d_files_unicode_uncaught; K5E's e_onset_diverged_ok and e_readset_miss_arm_only; K5F's
+    f_c7_own_files_missing, f_c7_dropped_from_state, f_onset_incomplete_ok and f_onset_curve_state; K5G's
+    g_few_k3_only and g_few_join_comma) and three of
+    K2's re-anchored with the same intent (k2_table_no_final_flag_dropped, k2_table_no_final_not_carried,
+    k2_read_no_final_not_passed).
+  RUNS: all on the Mac, EST. The new mutants on frozen copies as each answer was written: after the first answer 18
+    of 18 killed (10:25:14 to 10:31:06), after the second 30 of 30 (10:52:15 to 10:59:09), after the third 39 of 39
+    (11:18:58 to 11:30:16). On the tree after the fourth answer, with this paragraph still a placeholder:
+    experiments/screens/tests, 11:58:29 to 12:04:56: 1101 passed, 6 skipped (the three that need copies of the PC's
+    files, the replay launch check while CURRENT names robustness_k5, and the two git checks of 93bc10b and 77ab43f);
+    then all 283 rbread mutants on a frozen copy of that tree (diff -r against the worktree: no difference), four
+    shards, 12:05:01 to 13:04:50: 71, 71, 71 and 70 killed, 283 of 283, none surviving, none invalid, both unmutated
+    test files passing in each shard. After that sweep the tree changed in two places only: this paragraph, and one
+    line of ROBUST_READ_STEPS.txt re-wrapped (no word changed). On that tree, before this paragraph's last lines:
+    every one of mutation_screens.py's 1057 anchors occurs exactly once, and experiments/screens/tests, 13:06:32 to
+    13:11:42: 1101 passed, 6 skipped (the same six).
+  NOT RUN: anything on the PC; the copy-back has still run only on Mac fixture trees. The full mutation_screens.py
+    sweep (only the rbread mutants). The git checks of 93bc10b and 77ab43f skip in this worktree.

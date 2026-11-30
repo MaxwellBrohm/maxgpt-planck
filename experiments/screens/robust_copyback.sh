@@ -5,22 +5,24 @@
 #        code_lists/ (every code_sha256_*.txt the queue wrote at a start), queue_sha256.txt (sha256 of both, paths
 #        relative to OUT), state.txt (queue and waiter log tails, the robust clones: each ~/planck/qcode/<commit12>/
 #        holding experiments/screens/plans/robustness_k5.txt and its HEAD), rc12.txt (every run directory under
-#        runs/SCREENS holding rc12_eval.jsonl), final_sha256.txt (the final checkpoint of each of the C6 robust group's
-#        30 runs that has one) and no_final.txt ("<run> <state>" for each of the 30 that has none; state DIVERGED, GAP,
-#        DIVERGED+GAP, none or absent). No value file, no tar. robust_read.py record and check read these.
+#        runs/SCREENS holding rc12_eval.jsonl), final_sha256.txt (the final checkpoint of each of the 33 robustness
+#        runs that has one: the C6 robust group's 30 and s006_mtp_g1 at seeds 103 to 105) and no_final.txt ("<run>
+#        <state>" for each of the 33 that has none; state DIVERGED, GAP, DIVERGED+GAP, none or absent). No value file,
+#        no tar. robust_read.py record and check read these.
 #   bash robust_copyback.sh runs       only after "check" passed on the Mac, and only into an OUT the records phase
 #        wrote: adds robust_runs.tar (bpb.jsonl, diag.jsonl, log.jsonl, c6/*.json and any DIVERGED, GAP or
 #        rc12_eval.jsonl of the 60 run directories the reading opens) and files_sha256.txt (each tarred file); changes
 #        nothing else in OUT. These are the first value files.
-# Anything else: a usage line, exit 2, nothing written. RUNS_ROOT and OUT may be set (default runs/SCREENS and
-# robust_copy/ beside this file). bash 3.2 and 5.x give the same files.
+# Anything else: a usage line, exit 2, nothing written. RUNS_ROOT and OUT may be set (default ~/planck/runs/SCREENS and
+# ~/planck/robust_copy, outside every checkout: nothing is written beside this file). bash 3.2 and 5.x give the same
+# files.
 set -euo pipefail
 usage() { echo "usage: robust_copyback.sh records|runs (ROBUST_READ_STEPS.txt)" >&2; exit 2; }
 [ $# -eq 1 ] || usage
 PHASE=$1
 case $PHASE in records|runs) ;; *) usage ;; esac
 R=${RUNS_ROOT:-$HOME/planck/runs/SCREENS}
-OUT=${OUT:-$(cd "$(dirname "$0")" && pwd)/robust_copy}
+OUT=${OUT:-$HOME/planck/robust_copy}
 FINAL=final_00007630.pt
 RECORDS="queue_screens.txt code_lists queue_sha256.txt state.txt rc12.txt final_sha256.txt no_final.txt"
 runs=(); robust=()
@@ -28,7 +30,7 @@ for s in 101 102 103 104 105; do
   for a in base s005_base s001_nogate_g1 s002_novres_g1 s002_noqknorm_g1 s002_nonormscale_g1 s003_adamw_e3_r2 \
            s004_canonac_g1 s005_forget_g1 s006_mtp_g2 s006_mtp_g1 s007_smear_g1; do
     runs+=("${a}_s$s")
-    case "$s:$a" in 10[345]:base|10[345]:s006_mtp_g1|101:*|102:*) ;; *) robust+=("${a}_s$s") ;; esac
+    case "$s:$a" in 10[345]:base|101:*|102:*) ;; *) robust+=("${a}_s$s") ;; esac      # the 33 the queue trained
   done
 done
 

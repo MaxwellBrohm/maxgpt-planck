@@ -11,10 +11,11 @@ the runs below) and the committed k = 2 records; runs nothing. Written 2026-11-2
 The order (ROBUST_READ_STEPS.txt): on the PC robust_copyback.sh records (records only, no value file); record; check;
 only if check exits 0, robust_copyback.sh runs (the first value files) and read (the first to open one).
 record: from the copy-back's final_sha256.txt (lines "<sha256>  <run>/final_00007630.pt") and no_final.txt ("<run>
-<state>", state DIVERGED, GAP, DIVERGED+GAP, none or absent), each of the C6 robust group's 30 runs in exactly one, and
-the commit the robust group ran from: the record c6read.checks reads: the checkpoint hashes of the runs with a final
-(a run with none fails C6 check 2 and is read at the seeds present), the runs with none, and the sha256 of each C6 code
-file (c6_record.json's paths) at that commit, read with git show (git's location variables removed).
+<state>", state DIVERGED, GAP, DIVERGED+GAP, none or absent), each of the 33 robustness runs in exactly one, and the
+commit they ran from: the record c6read.checks reads for the C6 robust group's 30 (the three s006_mtp_g1 runs, which the
+onset rule alone reads, are in it too): the checkpoint hashes of the runs with a final (a run with none fails C6 check
+2, so no C6 value of it is read), the runs with none (no_final_read says what the reading did with each), and the sha256 of
+each C6 code file (c6_record.json's paths) at that commit, read with git show (git's location variables removed).
 check: the records checks alone (code_check; exit 0 with one summary line, or "refused: ..." and exit 3). Opens no
 value. From --queue-copy (the records phase): rc12.txt empty (no run directory under the PC's runs/SCREENS holds
 rc12_eval.jsonl, C2); queue_sha256.txt naming exactly queue_screens.txt and every code list, each sha256 matching;
@@ -26,8 +27,8 @@ records checks above, then the run files: the value and marker files of the 60 r
 phase's files_sha256.txt (in --queue-copy), each with its sha256; only then is any value opened. The k = 2 records
 default to the committed files, pinned by sha256: screens/stage2_verdicts.json, c6_readings.json, base_replay.json,
 c6_record.json (the C6 record of every run the stage 2 C6 queue scored) and E3's results_part4d.json; E3's
-results.json (screens_lib.params) and results_part3.json are pinned too. --record-robust: the C6 record of the robust
-group's 30 runs, written by "record".
+results.json (screens_lib.params) and results_part3.json are pinned too. --record-robust: the record of the 33
+robustness runs (the C6 record of the robust group's 30 among them), written by "record".
 """
 from __future__ import annotations
 
@@ -167,11 +168,62 @@ def onset_label(o: dict) -> str:
     return o.get("label") or o.get("reading", "not read")
 
 
-def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict, no_final: dict) -> dict:
-    """The AGREE / DISAGREE table. no_final: the code records' runs with no final checkpoint on the PC {run: state}
-    (the copy-back's no_final.txt, through the record), each a flag to Max."""
+def no_final_read(runs: str, no_final: dict, v: dict, onsets: dict, checks: dict) -> dict:
+    """What this reading did with each robustness run that has no final checkpoint on the PC, taken from the reading's
+    own blocks, never from a rule's wording: {run: {"state", "c7", "onset", "c6"}}.
+    c7: the fate of the run's seed in its C7 contrast, from the k = 5 block (the seed is in both seed sets and its fate
+    is the same in both): missing, dropped with its diverged BASE, scored +inf (a diverged arm) or read; then every
+    block (k = 5, k = 3) in which the contrast is left with fewer than 2 seeds and so reads no seed at all. S006's g 1
+    run is in no C7 contrast.
+    onset: where the onset rule reads the run (the onset arms and S005's pair): analyze.onset_half's state of it, and
+    whether the run it is paired with at that seed (the arm's BASE; in S005 the other of the pair) has an onset in the
+    onset block, since a difference is read at a seed only when both have one.
+    c6: C6-DIAG's checks of the run (no run of the robust group passes them without its final in the record)."""
+    sd, (arm5, base5) = onsets["s005_descriptive"], RL.CONTRASTS["S005.forget"][1:]
+    out = {}
+    for run, state in sorted(no_final.items()):
+        s = int(run.rsplit("_s", 1)[1])
+        c7 = "does not read this run"
+        for key, (_, a, b) in RL.CONTRASTS.items():
+            if run not in (a.format(s), b.format(s)):
+                continue
+            c, f = v["k5"]["contrasts"][key], A.final(runs, run)
+            if s in c["seeds_missing"]:
+                c7 = f"seed {s} is missing from {key}"
+            elif s in c["dropped_base_diverged"]:
+                c7 = f"seed {s} is dropped from {key} (its BASE diverged)"
+            elif f and f.get("diverged"):
+                c7 = f"seed {s} scores +inf in {key} (diverged, never dropped)"
+            else:
+                c7 = f"seed {s} is read in {key} (its bpb.jsonl holds its final rows)"
+            few = [f"k = {v[blk]['k']}" for blk in ("k5", "k3") if not v[blk]["contrasts"][key]["readings"]]
+            if few:
+                c7 += f"; at {' and '.join(few)} {key} has fewer than 2 seeds left and reads no seed"
+        pair, read = None, False
+        for c in onsets["contrasts"].values():
+            if run in c.get("runs", []):
+                pair, read = c["base_onset_half"][s], True
+        if run in (arm5.format(s), base5.format(s)):
+            pair, read = sd["base_onset_half" if run == arm5.format(s) else "arm_onset_half"][s], True
+        st = A.onset_half(runs, run)[0] if read else None
+        onset = ("does not read this run" if st is None else f"has no onset of it ({st})" if st != "ok" else
+                 "reads its onset" if pair is not None else
+                 f"has its onset, but the run it is paired with at seed {s} has none: no difference is read there")
+        ck = checks.get(run)
+        c6 = "does not read this run" if ck is None else "reads it" if ck["ok"] else "reads no value of it"
+        out[run] = {"state": state, "c7": c7, "onset": onset, "c6": c6}
+    return out
+
+def no_final_flag(run: str, how: dict) -> str:
+    """The flag to Max for one run with no final checkpoint: its state on the PC and what each rule did with it."""
+    return (f"{run}: no final checkpoint on the PC ({how['state']}). C7: {how['c7']}. Onset rule: {how['onset']}. "
+            f"C6: {how['c6']}.")
+
+def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict, nfr: dict) -> dict:
+    """The AGREE / DISAGREE table. nfr: no_final_read's account of the runs with no final checkpoint on the PC (the
+    copy-back's no_final.txt, through the record), each a flag to Max."""
     rows = {}
-    flags = [f"{n}: no final checkpoint on the PC ({st}); read at the seeds present" for n, st in sorted(no_final.items())]
+    flags = [no_final_flag(n, h) for n, h in sorted(nfr.items())]
     for k in RL.CONTRASTS:
         c2, c5, c3 = k2["contrasts"][k], v["k5"]["contrasts"][k], v["k3"]["contrasts"][k]
         r = {"k2": c2["verdict"], "k5": c5["verdict"], "k5_labels": c5["labels"], "k5_holm": c5["holm"],
@@ -204,7 +256,8 @@ def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict, no_fi
                         RL.S005_FLAG_DECIDED)
     if s5["agree"] == "DISAGREE":
         flags.append(f"{s5['says']}; {s5['would_change']}")
-    return {"verdicts": rows, "onsets": ons, "c6": c6r, "s005_flag": s5, "no_final": dict(sorted(no_final.items())),
+    return {"verdicts": rows, "onsets": ons, "c6": c6r, "s005_flag": s5,
+            "no_final": {n: h["state"] for n, h in sorted(nfr.items())}, "no_final_read": dict(sorted(nfr.items())),
             "flags_to_max": flags, "note": "nothing is adopted or dropped on the robustness reading alone; each flag goes to Max"}
 
 
@@ -262,7 +315,7 @@ def read(runs: str, rec_new: dict, copy: str, stage2: str = STAGE2, c6k2: str = 
     rp = replay_part(v["k5"], on, rp2)
     return {"rule": "SCREENS.txt AMENDMENT SEEDS-103-105, THE ROBUSTNESS READING; AMENDMENT NEW-INIT-SD ANSWER",
             "code_records": code, "verdicts": v, "onsets": on, "c6": c6, "base_replay": rp,
-            "table": table(k2, c2, v, on, c6, rp, code["no_final"])}
+            "table": table(k2, c2, v, on, c6, rp, no_final_read(runs, code["no_final"], v, on, c6["checks"]))}
 
 
 def in_scope(path: str) -> bool:
@@ -330,6 +383,7 @@ def code_check(copy: str, repo: str, rec_new, want: tuple | None = None) -> dict
     if (rec_new["ckpt_sha256"], rec_new["no_final"]) != (parse_finals(finals), parse_no_final(nofin)):
         raise A.Refused("--record-robust: its ckpt_sha256 or no_final is not the copy's final_sha256.txt and "
                         "no_final.txt (a stale or hand-made record)")
+    covers(rec_new["ckpt_sha256"], rec_new["no_final"], "--record-robust and the copy")       # as record holds them
     sessions = RL.queue_sessions(log)
     per, bad = RL.run_commits(sessions, ROBUST_RUNS)
     bad += RL.hidden_train_lines(log, ROBUST_RUNS)
@@ -414,15 +468,20 @@ def parse_no_final(text: str) -> dict:
     return dict(sorted(out.items()))
 
 
+def covers(ck: dict, nf: dict, what: str) -> None:
+    """Each of the 33 robustness runs the queue trained is in exactly one of ck (a final checkpoint) and nf (none)."""
+    both, seen = sorted(set(ck) & set(nf)), set(ck) | set(nf)
+    miss, extra = sorted(set(ROBUST_RUNS) - seen), sorted(seen - set(ROBUST_RUNS))
+    if miss or extra or both:
+        raise A.Refused(f"{what}: missing {miss}, not a robustness run {extra}, in both {both}")
+
+
 def record(sums: str, rev: str, repo: str, paths: list[str], no_final: str) -> dict:
     try:
         ck, nf = parse_finals(open(sums, encoding="utf-8").read()), parse_no_final(open(no_final, encoding="utf-8").read())
     except (OSError, UnicodeError) as e:
         raise A.Refused(f"record: {e}")
-    both, seen = sorted(set(ck) & set(nf)), set(ck) | set(nf)
-    miss, extra = sorted(set(ROBUST_C6) - seen), sorted(seen - set(ROBUST_C6))
-    if miss or extra or both:
-        raise A.Refused(f"--sums and --no-final: missing {miss}, not in the robust group {extra}, in both {both}")
+    covers(ck, nf, "--sums and --no-final")
     full = git(repo, "rev-parse", "--verify", f"{rev}^{{commit}}").decode().strip()
     code = {q: hashlib.sha256(git(repo, "show", f"{full}:{q}")).hexdigest() for q in paths}
     return {"ckpt_sha256": ck, "code_sha256": code, "commit": full[:7], "no_final": nf}

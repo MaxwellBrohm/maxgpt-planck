@@ -383,7 +383,7 @@ def tree(tmp, old_code_on=(), code_new=None, g1_on=-153):
     names = [n for n in os.listdir(runs)]
     rec_old = {"ckpt_sha256": {n: ck_of(n) for n in names if n not in R.ROBUST_C6}, "code_sha256": CODE_OLD,
                "commit": "old0000"}
-    rec_new = {"ckpt_sha256": {n: ck_of(n) for n in sorted(R.ROBUST_C6)}, "code_sha256": new_code, "commit": "new0000",
+    rec_new = {"ckpt_sha256": {n: ck_of(n) for n in sorted(R.ROBUST_RUNS)}, "code_sha256": new_code, "commit": "new0000",
                "no_final": {}}
     return runs, rec_old, rec_new
 
@@ -436,7 +436,7 @@ def queue_copy(root, commit, runs=None, plan="robustness_k5.txt", lists=None, cl
                finals=None):
     """The copy-back's records phase: queue_screens.txt (an earlier stage2_replay session, then the robustness
     session), code_lists/ (the list the robustness session wrote, sha256 of each listed file), state.txt, an empty
-    rc12.txt, final_sha256.txt (each robust C6 run with a final: ck_of, or finals[run]), no_final.txt (no_final
+    rc12.txt, final_sha256.txt (each of the 33 robustness runs with a final: ck_of, or finals[run]), no_final.txt (no_final
     {run: state}) and queue_sha256.txt."""
     d = root / "copy"
     shutil.rmtree(d, ignore_errors=True)
@@ -456,7 +456,7 @@ def queue_copy(root, commit, runs=None, plan="robustness_k5.txt", lists=None, cl
     (d / "rc12.txt").write_text("")
     no_final = no_final or {}
     (d / "final_sha256.txt").write_text("".join(f"{(finals or {}).get(n, ck_of(n))}  {n}/{R.FINAL}\n"
-                                                for n in R.ROBUST_C6 if n not in no_final))
+                                                for n in R.ROBUST_RUNS if n not in no_final))
     (d / "no_final.txt").write_text("".join(f"{n} {st}\n" for n, st in no_final.items()))
     rehash(str(d))
     return str(d)
@@ -758,7 +758,22 @@ def test_labels_and_runs_with_no_final_are_printed(variant_read):
     assert lines[i + 1:i + 3] == ["    k = 5 labels: seeds missing [104]", "    k = 3 labels: seeds missing [104]"]
     assert res["code_records"]["no_final"] == t["no_final"] == {"s007_smear_g1_s104": "GAP"}
     assert "RUNS WITH NO FINAL CHECKPOINT\n  s007_smear_g1_s104: GAP\nFLAGS TO MAX\n" in txt
-    assert t["flags_to_max"][0] == "s007_smear_g1_s104: no final checkpoint on the PC (GAP); read at the seeds present"
+    how = {"state": "GAP", "c7": "seed 104 is missing from S007.smear", "onset": "has no onset of it (missing)",
+           "c6": "reads no value of it"}
+    assert t["no_final_read"] == {"s007_smear_g1_s104": how}
+    assert t["flags_to_max"][0] == ("s007_smear_g1_s104: no final checkpoint on the PC (GAP). C7: seed 104 is missing from "
+                                    "S007.smear. Onset rule: has no onset of it (missing). C6: reads no value of it.")
+    # the account is the reading's own blocks: a check that passed would be reported as read
+    seen = R.no_final_read(variant_read[1], {"s007_smear_g1_s104": "GAP"}, res["verdicts"], res["onsets"],
+                           {"s007_smear_g1_s104": {"ok": True}})
+    assert seen == {"s007_smear_g1_s104": dict(how, c6="reads it")}
+    blk = {"contrasts": {"S007.smear": {"seeds_missing": [104], "dropped_base_diverged": [], "readings": {}}}}
+    both = R.no_final_read(variant_read[1], {"s007_smear_g1_s104": "GAP"}, {"k5": dict(blk, k=5), "k3": dict(blk, k=3)},
+                           res["onsets"], {})
+    assert both["s007_smear_g1_s104"] == dict(how, c6="does not read this run", c7="seed 104 is missing from S007.smear; at "
+                                              "k = 5 and k = 3 S007.smear has fewer than 2 seeds left and reads no seed")
+    assert R.no_final_flag("x_s103", {"state": "none", "c7": "A", "onset": "B", "c6": "C"}) == (
+        "x_s103: no final checkpoint on the PC (none). C7: A. Onset rule: B. C6: C.")
     assert flags_in(txt) == t["flags_to_max"] and max(len(x) for x in lines) <= 150
     c6 = res["c6"]
     assert not c6["checks"]["s007_smear_g1_s104"]["ok"] and c6["metrics"]["IND"]["contrasts"]["S007.smear"]["reading"] == "descriptive"
@@ -1039,6 +1054,18 @@ def test_the_record_must_agree_with_the_copy(tmp_path, coderepo):
                 dict(r, ckpt_sha256={k: v for k, v in ck.items() if k != "s007_smear_g1_s105"}),
                 dict(r, no_final={"s007_smear_g1_s105": "GAP"})):
         exact(c, repo, bad, want, why)
+    # a copy and a record that agree but do not hold the 33 runs, each once (record itself refuses such files)
+    for txt, nf, why2 in (("".join(open(os.path.join(c, "final_sha256.txt")).read().splitlines(True)[:-1]), "",
+                           "missing ['s006_mtp_g1_s105'], not a robustness run [], in both []"),
+                          (open(os.path.join(c, "final_sha256.txt")).read(), "base_s103 GAP\n",
+                           "missing [], not a robustness run ['base_s103'], in both []"),
+                          (open(os.path.join(c, "final_sha256.txt")).read(), "s007_smear_g1_s105 GAP\n",
+                           "missing [], not a robustness run [], in both ['s007_smear_g1_s105']")):
+        cx = queue_copy(tmp_path, one)
+        open(os.path.join(cx, "final_sha256.txt"), "w").write(txt)
+        open(os.path.join(cx, "no_final.txt"), "w").write(nf)
+        exact(cx, repo, rec_for(cx, one), want, "--record-robust and the copy: " + why2)
+    c = queue_copy(tmp_path, one)
     os.makedirs(tmp_path / "x")
     c2 = queue_copy(tmp_path / "x", one, no_final={"s007_smear_g1_s105": "GAP"})
     r2 = rec_for(c2, one)
@@ -1108,6 +1135,10 @@ def test_a_train_text_inside_another_line_is_refused(tmp_path, coderepo):
             "s007_smear_g1_s105: a train text that is not a whole train line: ")
     refused(queue_copy(tmp_path, one, extra_log=TRN("2026-10-12 10:59:01", "configs/s007_smear_g1_s105") + "\n"), repo, one,
             want, "s007_smear_g1_s105: a train text that is not a whole train line: ")
+    assert "s006_mtp_g1_s105" in R.ROBUST_RUNS and "s006_mtp_g1_s105" not in R.ROBUST_C6       # a robustness run too
+    g1 = TRN("2026-10-12 10:59:00", "base_s101_rep2") + TRN("2026-10-12 10:59:01", "s006_mtp_g1_s105") + "\n"
+    refused(queue_copy(tmp_path, one, extra_log=g1), repo, one, want,
+            "s006_mtp_g1_s105: a train text that is not a whole train line: ")
     fine = ("2026-10-12 10:59:00 queue stops at: train s007_smear_g1_s105\n2026-10-12 10:59:01 prereg refused for "
             "s007_smear_g1_s105.yaml\n" + TRN("2026-10-12 10:59:02", "s007_smear_g1_s105") + "\n")
     c = queue_copy(tmp_path, one, extra_log=fine)
@@ -1139,6 +1170,15 @@ def test_orphan_and_shared_code_lists(tmp_path, coderepo):
     c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_080100": ok})
     exact(c, repo, rec_for(c, one), want, f"queue code records (1): code_sha256_20261012_080100.txt: no queue start "
           f"line for it, and {R.ROBUST_RUNS[0]}'s train line at 2026-10-12 08:01:00 follows it")
+    # every orphan is examined: a legitimate one in an earlier session first, then one inside the robustness session
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261010_200001": bad, "20261012_080110": ok})
+    exact(c, repo, rec_for(c, one), want, f"queue code records (1): code_sha256_20261012_080110.txt: no queue start "
+          f"line for it, and {R.ROBUST_RUNS[10]}'s train line at 2026-10-12 08:01:10 follows it")
+    # S006's g 1 runs at seeds 103 to 105 are robustness runs: an orphan followed only by their train lines is refused
+    assert R.ROBUST_RUNS[30:] == ["s006_mtp_g1_s103", "s006_mtp_g1_s104", "s006_mtp_g1_s105"]
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_080131": ok})
+    exact(c, repo, rec_for(c, one), want, "queue code records (1): code_sha256_20261012_080131.txt: no queue start "
+          "line for it, and s006_mtp_g1_s104's train line at 2026-10-12 08:01:31 follows it")
     # a train line before any start line (a session with no time) after an orphan list
     c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_065900": ok})
     p = os.path.join(c, "queue_screens.txt")
@@ -1262,6 +1302,8 @@ def test_the_run_files_must_be_the_copy_backs(tmp_path, coderepo, monkeypatch):
                  f"{'0' * 64}  base_s103/c6/sub/x.json\n", "xyz\n"):
         open(fs, "w").write(t + line)
         no("files_sha256.txt: not a line of a file the copy-back tars")
+    open(fs, "wb").write(b"\xff\xfe not utf-8\n")              # refused, never a traceback
+    no("run files: 'utf-8' codec can't decode")
     os.remove(fs)
     no("run files: [Errno 2] No such file or directory")
 
@@ -1310,7 +1352,7 @@ def test_the_registered_digest_is_77ab43f_by_git():
 
 
 def sums_text(skip=(), extra=()):
-    return "".join(f"{hashlib.sha256(n.encode()).hexdigest()}  {n}/{R.FINAL}\n" for n in R.ROBUST_C6 + list(extra)
+    return "".join(f"{hashlib.sha256(n.encode()).hexdigest()}  {n}/{R.FINAL}\n" for n in R.ROBUST_RUNS + list(extra)
                    if n not in skip)
 
 
@@ -1331,12 +1373,14 @@ def test_record_from_sums_and_a_commit(tmp_path, capsys):
     s.write_text("\n" + sums_text() + "\n")                  # blank lines are skipped
     nf.write_text("")
     rec = R.record(str(s), rev[:9], str(repo), paths, str(nf))
-    assert rec["commit"] == rev[:7] and sorted(rec["ckpt_sha256"]) == sorted(R.ROBUST_C6) and rec["no_final"] == {}
+    assert rec["commit"] == rev[:7] and sorted(rec["ckpt_sha256"]) == sorted(R.ROBUST_RUNS) and rec["no_final"] == {}
+    assert len(rec["ckpt_sha256"]) == 33 and "s006_mtp_g1_s104" in rec["ckpt_sha256"]      # the 30 C6 runs and S006's g 1
     assert rec["code_sha256"] == {p: hashlib.sha256(f"file {i}\n".encode()).hexdigest() for i, p in enumerate(paths)}
     assert rec["ckpt_sha256"]["s005_base_s104"] == hashlib.sha256(b"s005_base_s104").hexdigest()
     assert R.record(str(s), "t1", str(repo), paths, str(nf))["commit"] == rev[:7]      # the commit, never the argument
     for bad, why in ((sums_text(skip=("s007_smear_g1_s105",)), "missing ['s007_smear_g1_s105']"),
-                     (sums_text(extra=("base_s103",)), "not in the robust group ['base_s103']"),
+                     (sums_text(skip=("s006_mtp_g1_s105",)), "missing ['s006_mtp_g1_s105'], not a robustness run [], in"),
+                     (sums_text(extra=("base_s103",)), "not a robustness run ['base_s103']"),
                      (sums_text() + sums_text().splitlines(True)[0], "twice"),
                      (sums_text().replace(R.FINAL, "latest.pt", 1), "not a sha256sum line")):
         s.write_text(bad)
@@ -1355,7 +1399,7 @@ def test_record_from_sums_and_a_commit(tmp_path, capsys):
                      ("s007_smear_g1_s105 GAP\ns007_smear_g1_s105 GAP\n", "--no-final: s007_smear_g1_s105 twice"),
                      ("", "missing ['s007_smear_g1_s105']"),
                      ("s007_smear_g1_s105 GAP\ns007_smear_g1_s104 GAP\n", "in both ['s007_smear_g1_s104']"),
-                     ("s007_smear_g1_s105 GAP\nbase_s103 GAP\n", "not in the robust group ['base_s103']")):
+                     ("s007_smear_g1_s105 GAP\nbase_s103 GAP\n", "not a robustness run ['base_s103']")):
         nf.write_text(txt)
         with pytest.raises(A.Refused) as e:
             R.record(str(s), rev, str(repo), paths, str(nf))
