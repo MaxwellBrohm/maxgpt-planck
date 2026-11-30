@@ -1,0 +1,55 @@
+E3 PART 3 AT 20M TABLES (e3analyze_p3_20m.py; 20M arm A20 3e-3 r 1, 500M slots, full WSD; INIT = seeds 1..5 at data_seed 1, DATA = data_seeds 1..5 at seed 1; e3_20m_A_s1_P3 is member 1 of both; commit b0abab509e08)
+
+CHECKS: code digest harness+data_prep .py == FIXED 2 (92deaef0) FAILED (aced7148757af02a over 111 files), data_prep/bpb.py == FIXED 2 FAILED (7367071e460e0039), harness/train.py == FIXED 2 FAILED (aa07b64c7a4e3089), harness/trainer.py == FIXED 2 FAILED (15d1a9719d972d8b), harness/model.py == FIXED 2 FAILED (f4e61556ee9ece8a)  [28/33 pass; unexpected 0: []]
+GAPS: none
+
+FAMILY SDs at 20M (df n - 1), rel = fraction of the family mean [95% chi-square interval]
+F(CHAT)              INIT 0.170% [0.102%, 0.489%] n 5  DATA 0.317% [0.190%, 0.911%] n 5
+F(PROSE)             INIT 0.097% [0.058%, 0.280%] n 5  DATA 0.095% [0.057%, 0.273%] n 5
+M(CHAT)              INIT 0.170% [0.102%, 0.489%] n 5  DATA 0.322% [0.193%, 0.925%] n 5
+M(PROSE)             INIT 0.097% [0.058%, 0.280%] n 5  DATA 0.101% [0.061%, 0.290%] n 5
+CHAT user            INIT 0.537% [0.322%, 1.542%] n 5  DATA 1.268% [0.759%, 3.643%] n 5
+CHAT assistant       INIT 0.125% [0.075%, 0.360%] n 5  DATA 0.177% [0.106%, 0.508%] n 5
+PROSE cccc           INIT 0.092% [0.055%, 0.266%] n 5  DATA 0.120% [0.072%, 0.344%] n 5
+PROSE gutenberg      INIT 0.111% [0.066%, 0.318%] n 5  DATA 0.113% [0.068%, 0.325%] n 5
+PROSE wikimedia      INIT 0.094% [0.057%, 0.271%] n 5  DATA 0.126% [0.075%, 0.361%] n 5
+stackexchange        INIT 0.069% [0.041%, 0.198%] n 5  DATA 0.054% [0.032%, 0.155%] n 5
+irc                  INIT 0.069% [0.041%, 0.197%] n 5  DATA 0.160% [0.096%, 0.459%] n 5
+dolly                INIT 0.334% [0.200%, 0.959%] n 5  DATA 0.358% [0.214%, 1.028%] n 5
+train loss last 2%   INIT 0.102% [0.061%, 0.292%] n 5  DATA 0.271% [0.162%, 0.779%] n 5
+
+RULE 4 AT 20M: reference = larger of sqrt2 x the 20M and the 5M family SD (rel), df of the one used; MDE k = 1, 2, 3, 5; k_needed 0.5% / 1% / 2%; rule 2's k
+F(CHAT)   same stream, new init  20M 0.240% 5M 0.287% -> 5M (df 4, factor 3.717); MDE k1 1.065% k2 0.753% k3 0.615% k5 0.476%; k_needed 5/2/1; k 5/2/2
+F(CHAT)   same init, new stream  20M 0.448% 5M 0.531% -> 5M (df 4, factor 3.717); MDE k1 1.972% k2 1.395% k3 1.139% k5 0.882%; k_needed 16/4/1; k 16/4/2
+F(PROSE)  same stream, new init  20M 0.138% 5M 0.210% -> 5M (df 4, factor 3.717); MDE k1 0.781% k2 0.552% k3 0.451% k5 0.349%; k_needed 3/1/1; k 3/2/2
+F(PROSE)  same init, new stream  20M 0.134% 5M 0.315% -> 5M (df 4, factor 3.717); MDE k1 1.172% k2 0.829% k3 0.677% k5 0.524%; k_needed 6/2/1; k 6/2/2
+M(CHAT)   same stream, new init  20M 0.241% 5M 0.279% -> 5M (df 4, factor 3.717); MDE k1 1.038% k2 0.734% k3 0.599% k5 0.464%; k_needed 5/2/1; k 5/2/2
+M(CHAT)   same init, new stream  20M 0.455% 5M 0.507% -> 5M (df 4, factor 3.717); MDE k1 1.884% k2 1.332% k3 1.088% k5 0.843%; k_needed 15/4/1; k 15/4/2
+M(PROSE)  same stream, new init  20M 0.138% 5M 0.215% -> 5M (df 4, factor 3.717); MDE k1 0.797% k2 0.564% k3 0.460% k5 0.357%; k_needed 3/1/1; k 3/2/2
+M(PROSE)  same init, new stream  20M 0.143% 5M 0.309% -> 5M (df 4, factor 3.717); MDE k1 1.147% k2 0.811% k3 0.662% k5 0.513%; k_needed 6/2/1; k 6/2/2
+
+AGAINST 5M (Part 3) AND PART 2's 20M sigma_seed (descriptive): ratio of relative SDs [95% F interval]
+F(CHAT)              INIT /5M 0.84 [0.27, 2.60] /seed20 1.35; DATA /5M 0.84 [0.27, 2.62] /seed20 2.52; sum/seed20 2.86
+F(PROSE)             INIT /5M 0.66 [0.21, 2.03] /seed20 1.05; DATA /5M 0.43 [0.14, 1.32] /seed20 1.03; sum/seed20 1.47
+M(CHAT)              INIT /5M 0.86 [0.28, 2.67] /seed20 1.38; DATA /5M 0.90 [0.29, 2.78] /seed20 2.62; sum/seed20 2.96
+M(PROSE)             INIT /5M 0.64 [0.21, 1.99] /seed20 1.21; DATA /5M 0.46 [0.15, 1.43] /seed20 1.25; sum/seed20 1.74
+CHAT user            INIT /5M 0.53 [0.17, 1.65] /seed20 0.63; DATA /5M 1.16 [0.37, 3.59] /seed20 1.48; sum/seed20 1.61
+CHAT assistant       INIT /5M 0.61 [0.20, 1.88] /seed20 0.94; DATA /5M 0.45 [0.15, 1.40] /seed20 1.33; sum/seed20 1.63
+PROSE cccc           INIT /5M 0.56 [0.18, 1.72] /seed20 1.49; DATA /5M 0.46 [0.15, 1.43] /seed20 1.93; sum/seed20 2.44
+PROSE gutenberg      INIT /5M 0.79 [0.25, 2.44] /seed20 1.32; DATA /5M 0.52 [0.17, 1.61] /seed20 1.35; sum/seed20 1.88
+PROSE wikimedia      INIT /5M 0.56 [0.18, 1.72] /seed20 0.59; DATA /5M 0.54 [0.17, 1.67] /seed20 0.78; sum/seed20 0.98
+stackexchange        INIT /5M 0.56 [0.18, 1.75] /seed20 0.69; DATA /5M 0.24 [0.08, 0.73] /seed20 0.54; sum/seed20 0.88
+irc                  INIT /5M 0.35 [0.11, 1.09] /seed20 1.57; DATA /5M 0.34 [0.11, 1.04] /seed20 3.64; sum/seed20 3.97
+dolly                INIT /5M 0.62 [0.20, 1.92] /seed20 1.25; DATA /5M 0.34 [0.11, 1.04] /seed20 1.34; sum/seed20 1.83
+train loss last 2%   INIT /5M 0.68 [0.22, 2.12] /seed20 1.23; DATA /5M 0.19 [0.06, 0.60] /seed20 3.29; sum/seed20 3.52
+
+PER-RUN VALUES
+F(CHAT)   INIT s1_P3 0.97214  init2 0.97465  init3 0.97198  init4 0.97431  init5 0.97578
+F(CHAT)   DATA s1_P3 0.97214  data2 0.97529  data3 0.97728  data4 0.97025  data5 0.97700
+F(PROSE)  INIT s1_P3 1.22869  init2 1.23014  init3 1.22797  init4 1.22960  init5 1.23102
+F(PROSE)  DATA s1_P3 1.22869  data2 1.22903  data3 1.22986  data4 1.22669  data5 1.22836
+s1_P3 beside Part 2's A_s1 (another commit, descriptive) F(CHAT): 0.97214 vs 0.97408, -0.00194
+s1_P3 beside Part 2's A_s1 (another commit, descriptive) F(PROSE): 1.22869 vs 1.22961, -0.00092
+
+Quantiles: {"factor_df4": 3.7174, "ub80_df4": 1.5576, "F_0.025_df4_4": 0.1041, "F_0.975_df4_4": 9.6045, "F_0.025_df4_2": 0.0939, "F_0.975_df4_2": 39.2484}
+Not run: {"20M replays (sigma_rep at 20M)": "not in the design"}

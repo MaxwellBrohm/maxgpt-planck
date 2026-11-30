@@ -1026,3 +1026,106 @@ LAUNCHED (2026-10-12 23:12 EDT): e3p1b_waiter.sh started on the PC from planck_e
   queue_e3.sh began part1b_p3at20m.txt (sha256 17c939a5e86f3d63) at 23:12:34, training e3_5m_A_s12 under gpu.lock.
   Queued: Part 1b's 10 5M runs (about 3.3 GPU h), then Part 3 at 20M's 9 runs (about 13.6 GPU h). No value has been read;
   the copy-back, the checks-only runs, the real-data mutants and the readings wait for a later session.
+
+PART 1b RESULT (2026-11-29, recorded by Claude, the E3 results commit; Mac CPU, no model, the PC not reached. The readings
+were made on 2026-11-23 on the Mac, read only on the PC, as the ADDENDUM 2026-10-12 registers: checks first, then the
+real-data mutants, then the fixture tests, then the statistics; e3analyze_p1b.py as committed at b0abab5, before any Part
+1b value existed, on a git archive of b0abab5 (notes.txt there sha256 cba46f29bdec0ebf), project venv Python 3.12.13.
+results_part1b.json sha256 6c33221cac1d98b9397023ca6cffd07bc8225c68cf0b98bce2089511c516496b, tables_part1b.txt sha256
+942bd6b20bf826ed1ebc25a68d78b66478c5d5603f36b2b31948bdde3ba7ce44. This is the record; no interim reading is in the repo.
+rel = fraction of the mean; [95% chi-square interval].)
+  Runs: one queue start (2026-10-12 23:12:34, plan part1b_p3at20m.txt 17c939a5, commit b0abab5, from planck_e3p1b.bundle
+    by e3p1b_waiter.sh; no relaunch), e3_5m_A_s12 to s21 in the registered order, each trained once (rc 0, resumed_from
+    null, one start and one end event) and scored; "MARK E3 PART 1B DONE" at 2026-10-13 02:17:10. No divergence, GAP or
+    rerun. About 17 min of training per run.
+  Copy-back as registered (built 2026-11-23 from the PC's raw files, 144 of 144 hashed equal on both machines; the same
+    transform rebuilt four earlier copies in out/ byte for byte): out/<run>/ (bpb.jsonl, preflight.json, train_tail.jsonl,
+    run_records.json) and logs/part1b/ (queue_e3.txt, status.jsonl, code_sha256_20261012_231234.txt, e3p1b_waiter.log).
+    queue_e3.txt is the full PC queue log as copied after both marks; the checks accept that. Copied into this folder
+    2026-11-29, every file's sha256 equal to the 2026-11-23 manifest.
+  Checks: 27 of 32 pass; the 5 that fail are the registered expected five (FIXED 2 code digest aced7148 over 111 files;
+    data_prep/bpb.py 7367071e, harness/train.py aa07b64c, harness/trainer.py 15d1a971, harness/model.py f4e61556, the
+    D2, D4 and --hd differences, as in Part 3), 0 unexpected. The 10 streams are pairwise different and none equals a Part
+    1 seed's; the five BASE records equal their pins. DATA mutants on these copies (e3analyze_add1_mutants.py --real): 29
+    of 29 Part 1b mutants killed, each by the check it targets (46 of 46 over both parts). Fixture tests
+    (tests/test_e3analyze_add1.py): 13 passed. The full analysis regenerates both files byte for byte (2026-11-23 twice,
+    and in this folder 2026-11-29).
+  Independent recheck (not registered for this addendum; done 2026-11-23 anyway): a script importing nothing of
+    e3analyze*, scipy 1.18.1 quantiles, the raw copies: 159 comparisons with the two results files, 0 disagree.
+  ESTIMATES:
+    Part 1b alone (n 10, df 9): F(CHAT) 0.340% [0.234%, 0.621%] (0.00390 bpb); F(PROSE) 0.143% [0.098%, 0.261%]
+      (0.00198 bpb). Part 1's arm A alone (df 7): 0.308% and 0.164%.
+    POOLED sigma_A with Part 1's arm A (seeds 1 to 8, df 16, squares about each part's own mean): F(CHAT) 0.326% (0.00374
+      bpb) [0.243%, 0.497%], ub80 0.391%; F(PROSE) 0.153% (0.00211 bpb) [0.114%, 0.232%], ub80 0.183%. M(CHAT) 0.326%,
+      M(PROSE) 0.143%; training loss over the last 2% 1.426%. Beside Part 1's sigma_seed (A and B, df 7): 0.255% and
+      0.149%, ratio 1.28 (F(CHAT)) and 1.03 (F(PROSE)).
+    UNPAIRED MDE from sqrt(2) x sigma_A (factor 2.985, df 16), % of the mean, k = 1, 2, 3, 5: F(CHAT) 1.377, 0.974, 0.795,
+      0.616; k_needed 0.5% / 1% / 2% = 8 / 2 / 1, rule 2's k 8 ("underpowered") / 2 / 2. F(PROSE) 0.645, 0.456, 0.372,
+      0.288; k_needed 2 / 1 / 1, k 2 / 2 / 2. Part 1's (factor 3.261, df 7): F(CHAT) 1.177, 0.832, 0.679, 0.526,
+      k_needed 6 / 2 / 1; F(PROSE) 0.685 ... 0.306, k_needed 2 / 1 / 1.
+    LEVEL (descriptive, no rule): Part 1b minus Part 1 arm A, F(CHAT) 1.14719 - 1.14674 = +0.00045, t +0.25 (df 16), p
+      0.81, 95% CI [-0.00332, +0.00421]; F(PROSE) +0.00071, t +0.71, p 0.49. Part 1b minus BASE (seeds 101 to 105):
+      F(CHAT) 1.14719 - 1.15293 = -0.00575 (-0.50%), t -2.24 (df 13), p 0.043, CI [-0.01128, -0.00021]; F(PROSE) -0.00330,
+      t -2.43, p 0.030. Against BASE all 12 bpb differences are negative and 7 have p below 0.05 (no multiplicity
+      correction; the metrics share runs); against Part 1 none has p below 0.27.
+    Per-run F(CHAT): s12 1.14813, s13 1.14891, s14 1.15047, s15 1.13802, s16 1.15117, s17 1.14726, s18 1.14567, s19
+      1.14486, s20 1.14645, s21 1.15093.
+  WHAT IT DECIDES (as registered: no verdict reads Part 1b; nothing already read is re-read):
+    The 5M arm A seed SD at the current commit is about 0.33% of F(CHAT) and 0.15% of F(PROSE) (18 seeds, df 16). Only a
+      verdict read after this entry, whose own pre-registration (dated before its values) names results_part1b.json by
+      the sha256 above, may read sqrt(2) x sigma_A (0.461% F(CHAT), 0.216% F(PROSE), df 16) where rule 1 reads sqrt(2) x
+      sigma_seed ("both differ") or where rule 4 reads the 5M side of that class. Under it a 1% effect needs k = 2 on both
+      metrics (unchanged); a 0.5% F(CHAT) effect needs 8 (was 6), so a 5-seed screen is underpowered there, and at k = 5
+      the smallest detectable "both differ" F(CHAT) effect is 0.62% (was 0.53%). SD_d (paired) is not re-estimated (no B
+      arm by design) and keeps Part 1's value.
+    BASE level: the screens' BASE sits 0.50% above arm A on F(CHAT) against 10 fresh seeds (p 0.043) while Part 1b matches
+      Part 1 (p 0.81), so the "seed draw" explanation left open by the stage 2 verdicts is less likely; the induction hook
+      and the BASE runs' days and commits stay unseparated. No screen verdict moves (each pairs an arm with BASE at the
+      same seed); a later level comparison may cite these lines.
+  Registered: the 10 finals in models/registry.jsonl (E3/5m_A/s12/final to s21; MODELS.md section 14), checkpoints kept
+    on the PC under ~/planck/runs/E3/, hashes null until the PC fills them.
+
+PART 3 AT 20M RESULT (2026-11-29, recorded by Claude in the same commit; read 2026-11-23 as PART 1b RESULT says, with
+e3analyze_p3_20m.py as committed at b0abab5 before any Part 3 at 20M value existed, Python 3.12.13. results_part3_20m.json
+sha256 80ba87b6a85874dacb012de50c2564fa85861b2094a6bc9f438500b27731535f, tables_part3_20m.txt sha256
+f9ac31371596121595ce0128f95ca6b456bfdeb4dd9f3347ba0a51eb4df19c71. Arm A20 (3e-3, r 1), 500M slots, full WSD, 15,259
+steps; rel = fraction of the family mean; df 4 each; [95% chi-square interval].)
+  Runs: the same queue start, after Part 1b's mark: init2 data2 init3 data3 s1_P3 init4 data4 init5 data5 in the
+    registered order, each trained once (rc 0, resumed_from null) and scored; "MARK E3 PART 3 AT 20M DONE" and "plan
+    finished" at 2026-10-13 16:01:08, the waiter's "DONE part1b_p3at20m ended cleanly at its mark". No divergence, GAP or
+    rerun. About 87 min of training per run.
+  Copy-back as registered: out/<run>/ for the 9 runs (as Part 1b's) and logs/part3_20m/ (the same four files, the same
+    bytes as logs/part1b/'s, taken after the plan's end); every file's sha256 equal to the 2026-11-23 manifest.
+  Checks: 28 of 33 pass; the 5 that fail are the same expected five, 0 unexpected. The split holds: each INIT run drew
+    s1_P3's stream at all 31 tail log steps and at the end; the 5 DATA runs' end counts are pairwise different; s1_P3
+    drew Part 2's e3_20m_A_s1 stream. DATA mutants on these copies: 17 of 17 killed.
+  FAMILY SDs at 20M: F(CHAT) sigma_init 0.170% [0.102%, 0.489%] (0.00166 bpb), sigma_data 0.317% [0.190%, 0.911%] (0.00309
+    bpb); F(PROSE) sigma_init 0.097% [0.058%, 0.280%] (0.00120 bpb), sigma_data 0.095% [0.057%, 0.273%] (0.00117 bpb).
+    M(CHAT) 0.170% and 0.322%; M(PROSE) 0.097% and 0.101%; training loss over the last 2% 0.102% and 0.271%.
+  RULE 4 AT 20M (reference = the larger of sqrt(2) x the 20M and the 5M family SD, rel, df of the one used): the 5M side
+    is the larger in all 8 primary cells (F(CHAT), F(PROSE), M(CHAT), M(PROSE) x the two classes; of the 26 cells only
+    CHAT user, new stream, takes the 20M side), so every primary reference is results_part3.json's, df 4, factor 3.717:
+    same stream, new init: F(CHAT) 0.287% (20M side 0.240%): MDE k1 1.065%, k2 0.753%, k3 0.615%, k5 0.476%; k_needed
+      0.5% / 1% / 2% = 5 / 2 / 1, k 5 / 2 / 2. F(PROSE) 0.210% (20M 0.138%): k_needed 3 / 1 / 1, k 3 / 2 / 2.
+    same init, new stream: F(CHAT) 0.531% (20M 0.448%): MDE k1 1.972%, k2 1.395%, k3 1.139%, k5 0.882%; k_needed 16 / 4 /
+      1, k 16 ("underpowered") / 4 / 2. F(PROSE) 0.315% (20M 0.134%): k_needed 6 / 2 / 1, k 6 ("underpowered") / 2 / 2.
+  Descriptive, no rule: 20M / 5M family SD ratio F(CHAT) INIT 0.84 [0.27, 2.60], DATA 0.84 [0.27, 2.62]; F(PROSE) 0.66
+    [0.21, 2.03] and 0.43 [0.14, 1.32]. Against Part 2's 20M sigma_seed (df 2): F(CHAT) INIT 1.35, DATA 2.52,
+    sqrt(init^2 + data^2) / sigma_seed 2.86; F(PROSE) 1.05, 1.03, 1.47. sigma_data / sigma_init on F(CHAT) is 1.86 at 20M
+    (1.85 at 5M); the variance ratio 3.47 lies inside the 95% F(4, 4) range (upper end 9.60), so data order being the
+    larger source is again not resolved; on F(PROSE) the two are equal at 20M. s1_P3 beside Part 2's e3_20m_A_s1 (same
+    seed, same stream by counts, another commit): F(CHAT) 0.97214 vs 0.97408 (-0.00194), F(PROSE) 1.22869 vs 1.22961
+    (-0.00092); one replay, nothing concluded.
+  Per-run F(CHAT): INIT s1_P3 0.97214, init2 0.97465, init3 0.97198, init4 0.97431, init5 0.97578; DATA data2 0.97529,
+    data3 0.97728, data4 0.97025, data5 0.97700.
+  WHAT IT DECIDES (as registered: RULE 4 AT 20M applies only to verdicts read after this entry; nothing already read is
+  re-read): the 20M noise is not larger than the 5M noise in any primary cell, so Part 3's 5M references carry to 20M
+    unchanged. A 20M confirmation of a new-init bet (architecture, shape) needs k = 2 seeds for a 1% F(CHAT) effect and 5
+    for 0.5%; of a new-stream bet (mix, filtering, curriculum, templates) k = 4 for 1% F(CHAT) and 16 for 0.5%
+    (underpowered). The other two classes keep PART 2 RESULT's rule 4 (sigma_A in place of sigma_seed only where a
+    pre-registration names Part 1b). A 30M pre-registration that reads these SDs names results_part3_20m.json by the
+    sha256 above, dated before its values; no 30M noise is measured.
+  Registered: the 9 finals in models/registry.jsonl (E3/20m_A/<tag>/final for s1_P3, init2 to init5, data2 to data5;
+    MODELS.md section 14), checkpoints kept on the PC under ~/planck/runs/E3/, hashes null until the PC fills them.
+  Not run: 20M replays (not in the design); nothing on the PC on 2026-11-29 (unreachable), so the checkpoints' bytes,
+    sha256 and mtimes are not in the registry yet.

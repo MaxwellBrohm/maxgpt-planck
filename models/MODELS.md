@@ -251,3 +251,15 @@ the queue's code list (its sha256 is code.digest). `seed` is the run seed; `hpar
 runs seed 2..5 at data_seed 1, DATA runs seed 1 at data_seed 2..5, `s1_P3` seed 1 at data_seed 1, in both families).
 Results are results_part3.json's F(CHAT) and F(PROSE). Location: the run folder only; add
 `pc:/mnt/d/planck-archive/E3/<run>` once a copy is hashed equal there.
+
+## 14. E3 Part 1b and Part 3 at 20M registration (2026-11-29)
+
+19 lines: `E3/5m_A/s12/final` to `E3/5m_A/s21/final` (Part 1b, 5M arm A, seeds 12 to 21, no data_seed) and
+`E3/20m_A/<tag>/final` for tags `s1_P3`, `init2`..`init5`, `data2`..`data5` (Part 3 at 20M, arm A20, 15,259 steps;
+`hparams.data_seed` as in section 13). All queued once from b0abab5 by `e3p1b_waiter.sh` (E3 notes ADDENDUM 2026-10-12)
+and done on 2026-10-13 (MARK E3 PART 3 AT 20M DONE at 16:01:08). Built on the Mac from the PC's records copied on
+2026-11-23: runs.jsonl start and end events (n_params, config_sha256, times, the checkpoint name) and the queue's code
+list (its sha256 is code.digest). Results are results_part1b.json's and results_part3_20m.json's F(CHAT) and F(PROSE).
+The finals are kept on the PC in the run folders, which could not be reached when these lines were written, so
+`files[].bytes`, `files[].sha256` and `created` are null (notes say so); `registry.py verify --where pc --fill` on the
+PC fills the hashes. Location: the run folder only; add `pc:/mnt/d/planck-archive/E3/<run>` once a copy is hashed equal.

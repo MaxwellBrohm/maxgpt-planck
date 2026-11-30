@@ -1,0 +1,59 @@
+E3 PART 1b TABLES (e3analyze_p1b.py; 5M arm A 3e-3 r 1, 250M slots, full WSD; Part 1b = seeds 12..21 at commit b0abab509e08; Part 1 arm A = seeds 1..8 at e39112a)
+
+CHECKS: code digest harness+data_prep .py == FIXED 2 (92deaef0) FAILED (aced7148757af02a over 111 files), data_prep/bpb.py == FIXED 2 FAILED (7367071e460e0039), harness/train.py == FIXED 2 FAILED (aa07b64c7a4e3089), harness/trainer.py == FIXED 2 FAILED (15d1a9719d972d8b), harness/model.py == FIXED 2 FAILED (f4e61556ee9ece8a)  [27/32 pass; unexpected 0: []]
+GAPS: none
+
+SDs as fractions of the mean [95% chi-square interval]: Part 1b alone (df 9), Part 1 arm A alone (df 7), POOLED arm A (df 16), Part 1's sigma_seed (A and B, df 7), pooled / Part 1 sigma_seed
+F(CHAT)              1b 0.340% [0.234%, 0.621%]  1A 0.308%  pooled 0.326% [0.243%, 0.497%] ub80 0.391%  sigma_seed 0.255%  ratio 1.28
+F(PROSE)             1b 0.143% [0.098%, 0.261%]  1A 0.164%  pooled 0.153% [0.114%, 0.232%] ub80 0.183%  sigma_seed 0.149%  ratio 1.03
+M(CHAT)              1b 0.348% [0.239%, 0.635%]  1A 0.295%  pooled 0.326% [0.243%, 0.496%] ub80 0.390%  sigma_seed 0.251%  ratio 1.30
+M(PROSE)             1b 0.133% [0.091%, 0.242%]  1A 0.155%  pooled 0.143% [0.107%, 0.218%] ub80 0.171%  sigma_seed 0.151%  ratio 0.95
+CHAT user            1b 1.341% [0.923%, 2.449%]  1A 0.852%  pooled 1.152% [0.858%, 1.754%] ub80 1.380%  sigma_seed 0.890%  ratio 1.29
+CHAT assistant       1b 0.262% [0.180%, 0.479%]  1A 0.316%  pooled 0.287% [0.214%, 0.437%] ub80 0.344%  sigma_seed 0.298%  ratio 0.96
+PROSE cccc           1b 0.167% [0.115%, 0.305%]  1A 0.209%  pooled 0.186% [0.139%, 0.284%] ub80 0.223%  sigma_seed 0.175%  ratio 1.06
+PROSE gutenberg      1b 0.154% [0.106%, 0.281%]  1A 0.116%  pooled 0.139% [0.103%, 0.211%] ub80 0.166%  sigma_seed 0.114%  ratio 1.21
+PROSE wikimedia      1b 0.161% [0.111%, 0.293%]  1A 0.209%  pooled 0.183% [0.137%, 0.279%] ub80 0.220%  sigma_seed 0.201%  ratio 0.91
+stackexchange        1b 0.111% [0.076%, 0.202%]  1A 0.148%  pooled 0.128% [0.096%, 0.195%] ub80 0.154%  sigma_seed 0.139%  ratio 0.92
+irc                  1b 0.283% [0.195%, 0.517%]  1A 0.297%  pooled 0.289% [0.215%, 0.440%] ub80 0.347%  sigma_seed 0.283%  ratio 1.02
+dolly                1b 0.636% [0.438%, 1.162%]  1A 0.557%  pooled 0.603% [0.449%, 0.918%] ub80 0.723%  sigma_seed 0.498%  ratio 1.21
+train loss last 2%   1b 1.517% [1.043%, 2.769%]  1A 1.299%  pooled 1.426% [1.062%, 2.170%] ub80 1.708%  sigma_seed 1.268%  ratio 1.12
+
+UNPAIRED MDE (sqrt2 x SD), % of the mean, k = 1, 2, 3, 5; k_needed 0.5% / 1% / 2%: pooled (df 16) | Part 1 sigma_seed (df 7)
+F(CHAT)   pooled k1 1.377% k2 0.974% k3 0.795% k5 0.616% k_needed 8/2/1 | part1 k1 1.177% k2 0.832% k3 0.679% k5 0.526% k_needed 6/2/1
+F(PROSE)  pooled k1 0.645% k2 0.456% k3 0.372% k5 0.288% k_needed 2/1/1 | part1 k1 0.685% k2 0.484% k3 0.395% k5 0.306% k_needed 2/1/1
+M(CHAT)   pooled k1 1.375% k2 0.972% k3 0.794% k5 0.615% k_needed 8/2/1 | part1 k1 1.158% k2 0.819% k3 0.669% k5 0.518% k_needed 6/2/1
+M(PROSE)  pooled k1 0.604% k2 0.427% k3 0.349% k5 0.270% k_needed 2/1/1 | part1 k1 0.696% k2 0.492% k3 0.402% k5 0.311% k_needed 2/1/1
+
+LEVEL (descriptive, no rule): mean(Part 1b) - mean(other), t, p, 95% CI
+F(CHAT)              vs Part 1 arm A  1.14719 - 1.14674 = +0.00045  t +0.25 (df 16)  p 0.8052  [-0.00332, +0.00421]
+F(CHAT)              vs BASE 101-105  1.14719 - 1.15293 = -0.00575  t -2.24 (df 13)  p 0.0429  [-0.01128, -0.00021]
+F(PROSE)             vs Part 1 arm A  1.38212 - 1.38141 = +0.00071  t +0.71 (df 16)  p 0.4866  [-0.00141, +0.00284]
+F(PROSE)             vs BASE 101-105  1.38212 - 1.38542 = -0.00330  t -2.43 (df 13)  p 0.0303  [-0.00624, -0.00037]
+M(CHAT)              vs Part 1 arm A  1.15129 - 1.15038 = +0.00091  t +0.51 (df 16)  p 0.6152  [-0.00286, +0.00468]
+M(CHAT)              vs BASE 101-105  1.15129 - 1.15692 = -0.00564  t -2.21 (df 13)  p 0.0460  [-0.01115, -0.00012]
+M(PROSE)             vs Part 1 arm A  1.38731 - 1.38625 = +0.00106  t +1.13 (df 16)  p 0.2771  [-0.00094, +0.00306]
+M(PROSE)             vs BASE 101-105  1.38731 - 1.39019 = -0.00287  t -2.23 (df 13)  p 0.0443  [-0.00566, -0.00009]
+CHAT user            vs Part 1 arm A  1.45791 - 1.46041 = -0.00250  t -0.31 (df 16)  p 0.7577  [-0.01941, +0.01441]
+CHAT user            vs BASE 101-105  1.45791 - 1.47096 = -0.01305  t -1.30 (df 13)  p 0.2158  [-0.03471, +0.00862]
+CHAT assistant       vs Part 1 arm A  1.10692 - 1.10609 = +0.00083  t +0.55 (df 16)  p 0.5902  [-0.00236, +0.00402]
+CHAT assistant       vs BASE 101-105  1.10692 - 1.11172 = -0.00480  t -2.11 (df 13)  p 0.0547  [-0.00971, +0.00011]
+PROSE cccc           vs Part 1 arm A  1.31325 - 1.31246 = +0.00080  t +0.69 (df 16)  p 0.5012  [-0.00166, +0.00326]
+PROSE cccc           vs BASE 101-105  1.31325 - 1.31716 = -0.00391  t -2.54 (df 13)  p 0.0247  [-0.00723, -0.00058]
+PROSE gutenberg      vs Part 1 arm A  1.49564 - 1.49559 = +0.00005  t +0.05 (df 16)  p 0.9618  [-0.00204, +0.00213]
+PROSE gutenberg      vs BASE 101-105  1.49564 - 1.49781 = -0.00217  t -1.58 (df 13)  p 0.1381  [-0.00514, +0.00080]
+PROSE wikimedia      vs Part 1 arm A  1.33586 - 1.33456 = +0.00130  t +1.12 (df 16)  p 0.2784  [-0.00116, +0.00377]
+PROSE wikimedia      vs BASE 101-105  1.33586 - 1.33970 = -0.00384  t -2.44 (df 13)  p 0.0297  [-0.00724, -0.00044]
+stackexchange        vs Part 1 arm A  1.35886 - 1.35825 = +0.00061  t +0.74 (df 16)  p 0.4714  [-0.00114, +0.00236]
+stackexchange        vs BASE 101-105  1.35886 - 1.36149 = -0.00264  t -2.30 (df 13)  p 0.0387  [-0.00511, -0.00016]
+irc                  vs Part 1 arm A  1.56041 - 1.55967 = +0.00074  t +0.34 (df 16)  p 0.7355  [-0.00380, +0.00527]
+irc                  vs BASE 101-105  1.56041 - 1.56591 = -0.00550  t -1.86 (df 13)  p 0.0850  [-0.01187, +0.00087]
+dolly                vs Part 1 arm A  1.34073 - 1.33785 = +0.00288  t +0.75 (df 16)  p 0.4631  [-0.00524, +0.01101]
+dolly                vs BASE 101-105  1.34073 - 1.34898 = -0.00824  t -1.50 (df 13)  p 0.1584  [-0.02014, +0.00366]
+train loss last 2%   vs Part 1 arm A  3.17478 - 3.16038 = +0.01441  t +0.67 (df 16)  p 0.5111  [-0.03103, +0.05984]
+
+PER-RUN VALUES F(CHAT), F(PROSE)
+F(CHAT)   s12 1.14813  s13 1.14891  s14 1.15047  s15 1.13802  s16 1.15117  s17 1.14726  s18 1.14567  s19 1.14486  s20 1.14645  s21 1.15093
+F(PROSE)  s12 1.38286  s13 1.38347  s14 1.38466  s15 1.37970  s16 1.38337  s17 1.38135  s18 1.38419  s19 1.37848  s20 1.38121  s21 1.38189
+
+Quantiles: {"factor_df7": 3.2607, "factor_df9": 3.1456, "factor_df13": 3.0305, "factor_df16": 2.9846, "ub80_df9": 1.2934, "ub80_df16": 1.1978, "t975_df13": 2.1604, "t975_df16": 2.1199}
+Not run: {"Part 1b arm B": "not in the design (arm A only): SD_d is not re-estimated"}
