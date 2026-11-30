@@ -5638,3 +5638,22 @@ REGRADE. From an export of 137f538 (its code equals 618d9d8's, C2; this commit a
   logs/regrade_a2c_manifest.txt: 1,808 of 1,808 OK, no FAILED line, exit 0. So no file differs and dev_panel,
   dev_s11 and dev_extras14 need no re-run for the graders. This checks the graders of 137f538; if any grader code
   changes before C, run it again at C (A3's export).
+
+
+STEP 16L (2026-11-30, Claude, lock track A: lock_finalize's date window widened before commit C; nothing under
+sealed/ or private/ read, listed or built; no model loaded; Mac only).
+WHY. lock_finalize.py took --date and --sealed-date only in 2026-10 to 2026-12 (one pattern, which also let through
+  days that are not in the calendar, 2026-11-31 for one). The lock is expected in December 2026, set mostly by when
+  the sealed session can be opened; a lock that slipped into 2027 would have needed a code change after commit C,
+  and so a new C and A3's whole check order again.
+CHANGE. lock_finalize.day(): each date must be written YYYY-MM-DD, be a real calendar day, and lie from 2026-10-01
+  to 2027-12-31; and the sealed build's date may not be after the lock date (the sealed session comes before lock
+  day, the same day at the latest). Anything else exits non-zero with nothing written. No edit text, no rule of the
+  test and no grader changed; the dates only fill the fixed lock-day edits.
+TESTS. test_lock_c's finalize test now runs six refused dates (a day before the window, a day after it, two days
+  not in the calendar, a day not written YYYY-MM-DD, a day in another order), a sealed date after the lock date, and
+  two accepted pairs (2027-12-31 with 2026-10-01, the window's two ends; one same day in January 2027), each checked
+  on the written file. Watched failing first: against 618d9d8's lock_finalize.py the new test fails (2026-11-31 is
+  accepted and written, 2027 is refused). mutation_lock has five new mutants (no upper end, no lower end, the window
+  ending in 2026 again, the written form unchecked, the order of the two dates unchecked), each watched killed by
+  test_lock_c; the whole run is 125 of 125, logs/mutation_lock.txt re-recorded.

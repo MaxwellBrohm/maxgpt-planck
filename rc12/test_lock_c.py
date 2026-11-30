@@ -155,8 +155,30 @@ def t_finalize(tmp):
     write(r, LC.S5, f"commit {'e' * 40} (x)\nsha256 {'f' * 64}  rc12_sealed.jsonl\n")
     write(r, LC.DRAWS, "draw 1: PASS; ceiling S7 35.1\naccepted draw 1\nsuperseded: content fix; void\ndraw 2: FAIL\n"
           "draw 3: PASS; ceiling S7 36.42; e2e fails: none\naccepted draw 3\n")
-    run = lambda: subprocess.run([sys.executable, "-B", os.path.join(HERE, "lock_finalize.py"), "--date", "2026-10-13",
-                                  "--sealed-date", "2026-10-12", "--root", r], capture_output=True, text=True)
+    run = lambda date="2026-10-13", sealed="2026-10-12": subprocess.run(
+        [sys.executable, "-B", os.path.join(HERE, "lock_finalize.py"), "--date", date, "--sealed-date", sealed,
+         "--root", r], capture_output=True, text=True)
+    draft = open(os.path.join(r, "prereg/RC-12.md")).read()
+    for date, sealed, why in (("2026-09-30", "2026-09-29", "a day before the window"),
+                              ("2028-01-01", "2026-10-12", "a day after the window"),
+                              ("2026-11-31", "2026-10-12", "a day that is not in the calendar"),
+                              ("2026-10-13", "2027-02-30", "a sealed day that is not in the calendar"),
+                              ("2026-10-13", "2026-10-5", "a day not written YYYY-MM-DD"),
+                              ("13-10-2026", "2026-10-12", "a day written in another order")):
+        p = run(date, sealed)
+        check(p.returncode != 0 and "bad date" in p.stdout + p.stderr and
+              open(os.path.join(r, "prereg/RC-12.md")).read() == draft, f"finalize: {why} is not refused unchanged")
+    p = run("2026-10-12", "2026-10-13")
+    check(p.returncode != 0 and "is after the lock date" in p.stdout + p.stderr and
+          open(os.path.join(r, "prereg/RC-12.md")).read() == draft,
+          "finalize: a sealed build dated after the lock is not refused unchanged")
+    for date, sealed in (("2027-12-31", "2026-10-01"), ("2027-01-04", "2027-01-04")):   # the window's two ends; one day
+        p = run(date, sealed)
+        text = open(os.path.join(r, "prereg/RC-12.md")).read()
+        check(p.returncode == 0 and f"20. LOCK RECORD ({date}" in text and
+              f"built {sealed} in the sealed session" in text,
+              f"finalize: the dates {date} and {sealed} are not accepted ({p.stdout[-200:]}{p.stderr[-200:]})")
+        write(r, "prereg/RC-12.md", draft)
     p = run()
     text = open(os.path.join(r, "prereg/RC-12.md")).read()
     left = [m for m in LC.MARKERS if re.search(m, text)]

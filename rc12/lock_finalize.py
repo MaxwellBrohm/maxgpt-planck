@@ -10,6 +10,7 @@ locking half-edited.
   python3 -B rc12/lock_finalize.py --date YYYY-MM-DD --sealed-date YYYY-MM-DD [--root R]
 then rc12/lock_check.py manifest and rc12/lock_check.py check --final."""
 import argparse
+import datetime
 import os
 import textwrap
 import re
@@ -79,15 +80,34 @@ def record(root, date):
     return "\n".join(lines) + "\n"
 
 
+FIRST_DAY, LAST_DAY = datetime.date(2026, 10, 1), datetime.date(2027, 12, 31)
+
+
+def day(d):
+    """The calendar day d names, or None: d must be written YYYY-MM-DD, be a real day, and lie from FIRST_DAY to
+    LAST_DAY. Until 2026-11-30 the window ended on 2026-12-31; it was widened before commit C so that a lock that slips
+    into 2027 needs no code change after C (rc12/notes.txt STEP 16L)."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+        return None
+    try:
+        day = datetime.datetime.strptime(d, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    return day if FIRST_DAY <= day <= LAST_DAY else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     ap.add_argument("--sealed-date", required=True)
     ap.add_argument("--root", default=os.path.dirname(HERE))
     a = ap.parse_args()
-    for d in (a.date, a.sealed_date):
-        if not re.fullmatch(r"2026-1[0-2]-(0[1-9]|[12][0-9]|3[01])", d):
+    days = [day(d) for d in (a.date, a.sealed_date)]
+    for d, ok in zip((a.date, a.sealed_date), days):
+        if ok is None:
             sys.exit(f"bad date {d}")
+    if days[1] > days[0]:
+        sys.exit(f"the sealed build's date {a.sealed_date} is after the lock date {a.date}; nothing written")
     path = os.path.join(a.root, FINAL)
     if not os.path.isfile(path) or os.path.exists(os.path.join(a.root, "prereg/RC-12.draft.txt")):
         sys.exit(f"git mv prereg/RC-12.draft.txt {FINAL} first")
