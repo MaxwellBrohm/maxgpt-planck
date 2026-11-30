@@ -3096,3 +3096,27 @@ config at seeds 103 to 105 existed for any arm or for S005's own BASE before thi
     the copies), 00:17:07 to 00:21:19: 1023 passed, 1 skipped (test_screens_replay_code.py, as designed).
     mutation_screens.py, the 17 new mutants alone first: 17 of 17 killed; then on a frozen copy of this tree, 4 shards,
     00:22 to 00:41:34: 774 of 774 killed, none INVALID. The robustness runs were not launched before these.
+
+AMENDMENT NEW-INIT-SD ANSWER (Max's answer of 2026-10-12, recorded 2026-11-29 by Claude, the robustness reading-code
+step, from the session record of 2026-10-12; Mac CPU, no model, the PC not reached; nothing committed when written.
+Recorded before the reading code AMENDMENT SEEDS-103-105 lists as NOT YET BUILT exists, and before any robustness value
+is read: the 33 runs and the C6 robust group ended on the PC on 2026-10-12, and no value of any of them has been
+opened, copied or looked at by this step or, by the record, by any earlier one.)
+  ASKED (Claude to Max, 2026-10-12 16:39:13 UTC, 12:39:13 EDT; the question AMENDMENT SEEDS-103-105's NEW-INIT SD
+    flags to him; its words as the session record gives them, verbatim): "Which one sets the verdicts? The other is
+    always reported beside it." The rest of the question's text and its other option are not in the record this step
+    was given, so they are not quoted here.
+  MAX (the PI), 2026-10-12 19:34:53 UTC, 15:34:53 EDT, verbatim: "The E3 Part 3 one (Recommended)".
+  DECISION: sqrt(2) x sigma_init from E3 Part 3 (results_part3.json sha256 17b1614d0e0f2633..., rule1 "same stream,
+    new init", df 4) carries the k = 5 labels wherever NEW-INIT SD is used: S001's reference SD, and the SD a failed C4
+    check re-reads at. sqrt(2) x sigma_seed from E3 Part 1 (results.json 1f017ecb..., df 7) is always reported beside
+    it, no rule. F(CHAT) / F(PROSE): sqrt(2) x sigma_init 0.287% / 0.210%, k = 5 thresholds t(0.975, 4) x SD_ref /
+    sqrt(5) = 0.356% / 0.261%; beside it sqrt(2) x sigma_seed 0.361% / 0.210%, thresholds 0.382% / 0.222% (t(0.975,
+    7)). Checked against results_part3.json before this was written: ref_rel 0.28652% and 0.21018%, t(0.975, 4)
+    2.7764, so 0.35576% and 0.26098%.
+  WHEN: after the k = 2 verdicts were read (STAGE 2 VERDICTS, 2026-10-11) and while the robustness queue ran (its mark
+    SCREENS ROBUSTNESS K5 DONE came at 17:32:46 EDT, E3 notes ADDENDUM 2026-10-12), so before any robustness value
+    could be read; none has been read since. The reading code is written after this entry and committed after it.
+  WHAT STANDS: every registered k = 2 verdict, Holm reading, onset, C6 and replay label (AMENDMENT SEEDS-103-105, WHAT
+    STANDS), and E3 PART 3 RESULT's scope, which keeps stage 1 and stage 2 on sigma_seed. The answer moves only which
+    estimate labels the robustness reading; both are reported wherever it is used.
