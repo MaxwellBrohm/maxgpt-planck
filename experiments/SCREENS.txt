@@ -3256,3 +3256,49 @@ or of the C6 robust group is on this machine, and none was opened.)
   RUNS on the final tree before this paragraph: experiments/screens/tests, 02:33:31 to 02:38:09 EST: 1076 passed, 6
     skipped (the same six as ROBUSTNESS READING CODE's RUNS). mutation_screens.py --only the 113 rbread mutants, on a
     new frozen copy, 4 shards, 02:38 to 02:51 EST: 113 of 113 killed, none INVALID.
+
+ROBUSTNESS READING CODE, SECOND REVIEW (2026-11-30, Claude, the parent session; Mac CPU, no model; the PC not reached;
+nothing committed when written. Before any robustness value is read: no file of the 33 runs or of the C6 robust group
+is on this machine, and none was opened.)
+  FINDINGS of the second independent review (2026-11-30, a fresh reviewer on a frozen copy: its own 23 mutants on the
+    nine rules, 21 killed; its 21 on the code record check, all killed; one probe that passed and should not have) and
+    the changes:
+    (1) The code record check did not fail closed on a "queue start:" line that does not parse. The line was skipped
+      and the train lines after it were credited to the session before it, so a relaunch from another commit whose
+      start line was cut short read as the robustness session's own (the review's probe: exit 0, values opened). Such
+      a line now starts a session of its own with plan and commit None: a robustness run it trained is refused
+      ("trained by ..., not only by the robustness_k5.txt queue" and "the start line does not parse"), and one that
+      trained no robustness run changes nothing.
+    (2) Found while testing (1): the test of a train line before any start line opened the fixture log for writing
+      before it read it, so the log held that one line and the case was never read with a real session after it.
+      Read properly, the case raised a TypeError (a sort over a missing commit), not a refusal. No value is opened
+      either way. It now refuses, a missing commit is not counted among the commits, and the test pins the whole
+      refusal.
+    (3) S005's HD_asst disagreement text (the label that fed S005's FLAG) was unit-tested but never read through the
+      table: a test now sets that label to UNRESOLVED on a copied reading and pins the flag line. ROBUSTNESS READING
+      CODE, AFTER THE REVIEW's TESTS line counts "the disagreement texts and their routing"; this routing was not
+      among them.
+    (4) HD_none's two descriptive metrics were pinned in structure only, not in value (AFTER THE REVIEW's finding (1)
+      says "pinned"): the fixture's S005 difference on HDn_asst (0.10 against 0.20) is now pinned as arm minus BASE
+      (dbar -0.10, lower at 5 seeds of 5).
+    (5) A queue log that is not UTF-8 and an unreadable --record-robust file now exit 3 with "refused", not through an
+      uncaught error. No value was opened either way.
+    (6) Found while checking (1) against the queue's own scripts: after a power cut the queue log can hold a run of NUL
+      bytes that glues the cut session's last line in front of the next line written (pc/wsl/boot.d/40_screens.sh
+      reads its start line with the NUL bytes dropped). Read as one line, a glued start line would not parse, and a
+      NUL-led train line was not counted at all. A run of NUL bytes now ends a line, so each piece is read as its own
+      line: a relaunch after a cut is its own session with its own code list compared, and one from another commit is
+      refused. The real log has not been read; this follows the scripts.
+  NOT CHANGED (the review's note, outside its round): verdict_agree's last branch, a k = 2 verdict other than NOMINATE
+    or REJECT that reads differently, says only "the wording of the verdict". For S002 noqknorm, whose TIE leaves the
+    decision to row 19's 30M check, that understates it. Every such disagreement still goes to Max as a flag, and what
+    it would change is said to him then.
+  TESTS: tests/test_robust_read.py 32 to 33. tests/mutants_rbread.py 113 to 122: one each on the unparsed start line
+    (skipped; its time dropped; not said in the refusal), the missing commit counted, the two uncaught inputs, the NUL
+    run not ending a line, S005's HD_asst routing and HD_none's sign. Each of the first eight was watched killed on a
+    frozen copy before (6) was written; the fixture of (2) and the tests of (1) and (6) were watched failing on the
+    code before each change.
+  RUNS on the final tree before this paragraph: experiments/screens/tests, 04:21:50 to 04:28:26 EST: 1077 passed, 6
+    skipped (the same six as before). mutation_screens.py --only the 122 rbread mutants, on a frozen copy, 4 shards,
+    04:21 to 04:38 EST: 122 of 122 killed, none INVALID. Every anchor of mutation_screens.py (896) occurs exactly once.
+  NOT RUN: anything on the PC. The copy-back script has still only run on a Mac fixture tree.

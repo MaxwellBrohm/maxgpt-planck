@@ -183,17 +183,25 @@ _START = re.compile(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) queue start: exp SCREENS,
                     r"code commit ([0-9a-f]{40})")
 _TRAIN = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d train (\S+)\.yaml(?: .*)?")
 _LIST = re.compile(r"code_sha256_(\d{8}_\d{6})\.txt")
+_STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
 LIST_LAG_S = 300           # code_hashes_screens writes the list just before the queue start line
 
 
 def queue_sessions(log: str) -> list:
     """queue_screens.txt -> one dict per "queue start" line: its time, plan, code commit and the runs it trained (its
-    "train <run>.yaml" lines). A train line before any start line belongs to no session and is kept under None."""
+    "train <run>.yaml" lines). A train line before any start line belongs to no session and is kept under None. A
+    "queue start:" line that does not parse still starts a session, with plan and commit None ("unparsed"): its train
+    lines are never credited to the session before it. A run of NUL bytes ends a line: a power cut's NUL tail glues the
+    cut session's last line in front of the next line written (pc/wsl/boot.d/40_screens.sh)."""
     out = [{"time": None, "plan": None, "commit": None, "trained": []}]
-    for ln in log.splitlines():
+    for ln in log.replace("\x00", "\n").splitlines():
         m = _START.fullmatch(ln.strip())
         if m:
             out.append({"time": m.group(1), "plan": m.group(2), "commit": m.group(3), "trained": []})
+            continue
+        if "queue start:" in ln:
+            t = _STAMP.match(ln.strip())
+            out.append({"time": t.group(0) if t else None, "plan": None, "commit": None, "trained": [], "unparsed": True})
             continue
         t = _TRAIN.fullmatch(ln.strip())
         if t:
@@ -213,7 +221,7 @@ def run_commits(sessions: list, runs) -> tuple:
             bad.append(f"{r}: no train line in the queue log")
         elif any(p != QUEUE_PLAN or c is None for p, c in v):
             bad.append(f"{r}: trained by {sorted(v, key=str)}, not only by the {QUEUE_PLAN} queue")
-    commits = {c for v in got.values() for _, c in v}
+    commits = {c for v in got.values() for _, c in v if c is not None}     # no commit (None) is refused just above
     if len(commits) > 1:
         bad.append(f"the runs were trained from {len(commits)} commits: {sorted(commits)}")
     return {r: sorted(v, key=str) for r, v in got.items()}, bad

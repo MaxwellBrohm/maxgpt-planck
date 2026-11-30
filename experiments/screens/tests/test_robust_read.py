@@ -516,6 +516,9 @@ def test_end_to_end_c6_at_k5_with_two_code_records(fixture_read):
     for m in ("HDn_asst", "HDn_user"):                     # HD_none: descriptive beside the rule, every contrast
         assert set(c6["metrics"][m]["contrasts"]) == set(RL.CONTRASTS) and "label" not in c6["metrics"][m]["contrasts"]["S004.canonac"]
         assert c6["metrics"][m]["part4d_noise"] is not None
+    hn = c6["metrics"]["HDn_asst"]["contrasts"]["S005.forget"]          # arm minus BASE: HD_none 0.10 against 0.20
+    assert hn["dbar"] == pytest.approx(-0.10) and (hn["lower"], hn["higher"], hn["same"]) == (5, 0, 0)
+    assert hn["arm"][103] == pytest.approx(0.10) and hn["base"][103] == pytest.approx(0.20)
     fl = res["table"]["flags_to_max"]
     assert ("S005's FLAG: flagged at k = 2, not flagged at k = 5; at k = 2 the FLAG marked S005's NOMINATE (P-020 a 5M "
             "loss candidate, FLAGGED for lower HD_asst; its behaviour test PLAN 3d at 30M; nothing adopted, STAGE 2 "
@@ -546,6 +549,20 @@ def test_a_reject_not_confirmed_reaches_max_with_its_bet(fixture_read):
     assert ("S006.mtp: k = 2 REJECT not confirmed at k = 3 (reads INCONCLUSIVE); whether the bet this REJECT ended is "
             "reopened: S006's REJECT: P-105 failed at 5M in this form (one t+2 head, weight decaying with the LR), never "
             "\"P-105 failed\" (STAGE 2 VERDICTS); the k = 2 REJECT stands and reopening the bet is Max's decision") in fl
+
+
+def test_an_s005_hd_asst_disagreement_reaches_max_as_the_flag_input(fixture_read):
+    import copy
+    res = fixture_read[0]
+    c6 = copy.deepcopy(res["c6"])
+    c6["metrics"]["HD_asst"]["contrasts"]["S005.forget"]["label"] = "UNRESOLVED"
+    k2, c6k2 = json.load(open(R.STAGE2)), json.load(open(R.C6K2))
+    t = R.table(k2, c6k2, res["verdicts"], res["onsets"], c6, res["base_replay"])
+    assert t["c6"]["HD_asst S005.forget"]["would_change"] == RL.C6_S005_HD != RL.C6_DECIDED
+    assert ("S005.forget HD_asst: LOWER at k = 2, UNRESOLVED at k = 5; at k = 2 this label fed S005's FLAG (BETTER on "
+            "CHAT with LOWER HD_asst) on S005's NOMINATE; the S005's FLAG line says whether the FLAG moves; reported to "
+            "Max") in t["flags_to_max"]
+    assert not [f for f in res["table"]["flags_to_max"] if f.startswith("S005.forget HD_asst")]      # AGREE as read
 
 
 def test_c6_checks_hold_each_run_to_its_own_record(tmp_path, monkeypatch):
@@ -654,6 +671,16 @@ def test_code_check_passes_on_the_registered_tree(tmp_path, coderepo):
     lists["20261012_110000"] = dict(lists[T_LIST], **{"experiments/screens/new.py": "0" * 64})   # outside the paths
     got = R.code_check(queue_copy(tmp_path, one, lists=lists, extra_log=relaunch), repo, {"commit": one[:7]}, want)
     assert got["code_lists"] == [f"code_sha256_{T_LIST}.txt", "code_sha256_20261012_110000.txt"]
+    # a power cut's NUL tail glues the cut session's last line in front of the next start line (boot.d/40_screens.sh):
+    # a run of NULs ends a line, so the relaunch still reads as its own session and its code list is still compared
+    nul = "2026-10-12 10:58:00 train s007_smear_g1_s1" + "\x00" * 37 + relaunch.replace("\n2026", "\n\x00\x002026")
+    c = queue_copy(tmp_path, one, lists=lists, extra_log=nul)
+    got = R.code_check(c, repo, {"commit": one[:7]}, want)
+    assert [x["time"] for x in got["sessions"]] == [T_START, "2026-10-12 11:00:00"]
+    assert got["code_lists"] == [f"code_sha256_{T_LIST}.txt", "code_sha256_20261012_110000.txt"]
+    two_nul = nul.replace(one, two)
+    refused(queue_copy(tmp_path, one, lists=lists, extra_log=two_nul, clones=[one, two]), repo, one, want,
+            "trained from 2 commits", f"commit {two[:12]}: its code paths differ")
 
 
 def refused(copy, repo, commit, want, *why):
@@ -675,8 +702,25 @@ def test_code_check_fails_closed(tmp_path, coderepo):
     refused(queue_copy(tmp_path, one, lists=lists, extra_log=other), repo, one, want, "s005_base_s104: trained by")
     lone = "2026-10-12 07:00:00 train s003_adamw_e3_r2_s103.yaml --require-committed\n"
     c = queue_copy(tmp_path, one)
-    open(os.path.join(c, "queue_screens.txt"), "w").write(lone + open(os.path.join(c, "queue_screens.txt")).read())
-    refused(c, repo, one, want, "s003_adamw_e3_r2_s103: trained by")
+    was = open(os.path.join(c, "queue_screens.txt")).read()             # read before the file is opened for writing
+    assert f"plan robustness_k5.txt (sha256 0123456789abcdef), code commit {one}" in was
+    open(os.path.join(c, "queue_screens.txt"), "w").write(lone + was)
+    refused(c, repo, one, want, f"queue code records (2): s003_adamw_e3_r2_s103: trained by [('robustness_k5.txt', '{one}'), "
+                                "(None, None)], not only by the robustness_k5.txt queue; queue start None: no code_sha256 "
+                                "list written for it")
+    lists = {T_LIST: ok, "20261012_110000": ok}
+    for start in (f"queue start: exp SCREENS, plan robustness_k5.txt (sha256 0123456789abcdef), code commit {two[:12]}",
+                  f"queue start: exp SCREENS, plan robustness_k5.txt, code commit {two}",
+                  "queue start: relaunch"):       # a start line that does not parse still ends the session before it
+        rel = f"2026-10-12 11:00:00 {start}\n2026-10-12 11:00:01 train s007_smear_g1_s105.yaml --require-committed\n"
+        refused(queue_copy(tmp_path, one, lists=lists, extra_log=rel, clones=[one, two]), repo, one, want,
+                f"s007_smear_g1_s105: trained by [('robustness_k5.txt', '{one}'), (None, None)], not only by",
+                "queue start 2026-10-12 11:00:00: the start line does not parse")
+    quiet = "2026-10-12 11:00:00 queue start: relaunch\n2026-10-12 11:00:01 train base_s101_rep2.yaml\n"
+    assert R.code_check(queue_copy(tmp_path, one, extra_log=quiet), repo, {"commit": one[:7]}, want)["ok"]
+    c = queue_copy(tmp_path, one)
+    open(os.path.join(c, "queue_screens.txt"), "ab").write(b"\xff\xfe\n")
+    refused(c, repo, one, want, "queue code records: ", "codec can't decode")
     rel2 = (f"2026-10-12 11:00:00 queue start: exp SCREENS, plan robustness_k5.txt (sha256 0123456789abcdef), code commit "
             f"{two}\n2026-10-12 11:00:01 train s007_smear_g1_s105.yaml --require-committed\n")
     lists = {T_LIST: ok, "20261012_110000": ok}
@@ -721,6 +765,10 @@ def test_the_read_refuses_before_any_value_is_opened(tmp_path, monkeypatch, caps
     assert R.main(["read", "--runs", runs, "--record-robust", str(rn), "--queue-copy", queue_copy(tmp_path, two, clones=[two]),
                    "--repo", repo, "--out", str(out)]) == 3
     assert "its code paths differ" in capsys.readouterr().err and opened == [] and not out.exists()
+    rn.write_text("{not json")
+    assert R.main(["read", "--runs", runs, "--record-robust", str(rn), "--queue-copy", queue_copy(tmp_path, two, clones=[two]),
+                   "--repo", repo, "--out", str(out)]) == 3
+    assert "refused: --record-robust: " in capsys.readouterr().err and opened == [] and not out.exists()
 
 
 def test_the_registered_code_identity_is_the_launch_guards():

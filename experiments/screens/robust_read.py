@@ -252,7 +252,7 @@ def code_check(copy: str, repo: str, rec_new: dict, want: tuple | None = None) -
         log = open(os.path.join(copy, "queue_screens.txt"), encoding="utf-8").read()
         state = open(os.path.join(copy, "state.txt"), encoding="utf-8").read()
         lists = sorted(os.listdir(os.path.join(copy, "code_lists")))
-    except OSError as e:
+    except (OSError, UnicodeError) as e:
         raise A.Refused(f"queue code records: {e}")
     sessions = RL.queue_sessions(log)
     per, bad = RL.run_commits(sessions, ROBUST_RUNS)
@@ -271,6 +271,9 @@ def code_check(copy: str, repo: str, rec_new: dict, want: tuple | None = None) -
     used = []
     for se in sessions:
         if not set(se["trained"]) & set(ROBUST_RUNS):
+            continue
+        if se.get("unparsed"):
+            bad.append(f"queue start {se['time']}: the start line does not parse")
             continue
         name = RL.code_list_for(se["time"], lists) if se["time"] else None
         if name is None:
@@ -341,8 +344,11 @@ def main(argv=None) -> int:
             res = record(a.sums, a.commit, a.repo, paths)
             open(a.out, "w").write(json.dumps(res, indent=1, sort_keys=True) + "\n")
             return 0
-        res = read(a.runs, json.load(open(a.record_robust)), a.queue_copy, a.stage2, a.c6_k2, a.replay, a.record,
-                   a.part4d, a.repo)
+        try:
+            rec_new = json.load(open(a.record_robust, encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise A.Refused(f"--record-robust: {e}")
+        res = read(a.runs, rec_new, a.queue_copy, a.stage2, a.c6_k2, a.replay, a.record, a.part4d, a.repo)
     except A.Refused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 3

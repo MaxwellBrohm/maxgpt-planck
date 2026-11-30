@@ -134,6 +134,16 @@ MUTANTS_RBREAD = [
     ("rr_cc_bad_line_skipped", LB, '            raise ValueError(f"not a sha256sum line: {ln[:80]}")', "            continue", T),
     ("rr_cc_registered_other", IO, '"71433bfb97b0de5907fafd5462576ca21ab01da58842d9708186baaf9419e260"',
      '"71433bfb97b0de5907fafd5462576ca21ab01da58842d9708186baaf9419e261"', T),
+    # the second review (2026-11-30): unparsed start lines, undecodable inputs, the S005 HD_asst routing, HD_none's sign
+    ("rr_cc_unparsed_start_skipped", LB, '        if "queue start:" in ln:\n', "        if False:\n", T),
+    ("rr_cc_unparsed_start_no_time", LB, '{"time": t.group(0) if t else None, "plan": None', '{"time": None, "plan": None', T),
+    ("rr_cc_unparsed_not_said", IO, '        if se.get("unparsed"):\n', "        if False:\n", T),
+    ("rr_cc_no_commit_counted", LB, "for _, c in v if c is not None}", "for _, c in v}", T),
+    ("rr_cc_undecodable_uncaught", IO, "    except (OSError, UnicodeError) as e:\n", "    except OSError as e:\n", T),
+    ("rr_record_unreadable_uncaught", IO, "        except (OSError, ValueError) as e:\n", "        except OSError as e:\n", T),
+    ("rr_cc_nul_tail_not_split", LB, 'for ln in log.replace("\\x00", "\\n").splitlines():', "for ln in log.splitlines():", T),
+    ("rr_c6_s005_hd_not_routed", IO, "RL.c6_decided(m, k))}", "RL.C6_DECIDED)}", T),
+    ("rr_hdn_base_minus_arm", IO, "C.descriptive(C.paired(a, b)[1])", "C.descriptive(C.paired(b, a)[1])", T),
     # the addendum and the decided choices
     ("rr_add_question", TX, "the newer purpose-built one from E3 Part 3, which isolates",
      "the newer purpose-built one from E3 Part 1, which isolates", T),
