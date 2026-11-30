@@ -1049,3 +1049,114 @@ committed, no PC contact, no batch 2 run)
     mutation_screens2.py: 126 of 126 killed (39 + 57 + 30). The worktree's files hashed equal before and after the
     lane (2026-11-23 00:00 to 07:42). Only this entry's RESULTS line was written after it.
   PC PLAN: unchanged (steps 1 to 5 above). The smoke numbers of step 2 D and E are now readable as pass or fail.
+
+BATCH 2 KIT FIXES (2026-11-29, Claude, Mac only; before any batch 2 value: no batch 2 run has been queued or run, the
+PC was not contacted, no Planck model was scored. The 5070 kit of 2026-11-23 (PC PLAN step 2, one gpu.lock hold, 47
+min) ended "DONE NOT OK": A rc 1, C rc 1, D s019_acd rc 1, E at m8 but about 11x base2m8. Its record is the lane's
+note of that day; the PC log itself was not copied to the Mac and the PC is not reachable now, so the figures below are
+the note's.)
+  A  PARITY (default_parity rc 1, wanted 0). Log, checkpoint and start record were bitwise identical (24 records, final
+     loss 3.07388 in both); the failing clause was new_imports: arch2, path, span, top. The rule is right and stays as
+     it is: ORDER 0 registers the CUDA flag-off parity run "as E3 PART 3 CUDA PARITY", whose PASS was "log,
+     checkpoint, start record and imports identical", and default_parity's docstring says the new tree may not import
+     a module the reference did not. The only accepted exception so far (E3 PART 1b, durable) was a real I/O change
+     recorded as a deviation; batch 2's four modules are flag code, so the cause is the code: blocks, model, decode
+     and attn_diag imported arch2 and path at module level, train imported span and top, trainer imported span. FIX:
+     arch2 and path are bound to blocks.OnUse (imported at the first attribute read), the two always-run calls of
+     arch2.linear_cls are guarded by cfg.multipliers, and train and trainer import top and span inside the branch of
+     a set value (top absent or false, span_curriculum absent or None: never imported; every other value still
+     reaches its settings function and its refusal). On the CPU, default_parity against the pre-flag harness (198d0cd,
+     equal to 77ab43f's) now prints PASS with new_imports identical; before the fix it printed exactly the 5070's four
+     modules. Tests harness/test_screen2_imports.py (15: the module set of train, trainer, model, blocks, decode and
+     attn_diag against the reference tree and alone; a flags-off run of the default and every batch 2 flag at its off
+     value imports none of the four, each needed one appears when its flag is on; default_parity itself; every set
+     value of top and span_curriculum refused through train.main), the first 3 watched failing before the fix, the
+     refusal test on its two gate mutants); mutants group b2_imports, 12 of 12 killed.
+  C  PaTH bf16 TEST (rc 1: test_cuda_path_bf16_against_fp32[tiny], loss term 2.745e-4 against its bound 2.422e-4).
+     Where the bound came from: the port's 11-21 test, unregistered ("bounds of my own"), copied test_s3_docattn's
+     varlen rule (x1.5 + 1e-4 of the mask path's error), which compares two kernels on ONE model with ONE set of
+     weights. Here it compared two models, and its loss term was the SIGNED summed-loss error: a sum of per-token
+     errors that cancel, so one draw of it is a cancellation draw. Reasoning, from the 5070's own numbers and the
+     CPU: (1) PaTH's logits error (0.009078) and gradient error (0.019036) were BELOW BASE's (0.010476, 0.028238),
+     and the [big] case passed every term; (2) PaTH runs every product, the logits and the softmax in fp32 under
+     autocast (path.probs; test_screen2_path's fp32-under-autocast test and mutant path_products_bf16), so its
+     attention adds less bf16 rounding than BASE's bf16 SDPA, not more; (3) on the CPU's bf16 autocast at the same
+     tiny shape, 20 draws (weights and tokens): BASE against BASE at the next draw failed the same summed-loss clause
+     6 times, PaTH against BASE 5 times, and the per-draw ratio of the two summed-loss errors ran from 0.02 to 9.8,
+     while the per-token loss error ratio PaTH/BASE ran 0.65 to 1.2 (no failure in 20). So PaTH's numerics are not
+     wrong; the clause was arbitrary. FIX (the bound x1.5 + 1e-4 is kept, nothing loosened): every term is a norm, as
+     logits and gradients always were; the loss term is the per-token loss vector's relative error; each term is the
+     median of 3 draws (draw 0 is the 11-23 draw), the same draws for both arms; the summed-loss error is printed, not
+     asserted. A CPU twin (test_path_bf16_against_fp32_cpu) runs the same rule on the Mac and is watched failing on a
+     new mutant, path_probs_fp8_under_autocast (PaTH's probabilities at fp8 only under autocast: per-token ratio 2.4
+     to 3.9 on 6 draws), killed. What this test cannot do, said plainly: at these shapes even PaTH's whole core in
+     bf16 moved the median per-token ratio only to about 1.05 (CPU, T 256), so it detects gross precision loss only;
+     PaTH's fp32 core is pinned by the bitwise autocast test above, and the [big] CUDA case is the long-range read.
+  D  S019 AT MICRO 16 (s019_acd smoke: mem_fit over, peak reserved 11.88 GiB of 11.94; 7,360 tok/s, the look of the
+     driver's system-memory fallback; s019_ac fit at 9.82 GiB). The registration covers it: S019's notes ENGINE and
+     the S019 AND S020 entry ("both v8 if s019_acd's smoke does not fit"), B4 (4)'s v8 setting with own BASE base2v8
+     (already counted in HOURS: "S019's move to v8 ... base2v8 is already counted"). LOGGED ENGINE2 EDIT
+     (screens2_lib.py): "S019.ac": "v8", "S019.acd": "v8"; the six S019 g-check configs rebuilt by screens2.py build
+     (each gains train micro_batch 8, grad_accum 2 and nothing else); screens2.py check: 56 of 56 ok; the selection
+     plan is unchanged (no BASE run in it). Tests: test_screens2.py's registry pin (watched failing before the edit),
+     test_screens2_look2.py's one-setting test (now splits S019 with v4, since v8 is both arms' setting) and its
+     re-run test (s019_ac equals S004's arm in every model key; the only engine keys allowed to differ are its
+     ENGINE2 setting's, at that setting's values). Mutants l_s019_engine_dropped and l_s019_acd_alone
+     (mutants_screens2c.py). If s019_acd is over at v8 too, the registered next step is S005's v4 (micro 4 x accum 4,
+     5 more own-BASE runs, B4 (4)), again by a logged ENGINE2 edit for both arms.
+     CONSEQUENCE FOR THE POOLED SIA CHECK (its rule computes the bound and df_eff from the actual pool; only the
+     EXPECTED NUMBERS move): S019 E2's reference is now base2v8, so base2 is the reference of 6 family contrasts and
+     base2v8 of 3 (S012, S013 hc4, S019 E2), where the round 3 text says 7 and 2. At the registered settings the
+     bound is now 1.2266 (was 1.2372) and df_eff 288/11 = 26.18, floored 26 (was 24.00); with S017 out 1.2259 and
+     968/37 = 26.16 (was 1.2355 and 24.20); boundaries at df 26 c1 2.2807, c2 2.3167 (screens2_seq.bounds), and after
+     a failure the pooled thresholds are 1.039 (look 1) and 1.056 (look 2) times u x SD_d's at df 7 (were 1.053 and
+     1.070), so the FLOOR still never binds there. The bound is smaller, so the check is a little stricter, not
+     looser. test_analyze2_pool.py's pins are moved to these values (watched failing at the edit: 2 tests red with
+     df_eff 26.18 against the old 24). Not recomputed: the reference-share sensitivity figures (0.0227 to 0.1153) and
+     the power figures of EXPECTED NUMBERS.
+  E  S021 SPEED (11-23: s021_path_g1_s1 15,396 tok/s against base2m8_s101 171,784, x11.16 of its own BASE; HOURS
+     assumed x3). PROFILE (Mac CPU, one PaTH attention at the 5M shape, B 1, T 2048, fwd and bwd under its checkpoint):
+     the hotspot was the logits' assembly. logits_chunked wrote each block diagonal into the T x T buffer by advanced
+     indexing, and autograd's backward of every such write clones the whole T x T gradient: 32 full-size copies per
+     call at T 2048 (aten::copy_ of (1, 3, 32, 64, 32, 64), 32 calls, the largest self time after bmm), plus the scan's
+     cat. On the 5070 each clone is a 384 MiB read and write per layer and micro-batch at micro 8. FIX (path.py; the
+     same arithmetic in the same order): the diagonals are collected and assembled once by path.Diagonals, a
+     custom autograd function whose backward hands each diagonal its own strided view of the gradient (no clone);
+     the scan carries only the query blocks still moving (no cat, and the last unused update is skipped); the
+     1/sqrt(head_dim) scale moves onto q where sqrt(head_dim) is a power of two (8 at head_dim 64: exact, so the T x T
+     division pass is gone), else it stays on the logits. PARITY: harness/test_screen2_path_speed.py keeps the 11-21
+     logits_chunked and probs verbatim and finds the logits (fp32 and fp64, 6 shapes), attend's output and the
+     gradients of q, k, v, w and beta (5 shapes incl. GQA, both scale branches, recompute on and off) and a PaTH
+     model's loss and every parameter gradient BITWISE equal on the CPU; a graph test finds no CopySlices, IndexPut
+     or Cat node. CUDA bitwise equality is expected (the same matmul shapes, operands and order) but not shown on a
+     GPU: the rerun's C step reads it through test_cuda_path_bf16_against_fp32's printed draw-0 line, which should repeat
+     11-23's [tiny] PaTH logits and gradient errors (0.009078, 0.019036) and summed-loss error (2.745e-4). Mutants (b2_path): the faster
+     form's six (path_diag_grad_upper, path_scan_stops_early, path_scan_keeps_done_block, path_scale_on_q_always,
+     path_diag_index_put, path_no_scale_other) killed; path_products_bf16, path_scan_off_by_one and path_no_scale
+     retargeted and killed; b2_path 48 of 48 as expected. MEASURED ON THE CPU (fp32, 8 threads, one micro-batch of
+     2 x 2048, the real 5M shapes, random init, mask engine): base2 0.469 s, s021 at the 11-21 code 2.469 s (x5.27), now
+     1.882 s (x4.01): x1.31 faster. One PaTH attention alone: 0.139 s to 0.092 s (x1.51). The CPU is a poor proxy for
+     the 5070: its small batched GEMMs loop per matrix, while on the GPU the removed clones are memory traffic, so the
+     GPU gain may be larger; only the 5070 can say.
+  HOURS FOR S021 (planning only, NO CAP; replaces the 2026-10-19 revision's x3; method as before, 0.31 h x 251,838
+  over a run's tok/s). base2m8 measured 171,784 tok/s: 0.454 h per run (0.41 assumed). s021_path at the 11-23 code,
+  measured 15,396 tok/s: 5.07 h per run (an upper figure: the new code is no slower on the CPU and does strictly less
+  work). Planning figure until the rerun: the CPU's x1.31, 3.87 h per run (about 20,200 tok/s, x8.5 of base2m8).
+                                  at the planning 3.87 h      at the measured 5.07 h
+    S021 selection (3 g-checks)   11.6 h                      15.2 h
+    S021 seed sets (5 x 2 runs)   21.6 h                      27.6 h
+    S021 REGISTERED               33.2 h                      42.8 h        (was 11.8 h)
+    extensions, IND-only, look 2  7.7, 19.4, 21.6 h           10.1, 25.4, 27.6 h
+    S021 with every conditional   82.0 h                      106.0 h       (was 28.4 h)
+    BATCH 2 selection             31.7 h                      35.3 h        (was 23.8 h)
+    BATCH 2 seed sets             58.0 h                      64.0 h        (was 44.5 h)
+    BATCH 2 REGISTERED            89.7 h                      99.3 h        (was 68.3 h)
+    BATCH 2, every conditional    about 222 h                 about 246 h   (was about 168 h)
+  Not in these figures, as before: smokes, replays, diag passes. S019 at v8 is unmeasured (its smokes in the rerun);
+  the HOURS line for it stays the 10-12 one until then.
+  WHAT ONLY THE 5070 CAN SETTLE: S021's tok/s with this code (step E's smoke), so its hours; whether CUDA gives the
+  same bits as the 11-21 form (step C's draw-0 numbers); whether s019_ac and s019_acd fit at v8 (step D); the module
+  set on CUDA (step A). A further speed option that would change bits, and so is not taken: a larger chunk (fewer
+  scan steps); it would need its own dated entry and a tolerance test instead of a bitwise one.
+  STILL OWED after the rerun (PC PLAN step 3): the dated entry with its smoke lines; the logged ENGINE2 edit
+  "S021.path": "m8" (or "m4"), then screens2.py build and check; HOURS from the measured tok/s.

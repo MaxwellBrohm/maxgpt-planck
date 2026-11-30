@@ -37,8 +37,6 @@ from model import build_model, ce_chunk_rows, compile_forward, compile_mode  # n
 from mtp import MTPHead, mtp_settings   # noqa: E402
 from optim import make_optimizer       # noqa: E402
 from selftest import run_selftests     # noqa: E402
-from span import span_settings         # noqa: E402
-from top import TOPHead, top_settings  # noqa: E402
 from trainer import Trainer            # noqa: E402
 
 
@@ -149,7 +147,11 @@ def main(argv=None) -> int:
     n_params = count_module(model)["total"]
     mtp, mtp_weight = mtp_settings(tc)     # S006 (train.mtp, mtp.py): 0 = off, the default
     head = MTPHead(mcfg.d_model, mcfg.rms_eps).to(device) if mtp else None   # training only, draws nothing
-    if top_settings(tc):                   # S012 (train.top, top.py): default off; the TOP head copies tok_emb
+    top_on = False
+    if tc.get("top", False) is not False:  # S012: top.py is imported only for a set value (absent or false: never)
+        from top import TOPHead, top_settings
+        top_on = top_settings(tc)
+    if top_on:                             # S012 (train.top, top.py): default off; the TOP head copies tok_emb
         if mtp:
             raise ValueError("train.top and train.mtp are two arms (S012, S006), not one")
         head = TOPHead(model.tok_emb.weight, mcfg.seq_len).to(device)
@@ -182,7 +184,10 @@ def main(argv=None) -> int:
         assert init_ck["model_cfg"] == mcfg.to_dict(), "init_from checkpoint has another model shape"
         check_data_seed(init_ck, data_seed, cfg, "the init_from checkpoint")
     sched, stable_pts = build_schedule(sc, total_steps, n_params, batch_tokens, init_ck)
-    span = span_settings(tc, mcfg.seq_len, sched.total_steps, dmode)   # S017: None = off, the default
+    span = None                            # S017: None = off, the default; span.py only for a set value
+    if tc.get("span_curriculum") is not None:
+        from span import span_settings
+        span = span_settings(tc, mcfg.seq_len, sched.total_steps, dmode)
     if span is not None and head is not None:
         raise ValueError("train.span_curriculum with train.top or train.mtp is refused (one change per arm)")
 

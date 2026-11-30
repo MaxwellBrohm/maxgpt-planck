@@ -1,8 +1,10 @@
 """SCREENS2 POOLED SIA CHECK ACROSS LOOKS (analyze2_pool.py; round 3, N1). numpy, no model.
-  registered  the 12-contrast pool at the registered settings (base2 the reference of 7 contrasts, base2v8 of 2,
-              s019_acd and s020_kv the arm of two each): naive df 48, df_eff 24.00, Monte Carlo bound 1.2372 (the
-              EXPECTED NUMBERS of 2026-10-12); without S017 (11): 24.20 and 1.2355; C4's chi-square bound (1.165)
-              would be smaller, so the check uses the Monte Carlo bound
+  registered  the 12-contrast pool at the registered settings. Since S019 moved to v8 (2026-11-29, SCREENS2 BATCH 2
+              KIT FIXES D): base2 the reference of 6 contrasts, base2v8 of 3 (S012, S013 hc4, S019 E2), s019_acd and
+              s020_kv the arm of two each: naive df 48, df_eff 288/11 = 26.18, Monte Carlo bound 1.2266; without
+              S017 (11): 968/37 = 26.16 and 1.2259 (the 2026-10-12 EXPECTED NUMBERS, at S019 on base2, were 24.00
+              and 1.2372, 24.20 and 1.2355); C4's chi-square bound (1.165) would be smaller, so the check uses the
+              Monte Carlo bound
   pool        only seeds 101-105 enter; a contrast whose arm diverged adds no residuals and must be left out of the
               structure (the check refuses a pool it was not computed for)
   check       pooled SD over the class reference against bound x u x SD_d, per metric; the bound's own null
@@ -47,11 +49,11 @@ def registered():
 
 def test_registered_pool_numbers(registered):
     st, b = registered
-    assert b["df"] == 48 and abs(b["df_eff"] - 24.0) < 1e-9 and b["df_eff_int"] == 24
-    assert abs(b["bound"] - 1.2372) < 0.001 and b["contrasts"] == sorted(R.SIA_POOL)
+    assert b["df"] == 48 and abs(b["df_eff"] - 288 / 11) < 1e-9 and b["df_eff_int"] == 26
+    assert abs(b["bound"] - 1.2266) < 0.001 and b["contrasts"] == sorted(R.SIA_POOL)
     assert A.sd_bound(48) < 1.17 < b["bound"]                         # C4's chi-square bound is not this one
     st11 = P.structure(pool([n for n in R.SIA_POOL if n != "S017"]))
-    assert abs(P.df_eff(st11)[1] - 24.2) < 1e-9 and abs(P.mc_bound(st11, reps=400_000)["bound"] - 1.2355) < 0.002
+    assert abs(P.df_eff(st11)[1] - 968 / 37) < 1e-9 and abs(P.mc_bound(st11, reps=400_000)["bound"] - 1.2259) < 0.002
 
 
 def test_sharing_matters():
@@ -89,7 +91,7 @@ def test_check_fails_loud_pool_and_passes_quiet(registered):
     q, lo = P.check(quiet, st, NOISE, U, b), P.check(loud, st, NOISE, U, b)
     assert q["CHAT"]["ok"] and q["PROSE"]["ok"] and not lo["CHAT"]["ok"] and not lo["PROSE"]["ok"]
     assert lo["CHAT"]["limit_rel"] == pytest.approx(b["bound"] * U * NOISE["F(CHAT)"]["SD_d_rel"])
-    assert lo["CHAT"]["df_eff"] == 24 and lo["CHAT"]["df"] == 48
+    assert lo["CHAT"]["df_eff"] == 26 and lo["CHAT"]["df"] == 48
 
 
 def test_check_refuses_a_pool_it_was_not_computed_for(registered):

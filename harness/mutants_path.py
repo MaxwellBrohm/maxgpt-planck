@@ -37,8 +37,8 @@ mut("path_w_not_normalised", G, "path.py", "w = F.normalize(F.silu(c).view(B, T,
 mut("path_beta_no_factor_2", G, "path.py", "beta = 2.0 * torch.sigmoid(", "beta = 1.0 * torch.sigmoid(",
     "beta = sigmoid, in (0, 1): no negative eigenvalue", tests=PT)
 mut("path_products_bf16", G, "path.py",
-    "    with torch.autocast(q.device.type, enabled=False):\n        args = (q.float(), k.float(), wt, bt)",
-    "    if True:\n        args = (q.float(), k.float(), wt, bt)",
+    "    with torch.autocast(q.device.type, enabled=False):\n        r = math.sqrt(hd)",
+    "    if True:\n        r = math.sqrt(hd)",   # retargeted 2026-11-29 (the scale moved onto q)
     "the logits and the Householder products run under the caller's bf16 autocast", tests=PT)
 mut("path_drawn_before_base", G, "model.py", "        std = self.cfg.init_std\n        for m in self.modules():",
     "        std = self.cfg.init_std\n        if self.cfg.path_attn and self.blocks[0].attn.path.path_wd.device.type != \"meta\":\n"
@@ -50,8 +50,8 @@ mut("path_only_with_doc", G, "blocks.py", "        if self.path is not None:    
     "        if self.path is not None and mask is not None:  # S021",
     "PaTH skipped on the doc=None path (bpb.py would score the arm with RoPE)", tests=PT + GEN)
 mut("path_scan_off_by_one", G, "path.py",
-    "@ W[:, :, :n - off].transpose(-1, -2))\n                         @ TW[:, :, :n - off]",
-    "@ W[:, :, 1:n - off + 1].transpose(-1, -2))\n                         @ TW[:, :, 1:n - off + 1]",
+    "(cur @ W[:, :, :n - off].transpose(-1, -2)) @ TW[:, :, :n - off])",
+    "(cur @ W[:, :, 1:n - off + 1].transpose(-1, -2)) @ TW[:, :, 1:n - off + 1])",   # retargeted 2026-11-29
     "the scan moves each query block across the wrong key chunk (one chunk late)", tests=PT)
 mut("path_decode_new_key_own_h", G, "path.py",
     "        cache = householder(cache, w[:, :, t:t + 1], beta[:, :, t:t + 1])\n"
@@ -69,8 +69,10 @@ mut("path_varlen_accepted_forward", G, "model.py",
 mut("path_query_start_excludes_own", G, "path.py", "QW = (Q @ W.transpose(-1, -2)).masked_fill(~low, 0.0)",
     "QW = (Q @ W.transpose(-1, -2)).masked_fill(~slow, 0.0)", "the product stops before s = i (H_i not applied)",
     tests=PT)
-mut("path_no_scale", G, "path.py", "        s = s / math.sqrt(hd)\n", "", "logits not scaled by 1/sqrt(head_dim)",
-    tests=PT)
+mut("path_no_scale", G, "path.py", "logits_chunked(q.float() / r, ", "logits_chunked(q.float(), ",
+    "logits not scaled by 1/sqrt(head_dim) (head_dim 64 and 16: the scale on q; retargeted 2026-11-29)", tests=PT)
+mut("path_no_scale_other", G, "path.py", "k.float(), wt, bt, chunk or CHUNK) / r\n", "k.float(), wt, bt, chunk or CHUNK)\n",
+    "logits not scaled where sqrt(head_dim) is not a power of two (2026-11-29)", tests=["test_screen2_path_speed.py"])
 mut("path_never_drawn", G, "model.py", "                b.attn.path.draw(std)\n", "                pass\n",
     "PaTH's tensors left as torch.empty", tests=PT)
 mut("path_gqa_heads_mixed", G, "path.py", "qg = q.view(B, H, Hq // H, T, d)", "qg = q.view(B, Hq // H, H, T, d).transpose(1, 2)",
@@ -129,3 +131,30 @@ mut("path_bv_in_scalar", G, "optim.py", 'elif ".path_conv" in name:', 'elif ".pa
     "v sent to the scalar group (the notes: matrix, NorMuon)", tests=PT)
 mut("path_budget_no_bias", G, "budget.py", "cfg.n_kv_heads * (d + 1)", "cfg.n_kv_heads * d",
     "count_analytic omits b", tests=PT)
+
+# ---------------- batch 2 kit fixes (2026-11-29), problem C: the bf16 rule's CPU twin is live ----------------
+mut("path_probs_fp8_under_autocast", G, "path.py", "        return torch.matmul(p.to(v.dtype), ",
+    "        p = p if v.dtype == torch.float32 else p.to(torch.float8_e4m3fn)\n        return torch.matmul(p.to(v.dtype), ",
+    "PaTH's probabilities stored at fp8 when the values are bf16 (a precision loss only under autocast)",
+    tests=["test_screen2_cuda.py"])
+
+# ---------------- batch 2 kit fixes (2026-11-29), problem E: the faster chunked form, bitwise against the 11-21 one ----
+SPD = ["test_screen2_path_speed.py"]
+mut("path_diag_grad_upper", G, "path.py", "return tuple(torch.diagonal(g, -o, 2, 4)", "return tuple(torch.diagonal(g, o, 2, 4)",
+    "Diagonals' backward reads the mirrored (upper) diagonal of the gradient", tests=SPD)
+mut("path_scan_stops_early", G, "path.py", "        if off < n - 1:      # across", "        if off < n - 2:      # across",
+    "the scan stops moving queries one key chunk early", tests=SPD)
+mut("path_scan_keeps_done_block", G, "path.py", "@ TW[:, :, :n - off])[:, :, 1:]", "@ TW[:, :, :n - off])[:, :, :-1]",
+    "the scan drops the wrong query block (keeps the one that is done)", tests=SPD)
+mut("path_scale_on_q_always", G, "path.py", "if r == 2.0 ** round(math.log2(r)):", "if True:",
+    "the scale moved onto q at every head_dim (not exact where sqrt(head_dim) is not a power of two)", tests=SPD)
+mut("path_diag_index_put", G, "path.py", "    return Diagonals.apply(*diags).view(B, H, n * C, n * C)[:, :, :T, :T]",
+    "    out = torch.full((B, H, n, C, n, C), float(\"-inf\"), dtype=q.dtype, device=q.device)\n"
+    "    idx = torch.arange(n, device=q.device)\n"
+    "    for o, dg in enumerate(diags):\n"
+    "        out[:, :, idx[o:], :, idx[:n - o], :] = dg.permute(2, 0, 1, 3, 4)\n"
+    "    return out.view(B, H, n * C, n * C)[:, :, :T, :T]",
+    "the diagonals written by advanced indexing again (the same values; backward clones the whole tensor per write)",
+    tests=SPD)
+
+import mutants_imports  # noqa: E402,F401  (the batch 2 import rule, 2026-11-29)

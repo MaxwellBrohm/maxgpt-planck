@@ -18,10 +18,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import arch2
 import docattn
-from blocks import Block, RMSNorm, norm_scale_for, precompute_rope
+from blocks import Block, OnUse, RMSNorm, norm_scale_for, precompute_rope
 from config import PlanckConfig
+
+arch2 = OnUse("arch2")   # imported only when a batch 2 flag reads it
 
 
 class PlanckLM(nn.Module):

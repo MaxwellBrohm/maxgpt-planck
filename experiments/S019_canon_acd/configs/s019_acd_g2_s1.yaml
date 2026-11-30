@@ -4,4 +4,5 @@ name: s019_acd_g2_s1
 out_dir: ../../../planck_root/runs/SCREENS2/s019_acd_g2_s1
 seed: 1
 optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+train: {micro_batch: 8, grad_accum: 2}
 model: {canon: ACD, canon_kernel: 4}

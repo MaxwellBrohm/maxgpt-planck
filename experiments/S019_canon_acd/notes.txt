@@ -46,6 +46,8 @@ THE ARMS
 WHAT STAYS IDENTICAL  B1 otherwise. ENGINE: both arms at ONE setting, so E1 pairs within a setting: micro 16 (BASE's
   varlen) if s019_acd's smoke fits there (mem_fit ok), else both at v8 (micro 8 x accum 2) with base2v8 for E2 and the
   replication (B4 (4)'s registered v8 setting; S004's AC peaked at 9.82 GiB of 11.94 at micro 16, so ACD may not fit).
+  DECIDED 2026-11-29 (SCREENS2 BATCH 2 KIT FIXES, D): s019_acd's 5070 smoke at micro 16 was over (peak reserved
+  11.88 GiB of 11.94), so both arms run at v8 (logged ENGINE2 edit); their v8 smokes are in the kit's rerun.
   The smoke decides, logged before any S019 g-check. LRs: every Canon weight in the "scalar" group (AdamW at scalar_lr,
   no decay) by name, as S004; each arm at its own g pick (B3).
 BUDGET  B1. LEARNING RATE  B3 (both arms run the g-check at seed 1: s019_ac too, since batch 2's harness and engine

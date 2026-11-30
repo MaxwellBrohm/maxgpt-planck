@@ -56,4 +56,7 @@ MUTANTS_SCREENS2C = [
     ("s_error_record_ok", SX + "smoke2.py", ' and not any("error" in r for r in log)\n', "\n", "test_smoke2.py"),
     ("s_switch_ignored", SX + "smoke2.py", 'reached = switch_step is None or (bool(recs) and recs[-1]["step"] > switch_step)',
      "reached = True", "test_smoke2.py"),
+    # 2026-11-29, batch 2 kit fixes D: S019's two arms at v8 (ENGINE2), the 11-23 smoke's s019_acd over at micro 16
+    ("l_s019_engine_dropped", LIB2, ', "S019.ac": "v8", "S019.acd": "v8"}', "}", "test_screens2.py"),
+    ("l_s019_acd_alone", LIB2, ', "S019.ac": "v8", "S019.acd": "v8"}', ', "S019.acd": "v8"}', "test_screens2.py"),
 ]

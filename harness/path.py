@@ -14,6 +14,11 @@ fla/layers/path_attn.py, read for the REGISTERED CHECKS on 2026-10-19). Built on
                           T = (I + strictLower(D W W^T))^-1 D; within a chunk the masked form of it; across chunks
                           queries moved to their chunk's start, keys to their chunk's end, and a right-to-left scan
                           moving every query block across one whole key chunk per step (vectorised over chunks).
+                          2026-11-29 (SCREENS2 BATCH 2 KIT FIXES, E; the same arithmetic, bitwise equal to the 11-21
+                          form, test_screen2_path_speed.py): each step's blocks are one block diagonal, assembled once
+                          by Diagonals (no advanced-index write and none of its whole-tensor clones in backward); the
+                          scan carries only the query blocks still moving (no cat); 1/sqrt(head_dim) is applied to q
+                          when it is a power of two (exact: 8 at head_dim 64), not to the T x T logits.
              Documents are contiguous in a row, so a same-document product never crosses another document; the
              caller's mask removes cross-document logits.
   attend     the chunked logits scaled by 1/sqrt(head_dim), masked, softmax in fp32 (probs), values at their dtype;
@@ -152,17 +157,32 @@ def logits_chunked(q, k, w, beta, chunk: int = CHUNK):
     Qs = Q - QW @ Tm @ W                                                                # queries at chunk start
     Ke = K - (Tm @ WK).transpose(-1, -2) @ W                                            # keys at chunk end
     TW = Tm @ W
-    out = torch.full((B, H, n, C, n, C), float("-inf"), dtype=q.dtype, device=q.device)
-    idx = torch.arange(n, device=q.device)
-    out[:, :, idx, :, idx, :] = local.masked_fill(~low, float("-inf")).permute(2, 0, 1, 3, 4)
-    cur = Qs
+    diags = [local.masked_fill(~low, float("-inf"))]                # diagonal 0: block (a, a) for every chunk a
+    cur = Qs[:, :, 1:]       # query blocks a >= off, already moved across key chunks a - 1 ... a - off + 1
     for off in range(1, n):                                        # key chunk ci - off for every query chunk ci >= off
-        qi, kj = idx[off:], idx[:n - off]
-        blk = cur[:, :, off:] @ Ke[:, :, :n - off].transpose(-1, -2)                    # (B, H, n - off, C, C)
-        out[:, :, qi, :, kj, :] = blk.permute(2, 0, 1, 3, 4)
-        cur = torch.cat([cur[:, :, :off], cur[:, :, off:] - (cur[:, :, off:] @ W[:, :, :n - off].transpose(-1, -2))
-                         @ TW[:, :, :n - off]], dim=2)              # across the whole key chunk ci - off
-    return out.view(B, H, n * C, n * C)[:, :, :T, :T]
+        diags.append(cur @ Ke[:, :, :n - off].transpose(-1, -2))                        # (B, H, n - off, C, C)
+        if off < n - 1:      # across the whole key chunk ci - off; block a = off has its last key chunk now
+            cur = (cur - (cur @ W[:, :, :n - off].transpose(-1, -2)) @ TW[:, :, :n - off])[:, :, 1:]
+    return Diagonals.apply(*diags).view(B, H, n * C, n * C)[:, :, :T, :T]
+
+
+class Diagonals(torch.autograd.Function):
+    """diags[o] (B, H, n - o, C, C), block (a, a - o) for a = o ... n - 1 -> (B, H, n, C, n, C) with -inf above the
+    block diagonal. Each diagonal is written through a strided view; backward hands each diagonal its own view of the
+    gradient, with none of the whole-tensor clones autograd's in-place writes cost (32 of them per call at T 2048)."""
+
+    @staticmethod
+    def forward(ctx, *diags):
+        B, H, n, C, _ = diags[0].shape
+        ctx.n = n
+        out = torch.full((B, H, n, C, n, C), float("-inf"), dtype=diags[0].dtype, device=diags[0].device)
+        for o, dg in enumerate(diags):
+            torch.diagonal(out, -o, 2, 4).copy_(dg.permute(0, 1, 3, 4, 2))
+        return out
+
+    @staticmethod
+    def backward(ctx, g):
+        return tuple(torch.diagonal(g, -o, 2, 4).permute(0, 1, 4, 2, 3) for o in range(ctx.n))
 
 
 def attend(q, k, v, w, beta, allowed, n_rep: int, chunk: int | None = None):
@@ -190,9 +210,11 @@ def probs(q, k, w, beta, allowed, n_rep: int, chunk: int | None = None):
         k = k.repeat_interleave(n_rep, dim=1)
         wt, bt = wt.repeat_interleave(n_rep, dim=1), bt.repeat_interleave(n_rep, dim=1)
     with torch.autocast(q.device.type, enabled=False):
-        args = (q.float(), k.float(), wt, bt)
-        s = logits_chunked(*args, chunk or CHUNK)
-        s = s / math.sqrt(hd)
+        r = math.sqrt(hd)
+        if r == 2.0 ** round(math.log2(r)):   # a power of two (head_dim 64: 8): the scale moves onto q, exactly
+            s = logits_chunked(q.float() / r, k.float(), wt, bt, chunk or CHUNK)
+        else:
+            s = logits_chunked(q.float(), k.float(), wt, bt, chunk or CHUNK) / r
         if allowed is not None:
             s = s.masked_fill(~allowed, float("-inf"))
         return torch.softmax(s, dim=-1)

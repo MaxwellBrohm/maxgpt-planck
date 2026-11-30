@@ -144,6 +144,9 @@ KNOWN RISKS
   - Memory and speed are unmeasured: the T x T logits and the chunk scan in eager PyTorch are assumed x3 of base2m8's
     time (S005's forget path, also a T x T fp32 term in eager PyTorch, measured x2.26 of its own BASE); the smoke
     measures both.
+    MEASURED 2026-11-23 (5070 smoke at m8): 15,396 tok/s against base2m8's 171,784, x11.16, mem_fit ok (6.15 GiB).
+    2026-11-29: path.py's chunked form sped up, bitwise equal on the CPU (SCREENS2 BATCH 2 KIT FIXES, E); the
+    rerun's smoke measures it; HOURS re-priced there.
   - The equal-total fit narrows the MLP by 23 units (4.7%); the REJECT wording names it.
   - P-020 says "in a few attention layers"; the released model puts PaTH in every layer with no RoPE, which is the form
     tested here; a hybrid (PaTH in some layers, RoPE in the rest) is not tested.

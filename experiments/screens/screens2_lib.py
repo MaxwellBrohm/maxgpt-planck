@@ -81,7 +81,9 @@ SETTINGS = {   # B4 (4): own-BASE settings; a screen enters ENGINE2 only by a lo
 # "SID.arm" -> setting. Logged 2026-10-12 from the eager smokes (SCREENS2 BATCH 2 CODE AND SMOKES), before any g-check:
 # at micro 16 these three exceeded the card (mem_fit "over", peak reserved 11.29 / 12.29 / 15.83 GiB of 11.94); at
 # varlen micro 8 x accum 2 each fits (5.78 / 6.74 / 8.02 GiB). Every other arm fits at BASE's micro 16.
-ENGINE2: dict[str, str] = {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8"}
+# Logged 2026-11-29 from the 5070 smoke of 2026-11-23 (SCREENS2 BATCH 2 KIT FIXES, D): s019_acd at micro 16 was over
+# (peak reserved 11.88 GiB of 11.94), so both S019 arms go to v8 (its notes' ENGINE: one setting for E1).
+ENGINE2: dict[str, str] = {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8", "S019.ac": "v8", "S019.acd": "v8"}
 # S021 notes ENGINE: PaTH refuses varlen; its registered plan is m8 (S005's), m4 if the smoke's mem_fit is not ok there.
 SETTING_FIRST = {"S021.path": ("m8", "m4")}
 ORDER2 = ["S009", "S018", "S010", "S011", "S012", "S013", "S014", "S015", "S016", "S017", "S019", "S020", "S021"]

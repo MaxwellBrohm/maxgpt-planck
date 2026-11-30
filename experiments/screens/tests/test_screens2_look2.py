@@ -104,16 +104,19 @@ def test_rerun_forms_equal_batch1_arms(scratch, arm, batch1):
     s2.main(["build"])
     a = L.flat(L.resolve(L2.find2(arm)[0]))
     b = L.flat(L.resolve(os.path.join(EXPD, batch1)))
-    assert {k for k in set(a) | set(b) if a.get(k) != b.get(k)} <= {"name", "out_dir", "seed"} | set(L.LRK)
+    mt = L2.NAME2_RE.match(arm)
+    eng = L2.engine2(mt["sid"].upper(), mt["arm"])   # 2026-11-29: S019 runs at v8 (ENGINE2), batch 1's S004 at 16
+    diff = {k for k in set(a) | set(b) if a.get(k) != b.get(k)}
+    assert diff <= {"name", "out_dir", "seed"} | set(L.LRK) | set(eng) and all(a[k] == v for k, v in eng.items())
     assert {k for k in a if k.startswith("model.")} == {k for k in b if k.startswith("model.")}
 
 
 def test_one_setting_per_group(scratch, monkeypatch):
     tmp_path, s2 = scratch
     s2.main(["build"])
-    monkeypatch.setitem(L2.ENGINE2, "S019.acd", "v8")
+    monkeypatch.setitem(L2.ENGINE2, "S019.acd", "v4")   # 2026-11-29: both S019 arms are at v8 (ENGINE2), so v4 splits
     assert "not at one engine setting" in " ".join(L2.check2(L2.find2("s019_ac_g1_s1")[0], P))
-    monkeypatch.delitem(L2.ENGINE2, "S019.acd")
+    monkeypatch.setitem(L2.ENGINE2, "S019.acd", "v8")
     monkeypatch.setitem(L2.ENGINE2, "S020.kv", "v8")
     assert "not at one engine setting" in " ".join(L2.check2(L2.find2("s020_post_g1_s1")[0], P))
 

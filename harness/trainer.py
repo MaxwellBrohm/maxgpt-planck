@@ -43,7 +43,6 @@ import runio
 from device import sync
 from mtp import mtp_targets
 from optim import set_lr
-from span import split_batch
 
 
 class Trainer:
@@ -87,6 +86,7 @@ class Trainer:
         applied = g0["lr"] / g0["base_lr"] if g0["base_lr"] else 0.0   # logged: what the update used
         batches = [self.loader.next_batch() for _ in range(self.grad_accum)]
         if self.span is not None and self.step < self.span[1]:      # S017: the short-span stage
+            from span import split_batch                       # S017 only (flag off: span.py never imported)
             batches = [split_batch(b, self.span[0]) for b in batches]
         n_sup = sum(int((b["tgt"] != -100).sum()) for b in batches)
         n_real = 0

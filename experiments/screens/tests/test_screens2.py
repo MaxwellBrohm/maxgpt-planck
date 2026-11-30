@@ -190,7 +190,8 @@ def test_registry_pins_the_notes():
         ("S021", "path"): {"model.path_attn": True, "model.mlp_hidden": 465}}
     assert [s for s, v in L2.SCREENS2.items() if v.get("param_exception")] == ["S018"]
     assert L2.K == 5 and L2.SEEDS == [101, 102, 103, 104, 105]
-    assert L2.ENGINE2 == {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8"}     # the smokes' mem_fit (logged)
+    assert L2.ENGINE2 == {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8",    # the smokes' mem_fit (logged)
+                          "S019.ac": "v8", "S019.acd": "v8"}   # 2026-11-29: s019_acd over at micro 16 (both arms)
     assert L2.ORDER2[:2] == ["S009", "S018"] and sorted(L2.ORDER2) == sorted(L2.SCREENS2)
 
 

@@ -36,8 +36,9 @@ import sys
 import torch
 import torch.nn.functional as F
 
-import path as path_attn_lib
-from blocks import Attention, apply_rope, repeat_kv
+from blocks import Attention, OnUse, apply_rope, repeat_kv
+
+path_attn_lib = OnUse("path")   # S021 only
 
 ARGS = ("x", "cos", "sin", "v1", "mask", "fg", "smear")
 SINK_FROM = 64

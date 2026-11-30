@@ -33,9 +33,9 @@ import math
 import torch
 import torch.nn.functional as F
 
-import arch2
-import path as path_attn_lib
-from blocks import apply_rope, norm_scale_for, repeat_kv
+from blocks import OnUse, apply_rope, norm_scale_for, repeat_kv
+
+arch2, path_attn_lib = OnUse("arch2"), OnUse("path")   # imported only when a batch 2 flag reads them
 
 
 class KVDecoder:

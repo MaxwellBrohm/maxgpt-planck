@@ -37,9 +37,22 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-import arch2
-import path as path_attn_lib
 from config import PlanckConfig
+
+
+class OnUse:
+    """A batch 2 module (arch2, path) imported at its first attribute read, so a run with every batch 2 flag off imports
+    exactly the reference tree's modules (default_parity's import rule; SCREENS2.txt ORDER 0's CUDA parity run)."""
+
+    def __init__(self, name: str):
+        self._name = name
+
+    def __getattr__(self, attr: str):
+        return getattr(__import__(self._name), attr)
+
+
+arch2 = OnUse("arch2")
+path_attn_lib = OnUse("path")
 
 
 class RMSNorm(nn.Module):
@@ -97,7 +110,7 @@ class Attention(nn.Module):
         d, hq, hkv = cfg.d_model, cfg.n_heads * cfg.head_dim, cfg.n_kv_heads * cfg.head_dim
         # Planck: a share-group follower reuses its owner's W_q/W_k modules (P-110). The
         # module objects are the same, so parameters() counts them once.
-        Lin = arch2.linear_cls(cfg)   # S011: MultLinear when cfg.multipliers, else nn.Linear
+        Lin = arch2.linear_cls(cfg) if cfg.multipliers else nn.Linear   # S011: MultLinear (arch2 only when on)
         if shared_qk is None:
             self.q_proj = Lin(d, hq, bias=False)
             self.k_proj = Lin(d, hkv, bias=False)
@@ -286,7 +299,7 @@ class Block(nn.Module):
         if self.has_mlp:
             self.mlp_norm = RMSNorm(cfg.d_model, cfg.rms_eps)
             Mlp = arch2.ReluSquaredMLP if cfg.mlp_act == "relu2" else SwiGLU      # S010
-            self.mlp = Mlp(cfg.d_model, cfg.mlp_hidden, arch2.linear_cls(cfg))
+            self.mlp = Mlp(cfg.d_model, cfg.mlp_hidden, arch2.linear_cls(cfg) if cfg.multipliers else nn.Linear)
         if cfg.hyper_connections:   # S013: one hyper-connection per sublayer (k = 2u attention, 2u + 1 MLP)
             self.hc_attn = arch2.HyperConn(cfg.d_model, cfg.hyper_connections, 2 * u)
             if self.has_mlp:

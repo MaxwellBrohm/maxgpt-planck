@@ -11,7 +11,8 @@ decided once and held at both looks. Pure functions; numpy for the Monte Carlo (
   check(read, struct)    pooled SD (residuals d_s - dbar over the reference's mean) against bound x u x SD_d; a contrast
                          whose arm diverged at a seed adds no residuals (analyze_lib.residuals); seeds 106-110 never enter
 Registered expectation (EXPECTED NUMBERS, 2026-10-12): the 12-contrast pool at the registered settings gives a bound of
-1.2372 and df_eff 24.00; a failure re-reads by analyze2_lib.read under B4 (3)'s FLOOR.
+1.2372 and df_eff 24.00 (with S019 at v8, 2026-11-29: 1.2266 and 26.18, the code computing them from the actual
+pool); a failure re-reads by analyze2_lib.read under B4 (3)'s FLOOR.
 """
 from __future__ import annotations
 
