@@ -4,10 +4,13 @@ BASE-REPLAY's label at k = 5, and the AGREE / DISAGREE table against the registe
 verdict, onset, C6 or replay label of the record moves. Reads run directories (a copy of the PC's runs/SCREENS holding
 the runs below) and the committed k = 2 records; runs nothing. Written 2026-11-29 before any robustness value was read.
 
-  python robust_read.py read --runs DIR --record-robust FILE [--out FILE] [--tables FILE]
+  python robust_read.py read --runs DIR --record-robust FILE --queue-copy DIR [--repo DIR] [--out FILE] [--tables FILE]
          [--stage2 F] [--c6-k2 F] [--replay F] [--record F] [--part4d F]
   python robust_read.py record --sums FILE --commit REV [--repo DIR] --out FILE
-read: every run directory is refused if one holds rc12_eval.jsonl (C2), and each run read is checked again. The
+read: every run directory is refused if one holds rc12_eval.jsonl (C2), and each run read is checked again. Then,
+before any value is opened, code_check: the queue code records in --queue-copy (the copy-back's queue_screens.txt,
+state.txt and code_lists/) must show every robustness run trained from one commit whose code paths are 77ab43f's
+(added 2026-11-30, the fixer round). The
 k = 2 records default to the committed files, pinned by sha256: screens/stage2_verdicts.json, c6_readings.json,
 base_replay.json, c6_record.json (the C6 record of every run the stage 2 C6 queue scored) and E3's results_part4d.json;
 E3's results.json (screens_lib.params) and results_part3.json are pinned too. --record-robust: the C6 record of the
@@ -48,6 +51,14 @@ STAGE2, C6K2, REPLAY, C6REC, PART4D, PART3 = PINS
 ROBUST_C6 = [f.format(s) for s in RL.NEW_SEEDS for k, (_, a, b) in RL.CONTRASTS.items()
              for f in ((b, a) if k == "S005.forget" else (a,))]      # the C6 robust group's 30 runs (diag_runner)
 FINAL = "final_00007630.pt"
+ROBUST_RUNS = ROBUST_C6 + [f"s006_mtp_g1_s{s}" for s in RL.NEW_SEEDS]   # the 33 robustness runs the queue trained
+# AMENDMENT SEEDS-103-105, CODE PATH AND C4's PAIRING: the code paths a SCREENS run reads must equal 77ab43f's (the
+# launch guard tests/test_screens_robust_code.py: git ls-tree -r over these paths, "path blob" lines, sha256)
+CODE_DIRS = ("harness", "data_prep", "tokenizer", "corpus")
+CODE_E2 = tuple(f"experiments/E2_lr_transfer/{x}" for x in ("configs/base5m.yaml", "configs/engine.yaml", "preflight.py",
+                                                            "queue_lib.sh", "bpb_lines.py"))
+REGISTERED = ("77ab43f3ca836793d0cde94146c6dc18d1192fc5", 256,
+              "71433bfb97b0de5907fafd5462576ca21ab01da58842d9708186baaf9419e260")
 
 
 def pinned(path: str) -> dict:
@@ -151,16 +162,17 @@ def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict) -> di
         c2, c5, c3 = k2["contrasts"][k], v["k5"]["contrasts"][k], v["k3"]["contrasts"][k]
         r = {"k2": c2["verdict"], "k5": c5["verdict"], "k5_labels": c5["labels"], "k5_holm": c5["holm"],
              "k3": c3["verdict"], "k3_labels": c3["labels"], "replay_k5": rp["labels"][k],
-             "at_k5": RL.verdict_agree(c2["verdict"], c5["verdict"], "k = 5"),
-             "at_k3": RL.verdict_agree(c2["verdict"], c3["verdict"], "k = 3")}
+             "at_k5": RL.verdict_agree(c2["verdict"], c5["verdict"], "k = 5", k),
+             "at_k3": RL.verdict_agree(c2["verdict"], c3["verdict"], "k = 3", k)}
         rows[k] = r
         flags += [f"{k}: {r[x]['says']}; {r[x]['would_change']}" for x in ("at_k5", "at_k3") if r[x]["agree"] == "DISAGREE"]
     ons = {}
     for k in RL.ONSET_KEYS:
         a, b = onset_label(k2["onsets"]["contrasts"][k]), onset_label(onsets["contrasts"][k])
-        ons[k] = {"k2": a, "k5": b, "replay_k5": rp["onset_labels"][k], **RL.label_agree(a, b, f"{k} onset")}
+        ons[k] = {"k2": a, "k5": b, "replay_k5": rp["onset_labels"][k],
+                  **RL.label_agree(a, b, f"{k} onset", RL.ONSET_DECIDED[k])}
         if ons[k]["agree"] == "DISAGREE":
-            flags.append(ons[k]["says"])
+            flags.append(f"{ons[k]['says']}; {ons[k]['would_change']}")
     if onsets["s006_trigger"]["flag"]:
         flags.append(onsets["s006_trigger"]["flag"])
     c6r = {}
@@ -169,14 +181,15 @@ def table(k2: dict, c6k2: dict, v: dict, onsets: dict, c6: dict, rp: dict) -> di
             a = c6k2["metrics"][m]["contrasts"][k]
             b = c6["metrics"][m]["contrasts"][k]
             la, lb = a.get("label") or a["reading"], b.get("label") or b["reading"]
-            c6r[f"{m} {k}"] = {"k2": la, "k5": lb, "k5_labels": b.get("labels", []), "k5_holm": b.get("holm"),
-                               **RL.label_agree(la, lb, f"{k} {m}")}
-            if c6r[f"{m} {k}"]["agree"] == "DISAGREE":
-                flags.append(c6r[f"{m} {k}"]["says"])
+            x = c6r[f"{m} {k}"] = {"k2": la, "k5": lb, "k5_labels": b.get("labels", []), "k5_holm": b.get("holm"),
+                                   **RL.label_agree(la, lb, f"{k} {m}", RL.c6_decided(m, k))}
+            if x["agree"] == "DISAGREE":
+                flags.append(f"{x['says']}; {x['would_change']}")
     f2, f5 = c6k2["s005_flag"]["flagged"], c6["s005_flag"]["flagged"]
-    s5 = RL.label_agree("flagged" if f2 else "not flagged", "flagged" if f5 else "not flagged", "S005's FLAG")
+    s5 = RL.label_agree("flagged" if f2 else "not flagged", "flagged" if f5 else "not flagged", "S005's FLAG",
+                        RL.S005_FLAG_DECIDED)
     if s5["agree"] == "DISAGREE":
-        flags.append(s5["says"])
+        flags.append(f"{s5['says']}; {s5['would_change']}")
     return {"verdicts": rows, "onsets": ons, "c6": c6r, "s005_flag": s5, "flags_to_max": flags,
             "note": "nothing is adopted or dropped on the robustness reading alone; each flag goes to Max"}
 
@@ -197,9 +210,10 @@ def text(t: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def read(runs: str, rec_new: dict, stage2: str = STAGE2, c6k2: str = C6K2, replay: str = REPLAY,
-         record: str = C6REC, part4d: str = PART4D) -> dict:
+def read(runs: str, rec_new: dict, copy: str, stage2: str = STAGE2, c6k2: str = C6K2, replay: str = REPLAY,
+         record: str = C6REC, part4d: str = PART4D, repo: str = L.ROOT, want: tuple | None = None) -> dict:
     A.rc12_guard(runs)
+    code = code_check(copy, repo, rec_new, want)             # before any value is opened
     k2, c2, rp2, rec_old, p4 = (pinned(x) for x in (stage2, c6k2, replay, record, part4d))
     p = L.params()                                   # E3 results.json pinned by sha256 (screens_lib)
     e3 = json.load(open(os.path.join(L.E3D, "results.json")))
@@ -210,7 +224,71 @@ def read(runs: str, rec_new: dict, stage2: str = STAGE2, c6k2: str = C6K2, repla
     c6 = c6_part(runs, v["k5"], p4, rec_old, rec_new)
     rp = replay_part(v["k5"], on, rp2)
     return {"rule": "SCREENS.txt AMENDMENT SEEDS-103-105, THE ROBUSTNESS READING; AMENDMENT NEW-INIT-SD ANSWER",
-            "verdicts": v, "onsets": on, "c6": c6, "base_replay": rp, "table": table(k2, c2, v, on, c6, rp)}
+            "code_records": code, "verdicts": v, "onsets": on, "c6": c6, "base_replay": rp,
+            "table": table(k2, c2, v, on, c6, rp)}
+
+
+def in_scope(path: str) -> bool:
+    return path in CODE_E2 or path.split("/", 1)[0] in CODE_DIRS
+
+
+def tree_rows(repo: str, rev: str) -> dict:
+    out = git(repo, "ls-tree", "-r", rev, "--", *CODE_DIRS, *CODE_E2).decode()
+    return {ln.split("\t", 1)[1]: ln.split()[2] for ln in out.splitlines()}
+
+
+def digest(rows: dict) -> tuple:
+    return len(rows), hashlib.sha256("".join(f"{p} {b}\n" for p, b in sorted(rows.items())).encode()).hexdigest()
+
+
+def code_check(copy: str, repo: str, rec_new: dict, want: tuple | None = None) -> dict:
+    """The reading fails closed unless every robustness run's recorded code is the registered tree. From the copy-back
+    (queue_screens.txt, state.txt, code_lists/code_sha256_*.txt): (1) each of the 33 runs has a train line, and every
+    queue session that trained it ran plan robustness_k5.txt from one code commit; (2) that commit's code paths give
+    77ab43f's digest by git ls-tree; (3) it is a robust clone's HEAD in state.txt; (4) the code list each such session
+    wrote equals 77ab43f's files (sha256 of git show) over the code paths; (5) the robust C6 record names that commit."""
+    ref, n, dig = want or REGISTERED
+    try:
+        log = open(os.path.join(copy, "queue_screens.txt"), encoding="utf-8").read()
+        state = open(os.path.join(copy, "state.txt"), encoding="utf-8").read()
+        lists = sorted(os.listdir(os.path.join(copy, "code_lists")))
+    except OSError as e:
+        raise A.Refused(f"queue code records: {e}")
+    sessions = RL.queue_sessions(log)
+    per, bad = RL.run_commits(sessions, ROBUST_RUNS)
+    commits = sorted({c for v in per.values() for _, c in v if c})
+    for c in commits:
+        if digest(tree_rows(repo, c)) != (n, dig):
+            bad.append(f"commit {c[:12]}: its code paths differ from {ref[:7]}'s")
+    clones = RL.state_clones(state)
+    bad += [f"commit {c[:12]}: not a robust clone's HEAD in state.txt" for c in commits if c not in clones]
+    if [c[:7] for c in commits] != [rec_new.get("commit")]:
+        bad.append(f"the robust C6 record's commit {rec_new.get('commit')} is not the queue's {[c[:7] for c in commits]}")
+    reg = tree_rows(repo, ref)
+    if digest(reg) != (n, dig):
+        bad.append(f"{ref[:7]}'s code paths do not give the registered digest")
+    files = {p: hashlib.sha256(git(repo, "show", f"{ref}:{p}")).hexdigest() for p in reg if RL.listed_by_queue(p)}
+    used = []
+    for se in sessions:
+        if not set(se["trained"]) & set(ROBUST_RUNS):
+            continue
+        name = RL.code_list_for(se["time"], lists) if se["time"] else None
+        if name is None:
+            bad.append(f"queue start {se['time']}: no code_sha256 list written for it")
+            continue
+        used.append(name)
+        try:
+            got = RL.parse_code_list(open(os.path.join(copy, "code_lists", name), encoding="utf-8").read())
+        except ValueError as e:
+            bad.append(f"{name}: {e}")
+            continue
+        bad += [f"{name}: {x}" for x in RL.compare_code_list(got, files, in_scope)]
+    if bad:
+        raise A.Refused(f"queue code records ({len(bad)}): " + "; ".join(bad[:12]))
+    return {"rule": "SCREENS.txt AMENDMENT SEEDS-103-105, CODE PATH AND C4's PAIRING, at reading time", "ok": True,
+            "commit": commits[0], "registered": ref, "runs": len(per), "code_lists": used,
+            "sessions": [{k: se[k] for k in ("time", "plan", "commit")} for se in sessions
+                         if set(se["trained"]) & set(ROBUST_RUNS)]}
 
 
 def git(repo: str, *a: str) -> bytes:
@@ -246,6 +324,8 @@ def main(argv=None) -> int:
     r = sub.add_parser("read")
     r.add_argument("--runs", required=True)
     r.add_argument("--record-robust", required=True)
+    r.add_argument("--queue-copy", required=True)
+    r.add_argument("--repo", default=L.ROOT)
     for k, d in (("--stage2", STAGE2), ("--c6-k2", C6K2), ("--replay", REPLAY), ("--record", C6REC),
                  ("--part4d", PART4D), ("--out", None), ("--tables", None)):
         r.add_argument(k, default=d)
@@ -261,7 +341,8 @@ def main(argv=None) -> int:
             res = record(a.sums, a.commit, a.repo, paths)
             open(a.out, "w").write(json.dumps(res, indent=1, sort_keys=True) + "\n")
             return 0
-        res = read(a.runs, json.load(open(a.record_robust)), a.stage2, a.c6_k2, a.replay, a.record, a.part4d)
+        res = read(a.runs, json.load(open(a.record_robust)), a.queue_copy, a.stage2, a.c6_k2, a.replay, a.record,
+                   a.part4d, a.repo)
     except A.Refused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 3

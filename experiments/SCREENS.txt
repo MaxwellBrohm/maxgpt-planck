@@ -3178,3 +3178,81 @@ robustness value is read: no file of the 33 runs or of the C6 robust group is on
   NOT BUILT HERE: a writer of results.json, tables and out/ copies per screen (stage2_report.py's role at stage 2);
     a check of the 33 runs' queue code records against 77ab43f at reading time (the launch guard is
     test_screens_robust_code.py); the 33 runs' models/registry.jsonl lines.
+
+ADDENDUM NEW-INIT-SD ANSWER (2026-11-30, Claude, the robustness reading-code fixer round; Mac CPU, no model, the PC not
+reached; nothing committed when written. It only adds to AMENDMENT NEW-INIT-SD ANSWER, whose lines stand unchanged, and
+is written before any robustness value is read: none has been opened, copied or looked at.)
+  ASKED, IN FULL (Claude to Max, 2026-10-12T16:39:13Z; the whole question and both options, verbatim from the session
+    record of that time; the answer entry quoted only its last two sentences, the rest not being in the record it was
+    given):
+    Question: "For the 5-seed robustness readings: some screens change how the model starts (its random starting
+      weights). To judge them, we need a noise level to compare against. Two measurements exist: the older one from E3
+      Part 1, which mixes in data-order noise, and the newer purpose-built one from E3 Part 3, which isolates
+      starting-weight noise. Which one sets the verdicts? The other is always reported beside it."
+    Option 1, label "The E3 Part 3 one (Recommended)", description "Built for exactly this comparison, and batch 2
+      already uses it. Thresholds: chat 0.356%, prose 0.261%."
+    Option 2, label "The older E3 Part 1 one", description "Matches what the original pre-registration used.
+      Thresholds: chat 0.382%, prose 0.222%."
+    Max's answer at 2026-10-12T19:34:53Z: "The E3 Part 3 one (Recommended)", option 1.
+  The options' thresholds are the answer entry's k = 5 thresholds (sqrt(2) x sigma_init at t(0.975, 4) for option 1,
+    sqrt(2) x sigma_seed at t(0.975, 7) for option 2). Nothing in the answer entry's DECISION changes.
+
+ROBUSTNESS READING CHOICES DECIDED (2026-11-30, decided by Claude, the parent session of the robustness reading-code
+fixer round, before any robustness value is read; Mac CPU, no model, the PC not reached; nothing committed when written.
+It changes no code.)
+  The eight CHOICES THE REGISTRATION LEAVES OPEN that ROBUSTNESS READING CODE lists are decided, each the conservative
+    reading as built:
+    (1) S001's Holm p on t(4), the df of the SD that labels it (the larger p).
+    (2) "underpowered" on a re-read when the sigma_init SD is larger on F(CHAT) or on F(PROSE).
+    (3) The k = 3 reading labels S001 at sigma_init, sigma_seed reported beside it.
+    (4) A missing or unscored run is read at the seeds present and labelled "seeds missing [...]", never filled in.
+    (5) A re-read at k = 5 or k = 3 is labelled "noise check failed (pooled SIA)" (same init: "noise check failed").
+    (6) AGREE compares the verdict or label alone; the other labels are reported beside it.
+    (7) The BASE replay label on the k = 5 C7 and onset readings only, not on k = 3 or C6.
+    (8) The k = 3 thresholds and delta scale with BASE's mean over seeds 103 to 105.
+  Reported to Max in plain words. He may overrule any of them before the reading, by a dated entry written before the
+    first robustness value is opened.
+
+ROBUSTNESS READING CODE, AFTER THE REVIEW (2026-11-30, Claude, the robustness reading-code fixer round; Mac CPU, no
+model; the PC not reached; nothing committed when written. Before any robustness value is read: no file of the 33 runs
+or of the C6 robust group is on this machine, and none was opened.)
+  FINDINGS of the independent review (2026-11-30, its own 26 mutants on a frozen copy, 11 surviving) and the changes:
+    (1) Nine rules no test checked, now each checked through the fixture: S002 noqknorm's dbar sits between the
+      threshold at the fixture BASE's mean and at E3 arm A's mean, so its BASE level label (NOMINATE) differs from its
+      verdict (TIE); S005's arm forms induction one interval before its own BASE at every seed (descriptive dbar -153);
+      a missing seed with a failed same-init check keeps "seeds missing" on the re-read; S002 nonormscale reads BETTER
+      at k = 5 by less than BASE-REPLAY's D(CHAT) moves it, so the k = 5 replay label is sensitive while k = 3 reads
+      TIE; the onset replay labels are pinned (D_onset -76.5 steps: S004 and S006 sensitive, S007 stable); HD_user is
+      UNRESOLVED and HD_asst LOWER for S005, so the FLAG's metric is checked; the onset, C6 and S005-FLAG DISAGREE
+      lines are pinned in flags_to_max; HD_none's two descriptive metrics are pinned (the review's me_c6_hdn_ruled).
+    (2) A k = 2 REJECT that is not confirmed now says what it would change: whether the bet the REJECT ended is
+      reopened, Max's decision, with the bet's form quoted from STAGE 1 VERDICTS (S002 novres, S003) or STAGE 2 VERDICTS
+      (S006).
+    (3) Each onset, C6 and S005-FLAG disagreement goes to Max with what it would change, from what that label decided
+      at k = 2: S004's onset changed no verdict; S006's onset decides its FOLLOW-UP TRIGGER and ledger wording (only
+      EARLIER does, and the trigger reads the k = 2 onset); S007's onset is the Q2 that with Tier 0 decides 20M after
+      its TIE; C6 labels were report-only, except HD_asst for S005, which feeds the FLAG; the FLAG marked S005's
+      NOMINATE.
+  CODE RECORDS AT READING TIME (the ROBUSTNESS READING CODE entry's NOT BUILT HERE, second item): read takes
+    --queue-copy DIR (the copy-back's queue_screens.txt, state.txt and code_lists/) and, after the RC-12 guard and
+    before any value or pinned record is opened, refuses unless: each of the 33 runs has a "train <run>.yaml" line and
+    every queue session that trained it ran robustness_k5.txt; all of them ran from one commit; that commit's code
+    paths (harness/, data_prep/, tokenizer/, corpus/ and the 5 E2 files) give 77ab43f's digest by git ls-tree (256
+    files, 71433bfb..., the launch guard's pin); it is a robust clone's HEAD in state.txt; each such session's
+    code_sha256 list (written at most 300 s before its start line) equals the sha256 of 77ab43f's files over those
+    paths, file for file, none missing and none extra; and the robust C6 record ("record") names the same commit.
+  COPY-BACK (robust_copyback.sh, in the work area outside the repo): also copies queue_screens.txt and every
+    code_sha256_*.txt into code_lists/, with queue_sha256.txt over them. Retested on a fixture tree (60 run
+    directories, one robust final only, two queue sessions and two lists, a robust clone and another clone) under
+    bash 5.3.20 and /bin/bash 3.2.57: the same 9 outputs, byte for byte; code_check on each output with this repo and
+    77ab43f passed, and refused a copy with one list hash edited. Not run on the PC.
+  TESTS: tests/test_robust_read.py 22 to 32 (synthetic values, fixture run trees, a fixture git repo for the code
+    paths; the git check of 77ab43f's digest skips in a copy with no git). tests/mutants_rbread.py 49 to 113: the
+    review's 11 survivors (its reject-wording mutant on the new text, its three flag mutants on the new flag lines),
+    18 more on the disagreement texts and their routing, 24 on the code record check, 11 on the two entries before
+    this one; rr_rc12_guard_removed and rr_ans_words re-anchored (the code check line follows the guard; the addendum
+    repeats Max's words). On a frozen copy, 4 shards, 02:19 to 02:32 EST: 113 of 113 killed, none INVALID. Every
+    anchor of mutation_screens.py occurs exactly once.
+  RUNS on the final tree before this paragraph: experiments/screens/tests, 02:33:31 to 02:38:09 EST: 1076 passed, 6
+    skipped (the same six as ROBUSTNESS READING CODE's RUNS). mutation_screens.py --only the 113 rbread mutants, on a
+    new frozen copy, 4 shards, 02:38 to 02:51 EST: 113 of 113 killed, none INVALID.

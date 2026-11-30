@@ -16,7 +16,9 @@
 """
 from __future__ import annotations
 
+import datetime
 import math
+import re
 
 import analyze_lib as AL
 
@@ -111,7 +113,41 @@ def read_set(vals: dict, seeds: tuple, p1: dict, p3n: dict, u: float, holm: bool
             "pooled_sia_check": pooled, "holm_family": sorted(ps)}
 
 
-def verdict_agree(k2: str, kx: str, at: str) -> dict:
+# What a k = 2 REJECT ended, from the registered record (STAGE 1 VERDICTS' and STAGE 2 VERDICTS' consequences)
+REJECT_ENDED = {
+    "S002.novres": "S002 novres's REJECT: value residual stays in the baseline; no 30M arm removing it alone is queued "
+                   "under row 19 (STAGE 1 VERDICTS)",
+    "S003.adamw": "S003's REJECT: row 19's 30M check drops its AdamW arm, and a later optimizer flip at larger size is "
+                  "not looked for (STAGE 1 VERDICTS)",
+    "S006.mtp": "S006's REJECT: P-105 failed at 5M in this form (one t+2 head, weight decaying with the LR), never "
+                "\"P-105 failed\" (STAGE 2 VERDICTS)",
+}
+# What each label decided at k = 2, from the registration (AMENDMENT BASE-DIAG's ONSET RULE, the screens' notes,
+# AMENDMENT C6-DIAG's READING RULE, STAGE 2 VERDICTS)
+ONSET_DECIDED = {
+    "S004.canonac": "at k = 2 this onset was reported beside S004's verdict and changed no verdict (AMENDMENT BASE-DIAG, "
+                    "ONSET RULE; S004's ONSET READING), so no registered consequence moves; reported to Max",
+    "S006.mtp": "at k = 2 this onset (S006's Q2) decided its FOLLOW-UP TRIGGER and its ledger wording: only EARLIER "
+                "pre-registers the three arms (the NTP-to-MTP curriculum, two aux heads, 20M) and makes the row "
+                "\"earlier induction at a loss cost at 5M\"; the trigger reads the registered k = 2 onset, so neither "
+                "moves on this reading alone; Max decides",
+    "S007.smear": "at k = 2 this onset (S007's Q2) gave no reason to take S007's TIE to 20M (Q2 and, after the lock, "
+                  "Tier 0 decide that); whether this reading gives one is Max's decision",
+}
+C6_DECIDED = ("at k = 2 this label was report-only and changed no verdict (AMENDMENT C6-DIAG, READING RULE), so no "
+              "registered consequence moves; reported to Max")
+C6_S005_HD = ("at k = 2 this label fed S005's FLAG (BETTER on CHAT with LOWER HD_asst) on S005's NOMINATE; the "
+              "S005's FLAG line says whether the FLAG moves; reported to Max")
+S005_FLAG_DECIDED = ("at k = 2 the FLAG marked S005's NOMINATE (P-020 a 5M loss candidate, FLAGGED for lower HD_asst; its "
+                     "behaviour test PLAN 3d at 30M; nothing adopted, STAGE 2 VERDICTS); whether the flag is carried is "
+                     "Max's decision")
+
+
+def c6_decided(metric: str, key: str) -> str:
+    return C6_S005_HD if (metric, key) == ("HD_asst", "S005.forget") else C6_DECIDED
+
+
+def verdict_agree(k2: str, kx: str, at: str, key: str | None = None) -> dict:
     """DISAGREEMENT, REPORTED PLAINLY IN BOTH DIRECTIONS, for one arm's verdict read again at k = 5 or k = 3."""
     if kx == k2:
         return {"agree": "AGREE", "says": f"{k2} at k = 2 and at {at}", "would_change": None}
@@ -123,13 +159,117 @@ def verdict_agree(k2: str, kx: str, at: str) -> dict:
         return {"agree": "DISAGREE", "says": f"nominated only at {at} (k = 2 {k2})",
                 "would_change": "a 20 to 30M confirmation would be queued on this reading; none is queued unless "
                                 "Max decides"}
+    if k2 == "REJECT":
+        ended = REJECT_ENDED.get(key, "the bet its k = 2 REJECT ended")
+        return {"agree": "DISAGREE", "says": f"k = 2 REJECT not confirmed at {at} (reads {kx})",
+                "would_change": f"whether the bet this REJECT ended is reopened: {ended}; the k = 2 REJECT stands and "
+                                "reopening the bet is Max's decision"}
     return {"agree": "DISAGREE", "says": f"k = 2 {k2} not confirmed at {at} (reads {kx})",
             "would_change": "no 20 to 30M confirmation is queued at either reading; the wording of the verdict, if "
                             "Max decides"}
 
 
-def label_agree(k2, k5, what: str) -> dict:
-    """The same for an onset or C6 label (or the S005 FLAG): AGREE when equal, else DISAGREE with both said."""
+def label_agree(k2, k5, what: str, would_change: str | None = None) -> dict:
+    """The same for an onset or C6 label (or the S005 FLAG): AGREE when equal, else DISAGREE with both said and what the
+    disagreement would change (what that label decided at k = 2)."""
     if k2 == k5:
-        return {"agree": "AGREE", "says": f"{what}: {k2} at k = 2 and at k = 5"}
-    return {"agree": "DISAGREE", "says": f"{what}: {k2} at k = 2, {k5} at k = 5"}
+        return {"agree": "AGREE", "says": f"{what}: {k2} at k = 2 and at k = 5", "would_change": None}
+    return {"agree": "DISAGREE", "says": f"{what}: {k2} at k = 2, {k5} at k = 5", "would_change": would_change}
+
+
+# ---- the runs' queue code records (AMENDMENT SEEDS-103-105, CODE PATH AND C4's PAIRING), read before any value ----
+QUEUE_PLAN = "robustness_k5.txt"
+_START = re.compile(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) queue start: exp SCREENS, plan (\S+) \(sha256 [0-9a-f]+\), "
+                    r"code commit ([0-9a-f]{40})")
+_TRAIN = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d train (\S+)\.yaml(?: .*)?")
+_LIST = re.compile(r"code_sha256_(\d{8}_\d{6})\.txt")
+LIST_LAG_S = 300           # code_hashes_screens writes the list just before the queue start line
+
+
+def queue_sessions(log: str) -> list:
+    """queue_screens.txt -> one dict per "queue start" line: its time, plan, code commit and the runs it trained (its
+    "train <run>.yaml" lines). A train line before any start line belongs to no session and is kept under None."""
+    out = [{"time": None, "plan": None, "commit": None, "trained": []}]
+    for ln in log.splitlines():
+        m = _START.fullmatch(ln.strip())
+        if m:
+            out.append({"time": m.group(1), "plan": m.group(2), "commit": m.group(3), "trained": []})
+            continue
+        t = _TRAIN.fullmatch(ln.strip())
+        if t:
+            out[-1]["trained"].append(t.group(1))
+    return out if out[0]["trained"] else out[1:]
+
+
+def run_commits(sessions: list, runs) -> tuple:
+    """-> ({run: sorted set of (plan, commit) of every session that trained it}, the problems)."""
+    got, bad = {r: set() for r in runs}, []
+    for s in sessions:
+        for r in s["trained"]:
+            if r in got:
+                got[r].add((s["plan"], s["commit"]))
+    for r, v in got.items():
+        if not v:
+            bad.append(f"{r}: no train line in the queue log")
+        elif any(p != QUEUE_PLAN or c is None for p, c in v):
+            bad.append(f"{r}: trained by {sorted(v, key=str)}, not only by the {QUEUE_PLAN} queue")
+    commits = {c for v in got.values() for _, c in v}
+    if len(commits) > 1:
+        bad.append(f"the runs were trained from {len(commits)} commits: {sorted(commits)}")
+    return {r: sorted(v, key=str) for r, v in got.items()}, bad
+
+
+def code_list_for(start: str, names) -> str | None:
+    """The code_sha256_<stamp>.txt a queue start wrote: the latest stamp at or before the start line, at most
+    LIST_LAG_S before it."""
+    t0 = datetime.datetime.strptime(start, "%Y-%m-%d %H:%M:%S")
+    best = None
+    for n in names:
+        m = _LIST.fullmatch(n)
+        if not m:
+            continue
+        t = datetime.datetime.strptime(m.group(1), "%Y%m%d_%H%M%S")
+        if t <= t0 and (t0 - t).total_seconds() <= LIST_LAG_S and (best is None or t > best[0]):
+            best = (t, n)
+    return best[1] if best else None
+
+
+def parse_code_list(text: str) -> dict:
+    out = {}
+    for ln in text.splitlines():
+        m = re.fullmatch(r"([0-9a-f]{64}) [ *](.+)", ln)
+        if not m:
+            raise ValueError(f"not a sha256sum line: {ln[:80]}")
+        out[m.group(2)] = m.group(1)
+    return out
+
+
+def listed_by_queue(path: str) -> bool:
+    """What qlib_screens.sh code_hashes_screens lists: *.py, *.yaml, *.sh, *.txt and tok_v0_8k.json, no __pycache__."""
+    base = path.rsplit("/", 1)[-1]
+    return "__pycache__" not in path and (base.endswith((".py", ".yaml", ".sh", ".txt")) or base == "tok_v0_8k.json")
+
+
+def compare_code_list(listed: dict, want: dict, in_scope) -> list:
+    """The queue's list against the registered tree's files (path -> sha256), over the paths in_scope(path) accepts."""
+    mine = {p: h for p, h in listed.items() if in_scope(p)}
+    bad = [f"{p}: sha256 {mine[p][:12]}..., registered {want[p][:12]}..." for p in sorted(set(mine) & set(want))
+           if mine[p] != want[p]]
+    bad += [f"{p}: listed, not in the registered tree" for p in sorted(set(mine) - set(want))]
+    bad += [f"{p}: in the registered tree, not listed" for p in sorted(set(want) - set(mine))]
+    return bad
+
+
+def state_clones(text: str) -> set:
+    """The robust clones' HEAD commits in the copy-back's state.txt (lines after "robust clones:")."""
+    out, on = set(), False
+    for ln in text.splitlines():
+        if ln.strip() == "robust clones:":
+            on = True
+            continue
+        m = re.fullmatch(r"\S+ ([0-9a-f]{40})", ln.strip()) if on else None
+        if m:
+            out.add(m.group(1))
+        elif on and ln.strip() and ln.endswith(":"):
+            on = False
+    return out
