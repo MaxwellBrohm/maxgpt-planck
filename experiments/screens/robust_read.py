@@ -4,20 +4,30 @@ BASE-REPLAY's label at k = 5, and the AGREE / DISAGREE table against the registe
 verdict, onset, C6 or replay label of the record moves. Reads run directories (a copy of the PC's runs/SCREENS holding
 the runs below) and the committed k = 2 records; runs nothing. Written 2026-11-29 before any robustness value was read.
 
+  python robust_read.py record --sums FILE --no-final FILE --commit REV [--repo DIR] --out FILE
+  python robust_read.py check --record-robust FILE --queue-copy DIR [--repo DIR]
   python robust_read.py read --runs DIR --record-robust FILE --queue-copy DIR [--repo DIR] [--out FILE] [--tables FILE]
          [--stage2 F] [--c6-k2 F] [--replay F] [--record F] [--part4d F]
-  python robust_read.py record --sums FILE --commit REV [--repo DIR] --out FILE
-read: every run directory is refused if one holds rc12_eval.jsonl (C2), and each run read is checked again. Then,
-before any value is opened, code_check: the queue code records in --queue-copy (the copy-back's queue_screens.txt,
-state.txt and code_lists/) must show every robustness run trained from one commit whose code paths are 77ab43f's
-(added 2026-11-30, the fixer round). The
-k = 2 records default to the committed files, pinned by sha256: screens/stage2_verdicts.json, c6_readings.json,
-base_replay.json, c6_record.json (the C6 record of every run the stage 2 C6 queue scored) and E3's results_part4d.json;
-E3's results.json (screens_lib.params) and results_part3.json are pinned too. --record-robust: the C6 record of the
-robust group's 30 runs, written by "record".
-record: from the PC's sha256sum of each robust C6 run's final checkpoint (lines "<sha256>  <run>/final_00007630.pt")
-and the commit the robust group ran from, the record c6read.checks reads: the checkpoint hashes, and the sha256 of each
-C6 code file (c6_record.json's paths) at that commit, read with git show (git's location variables removed).
+The order (ROBUST_READ_STEPS.txt): on the PC robust_copyback.sh records (records only, no value file); record; check;
+only if check exits 0, robust_copyback.sh runs (the first value files) and read (the first to open one).
+record: from the copy-back's final_sha256.txt (lines "<sha256>  <run>/final_00007630.pt") and no_final.txt ("<run>
+<state>", state DIVERGED, GAP, DIVERGED+GAP, none or absent), each of the C6 robust group's 30 runs in exactly one, and
+the commit the robust group ran from: the record c6read.checks reads: the checkpoint hashes of the runs with a final
+(a run with none fails C6 check 2 and is read at the seeds present), the runs with none, and the sha256 of each C6 code
+file (c6_record.json's paths) at that commit, read with git show (git's location variables removed).
+check: the records checks alone (code_check; exit 0 with one summary line, or "refused: ..." and exit 3). Opens no
+value. From --queue-copy (the records phase): rc12.txt empty (no run directory under the PC's runs/SCREENS holds
+rc12_eval.jsonl, C2); queue_sha256.txt naming exactly queue_screens.txt and every code list, each sha256 matching;
+--record-robust a record object agreeing with final_sha256.txt and no_final.txt; every robustness run trained from one
+commit whose code paths are 77ab43f's (queue sessions, the robust clone in state.txt, each session's code list, no list
+of two starts, no list without a start line followed by a robustness train line).
+read: every run directory is refused if one holds rc12_eval.jsonl (C2), and each run read is checked again. Then the
+records checks above, then the run files: the value and marker files of the 60 runs under --runs are exactly the runs
+phase's files_sha256.txt (in --queue-copy), each with its sha256; only then is any value opened. The k = 2 records
+default to the committed files, pinned by sha256: screens/stage2_verdicts.json, c6_readings.json, base_replay.json,
+c6_record.json (the C6 record of every run the stage 2 C6 queue scored) and E3's results_part4d.json; E3's
+results.json (screens_lib.params) and results_part3.json are pinned too. --record-robust: the C6 record of the robust
+group's 30 runs, written by "record".
 """
 from __future__ import annotations
 
@@ -214,6 +224,7 @@ def read(runs: str, rec_new: dict, copy: str, stage2: str = STAGE2, c6k2: str = 
          record: str = C6REC, part4d: str = PART4D, repo: str = L.ROOT, want: tuple | None = None) -> dict:
     A.rc12_guard(runs)
     code = code_check(copy, repo, rec_new, want)             # before any value is opened
+    code["run_files"] = files_check(runs, copy)
     k2, c2, rp2, rec_old, p4 = (pinned(x) for x in (stage2, c6k2, replay, record, part4d))
     p = L.params()                                   # E3 results.json pinned by sha256 (screens_lib)
     e3 = json.load(open(os.path.join(L.E3D, "results.json")))
@@ -241,48 +252,90 @@ def digest(rows: dict) -> tuple:
     return len(rows), hashlib.sha256("".join(f"{p} {b}\n" for p, b in sorted(rows.items())).encode()).hexdigest()
 
 
-def code_check(copy: str, repo: str, rec_new: dict, want: tuple | None = None) -> dict:
-    """The reading fails closed unless every robustness run's recorded code is the registered tree. From the copy-back
-    (queue_screens.txt, state.txt, code_lists/code_sha256_*.txt): (1) each of the 33 runs has a train line, and every
-    queue session that trained it ran plan robustness_k5.txt from one code commit; (2) that commit's code paths give
-    77ab43f's digest by git ls-tree; (3) it is a robust clone's HEAD in state.txt; (4) the code list each such session
-    wrote equals 77ab43f's files (sha256 of git show) over the code paths; (5) the robust C6 record names that commit."""
-    ref, n, dig = want or REGISTERED
+RECORD_KEYS = (("commit", str), ("ckpt_sha256", dict), ("code_sha256", dict), ("no_final", dict))
+
+
+def queue_records(copy: str) -> tuple:
+    """The copy-back's records phase in --queue-copy, each checked before anything in it is parsed: rc12.txt empty;
+    queue_sha256.txt naming exactly queue_screens.txt and every file in code_lists/, each sha256 matching. ->
+    (queue log text, state.txt text, the code list names, final_sha256.txt text, no_final.txt text)."""
     try:
-        log = open(os.path.join(copy, "queue_screens.txt"), encoding="utf-8").read()
-        state = open(os.path.join(copy, "state.txt"), encoding="utf-8").read()
+        rc12 = open(os.path.join(copy, "rc12.txt"), encoding="utf-8").read().split()
         lists = sorted(os.listdir(os.path.join(copy, "code_lists")))
+        sums = open(os.path.join(copy, "queue_sha256.txt"), encoding="utf-8").read()
+        got = {}
+        for ln in sums.split("\n"):
+            if not ln:
+                continue
+            m = re.fullmatch(r"([0-9a-f]{64}) [ *](\S+)", ln)
+            if not m or m.group(2) in got:
+                raise A.Refused(f"queue code records: queue_sha256.txt: not a sha256sum line, or a path twice: {ln[:80]}")
+            got[m.group(2)] = m.group(1)
+        want = ["queue_screens.txt"] + [f"code_lists/{n}" for n in lists]
+        if sorted(got) != sorted(want):
+            raise A.Refused(f"queue code records: queue_sha256.txt names {sorted(got)}, the copy holds {sorted(want)}")
+        for p, h in sorted(got.items()):
+            if hashlib.sha256(open(os.path.join(copy, p), "rb").read()).hexdigest() != h:
+                raise A.Refused(f"queue code records: {p}: sha256 is not queue_sha256.txt's")
+        log = open(os.path.join(copy, "queue_screens.txt"), encoding="utf-8", newline="").read()     # bytes as written
+        state = open(os.path.join(copy, "state.txt"), encoding="utf-8").read()
+        finals = open(os.path.join(copy, "final_sha256.txt"), encoding="utf-8").read()
+        nofin = open(os.path.join(copy, "no_final.txt"), encoding="utf-8").read()
     except (OSError, UnicodeError) as e:
         raise A.Refused(f"queue code records: {e}")
+    if rc12:
+        raise A.Refused(f"queue code records: rc12.txt lists run directories holding rc12_eval.jsonl (C2): {rc12}")
+    return log, state, lists, finals, nofin
+
+
+def code_check(copy: str, repo: str, rec_new, want: tuple | None = None) -> dict:
+    """The reading fails closed unless every robustness run's recorded code is the registered tree. From the copy-back's
+    records (queue_records: rc12.txt empty, queue_sha256.txt whole): (0) --record-robust is a record object that
+    agrees with the copy's final_sha256.txt and no_final.txt; (1) each of the 33 runs has a train line, and every
+    queue session that trained it ran plan robustness_k5.txt from one code commit; (2) that commit's code paths give
+    77ab43f's digest by git ls-tree; (3) it is a robust clone's HEAD in state.txt; (4) the code list each such session
+    wrote equals 77ab43f's files (sha256 of git show) over the code paths; no list is the list of two starts, and no
+    list whose start line is not in the log is followed by a robustness train line of the session it falls in; (5) the
+    robust C6 record names that commit."""
+    ref, n, dig = want or REGISTERED
+    if not isinstance(rec_new, dict) or any(not isinstance(rec_new.get(k), t) for k, t in RECORD_KEYS):
+        raise A.Refused("--record-robust: not a record object with commit, ckpt_sha256, code_sha256 and no_final")
+    log, state, lists, finals, nofin = queue_records(copy)
+    if (rec_new["ckpt_sha256"], rec_new["no_final"]) != (parse_finals(finals), parse_no_final(nofin)):
+        raise A.Refused("--record-robust: its ckpt_sha256 or no_final is not the copy's final_sha256.txt and "
+                        "no_final.txt (a stale or hand-made record)")
     sessions = RL.queue_sessions(log)
     per, bad = RL.run_commits(sessions, ROBUST_RUNS)
+    bad += RL.hidden_train_lines(log, ROBUST_RUNS)
     commits = sorted({c for v in per.values() for _, c in v if c})
     for c in commits:
         if digest(tree_rows(repo, c)) != (n, dig):
             bad.append(f"commit {c[:12]}: its code paths differ from {ref[:7]}'s")
     clones = RL.state_clones(state)
     bad += [f"commit {c[:12]}: not a robust clone's HEAD in state.txt" for c in commits if c not in clones]
-    if [c[:7] for c in commits] != [rec_new.get("commit")]:
-        bad.append(f"the robust C6 record's commit {rec_new.get('commit')} is not the queue's {[c[:7] for c in commits]}")
+    if [c[:7] for c in commits] != [rec_new["commit"]]:
+        bad.append(f"the robust C6 record's commit {rec_new['commit']} is not the queue's {[c[:7] for c in commits]}")
     reg = tree_rows(repo, ref)
     if digest(reg) != (n, dig):
         bad.append(f"{ref[:7]}'s code paths do not give the registered digest")
     files = {p: hashlib.sha256(git(repo, "show", f"{ref}:{p}")).hexdigest() for p in reg if RL.listed_by_queue(p)}
+    matched, lbad = RL.list_problems(sessions, lists, ROBUST_RUNS)
+    bad += lbad
     used = []
-    for se in sessions:
+    for i, se in enumerate(sessions):
         if not set(se["trained"]) & set(ROBUST_RUNS):
             continue
         if se.get("unparsed"):
             bad.append(f"queue start {se['time']}: the start line does not parse")
             continue
-        name = RL.code_list_for(se["time"], lists) if se["time"] else None
+        name = matched.get(i)
         if name is None:
             bad.append(f"queue start {se['time']}: no code_sha256 list written for it")
             continue
         used.append(name)
         try:
             got = RL.parse_code_list(open(os.path.join(copy, "code_lists", name), encoding="utf-8").read())
-        except ValueError as e:
+        except (OSError, UnicodeError, ValueError) as e:
             bad.append(f"{name}: {e}")
             continue
         bad += [f"{name}: {x}" for x in RL.compare_code_list(got, files, in_scope)]
@@ -291,7 +344,7 @@ def code_check(copy: str, repo: str, rec_new: dict, want: tuple | None = None) -
     return {"rule": "SCREENS.txt AMENDMENT SEEDS-103-105, CODE PATH AND C4's PAIRING, at reading time", "ok": True,
             "commit": commits[0], "registered": ref, "runs": len(per), "code_lists": used,
             "sessions": [{k: se[k] for k in ("time", "plan", "commit")} for se in sessions
-                         if set(se["trained"]) & set(ROBUST_RUNS)]}
+                         if set(se["trained"]) & set(ROBUST_RUNS)], "no_final": dict(rec_new["no_final"])}
 
 
 def git(repo: str, *a: str) -> bytes:
@@ -302,23 +355,93 @@ def git(repo: str, *a: str) -> bytes:
     return r.stdout
 
 
-def record(sums: str, rev: str, repo: str, paths: list[str]) -> dict:
+NO_FINAL = ("DIVERGED", "GAP", "DIVERGED+GAP", "none", "absent")     # robust_copyback.sh records' states
+
+
+def parse_finals(text: str) -> dict:
+    """final_sha256.txt (sha256sum lines "<sha256>  <run>/final_00007630.pt", blank lines skipped) -> {run: sha256}."""
     ck = {}
-    for ln in open(sums, encoding="utf-8"):
+    for ln in text.split("\n"):
         if not ln.strip():
             continue
-        m = re.fullmatch(r"([0-9a-f]{64}) [ *]([^/\s]+)/(\S+)", ln.rstrip("\n"))
+        m = re.fullmatch(r"([0-9a-f]{64}) [ *]([^/\s]+)/(\S+)", ln.rstrip("\r"))
         if not m or m.group(3) != FINAL:
             raise A.Refused(f"--sums: not a sha256sum line of a {FINAL}: {ln.strip()[:80]}")
         if m.group(2) in ck:
             raise A.Refused(f"--sums: {m.group(2)} twice")
         ck[m.group(2)] = m.group(1)
-    miss, extra = sorted(set(ROBUST_C6) - set(ck)), sorted(set(ck) - set(ROBUST_C6))
-    if miss or extra:
-        raise A.Refused(f"--sums: missing {miss}, not in the robust group {extra}")
+    return dict(sorted(ck.items()))
+
+
+def parse_no_final(text: str) -> dict:
+    """no_final.txt ("<run> <state>" lines, blank lines skipped) -> {run: state}."""
+    out = {}
+    for ln in text.split("\n"):
+        if not ln.strip():
+            continue
+        m = re.fullmatch(r"(\S+) (\S+)", ln.rstrip("\r"))
+        if not m or m.group(2) not in NO_FINAL:
+            raise A.Refused(f"--no-final: not a line \"<run> <state>\" with a state of {list(NO_FINAL)}: {ln.strip()[:80]}")
+        if m.group(1) in out:
+            raise A.Refused(f"--no-final: {m.group(1)} twice")
+        out[m.group(1)] = m.group(2)
+    return dict(sorted(out.items()))
+
+
+def record(sums: str, rev: str, repo: str, paths: list[str], no_final: str) -> dict:
+    try:
+        ck, nf = parse_finals(open(sums, encoding="utf-8").read()), parse_no_final(open(no_final, encoding="utf-8").read())
+    except (OSError, UnicodeError) as e:
+        raise A.Refused(f"record: {e}")
+    both, seen = sorted(set(ck) & set(nf)), set(ck) | set(nf)
+    miss, extra = sorted(set(ROBUST_C6) - seen), sorted(seen - set(ROBUST_C6))
+    if miss or extra or both:
+        raise A.Refused(f"--sums and --no-final: missing {miss}, not in the robust group {extra}, in both {both}")
     full = git(repo, "rev-parse", "--verify", f"{rev}^{{commit}}").decode().strip()
     code = {q: hashlib.sha256(git(repo, "show", f"{full}:{q}")).hexdigest() for q in paths}
-    return {"ckpt_sha256": dict(sorted(ck.items())), "code_sha256": code, "commit": full[:7]}
+    return {"ckpt_sha256": ck, "code_sha256": code, "commit": full[:7], "no_final": nf}
+
+
+VALUE_FILES = ("bpb.jsonl", "diag.jsonl", "log.jsonl", "DIVERGED", "GAP", "rc12_eval.jsonl")
+READ_RUNS = [f"{a}_s{s}" for s in RL.SEEDS5 for a in ("base", "s005_base", "s001_nogate_g1", "s002_novres_g1",
+             "s002_noqknorm_g1", "s002_nonormscale_g1", "s003_adamw_e3_r2", "s004_canonac_g1", "s005_forget_g1",
+             "s006_mtp_g2", "s006_mtp_g1", "s007_smear_g1")]     # robust_copyback.sh's 60: every run the reading opens
+
+
+def files_check(runs: str, copy: str) -> int:
+    """The runs phase, before any value is opened: the value and marker files of the 60 runs under --runs are exactly
+    the copy's files_sha256.txt, each with its sha256 (a half-extracted tar, or a file the PC did not send, refuses)."""
+    want = {}
+    try:
+        for ln in open(os.path.join(copy, "files_sha256.txt"), encoding="utf-8").read().split("\n"):
+            if not ln:
+                continue
+            m = re.fullmatch(r"([0-9a-f]{64}) [ *]((\S+?)/(?:c6/[^/\s]+\.json|[^/\s]+))", ln)
+            if not m or m.group(3) not in READ_RUNS or m.group(2) in want or not (
+                    "/c6/" in m.group(2) or m.group(2).split("/")[1] in VALUE_FILES):
+                raise A.Refused(f"files_sha256.txt: not a line of a file the copy-back tars: {ln[:80]}")
+            want[m.group(2)] = m.group(1)
+        have = set()
+        for r in READ_RUNS:
+            have |= {f"{r}/{f}" for f in VALUE_FILES if os.path.lexists(os.path.join(runs, r, f))}
+            c6 = os.path.join(runs, r, "c6")
+            have |= {f"{r}/c6/{f}" for f in (os.listdir(c6) if os.path.isdir(c6) else []) if f.endswith(".json")}
+        bad = [f"{p}: listed, not under --runs" for p in sorted(set(want) - have)]
+        bad += [f"{p}: under --runs, not listed" for p in sorted(have - set(want))]
+        bad += [f"{p}: sha256 is not files_sha256.txt's" for p in sorted(set(want) & have)
+                if hashlib.sha256(open(os.path.join(runs, p), "rb").read()).hexdigest() != want[p]]
+    except (OSError, UnicodeError) as e:
+        raise A.Refused(f"run files: {e}")
+    if bad:
+        raise A.Refused(f"run files ({len(bad)}): " + "; ".join(bad[:12]))
+    return len(want)
+
+
+def load_record(path: str):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise A.Refused(f"--record-robust: {e}")
 
 
 def main(argv=None) -> int:
@@ -332,8 +455,13 @@ def main(argv=None) -> int:
     for k, d in (("--stage2", STAGE2), ("--c6-k2", C6K2), ("--replay", REPLAY), ("--record", C6REC),
                  ("--part4d", PART4D), ("--out", None), ("--tables", None)):
         r.add_argument(k, default=d)
+    k = sub.add_parser("check")
+    k.add_argument("--record-robust", required=True)
+    k.add_argument("--queue-copy", required=True)
+    k.add_argument("--repo", default=L.ROOT)
     c = sub.add_parser("record")
     c.add_argument("--sums", required=True)
+    c.add_argument("--no-final", required=True)
     c.add_argument("--commit", required=True)
     c.add_argument("--repo", default=L.ROOT)
     c.add_argument("--out", required=True)
@@ -341,14 +469,16 @@ def main(argv=None) -> int:
     try:
         if a.cmd == "record":
             paths = sorted(pinned(C6REC)["code_sha256"])
-            res = record(a.sums, a.commit, a.repo, paths)
+            res = record(a.sums, a.commit, a.repo, paths, a.no_final)
             open(a.out, "w").write(json.dumps(res, indent=1, sort_keys=True) + "\n")
             return 0
-        try:
-            rec_new = json.load(open(a.record_robust, encoding="utf-8"))
-        except (OSError, ValueError) as e:
-            raise A.Refused(f"--record-robust: {e}")
-        res = read(a.runs, rec_new, a.queue_copy, a.stage2, a.c6_k2, a.replay, a.record, a.part4d, a.repo)
+        if a.cmd == "check":
+            g = code_check(a.queue_copy, a.repo, load_record(a.record_robust))
+            print(f"check passed: commit {g['commit']}, runs {g['runs']}, sessions {len(g['sessions'])}, lists compared "
+                  f"{len(g['code_lists'])}, no-final runs {len(g['no_final'])} {sorted(g['no_final'])}")
+            return 0
+        res = read(a.runs, load_record(a.record_robust), a.queue_copy, a.stage2, a.c6_k2, a.replay, a.record, a.part4d,
+                   a.repo)
     except A.Refused as e:
         print(f"refused: {e}", file=sys.stderr)
         return 3

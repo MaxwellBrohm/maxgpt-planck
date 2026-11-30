@@ -325,6 +325,11 @@ CODE_OLD = {"harness/model.py": "c0de"}
 CODE_NEW = {"harness/model.py": "c0de2"}
 
 
+def ck_of(name):
+    """A run's made-up final checkpoint sha256 (the bytes of its name), in its C6 JSON and in final_sha256.txt."""
+    return hashlib.sha256(name.encode()).hexdigest()
+
+
 def put(runs, name, chat, prose, ind, hd_a, onset, code, sink=0.5, hd_u=None):
     write_run(runs, name, chat, prose, src=prose)
     grid = sorted(A.IND_GRID)
@@ -335,7 +340,7 @@ def put(runs, name, chat, prose, ind, hd_a, onset, code, sink=0.5, hd_u=None):
         return
     d = os.path.join(runs, name, "c6")
     os.makedirs(d, exist_ok=True)
-    meta = {"checkpoint_sha256": f"ck{name}", "code_sha256": code}
+    meta = {"checkpoint_sha256": ck_of(name), "code_sha256": code}
     role = lambda h: {"HD": h, "HD_none": 2 * h, "own": 1.0, "foreign": 1.0 + h, "none": 1.0 + 2 * h}  # noqa: E731
     hd = {"sets": {"oasst2": {"bpb": chat, "hd": {"by_role": {"assistant": role(hd_a), "user": role(hd_a / 2 if hd_u is None else hd_u)},
                                                   "by_turn": {}, "windows": 9, "kept": 5}}}}
@@ -346,15 +351,16 @@ def put(runs, name, chat, prose, ind, hd_a, onset, code, sink=0.5, hd_u=None):
         json.dump({**meta, "result": {"smear_alpha": [{"alpha": [a, a]}]}}, open(os.path.join(d, "modules.json"), "w"))
 
 
-def tree(tmp, old_code_on=()):
+def tree(tmp, old_code_on=(), code_new=None):
     runs = str(tmp)
+    new_code = CODE_NEW if code_new is None else code_new
     for s in RL.SEEDS5:
         i = s - 101
         for b in (f"base_s{s}", f"s005_base_s{s}"):
-            put(runs, b, 1.15, 1.38, 8.0, 0.10, BASE_ON[s], CODE_NEW if b in R.ROBUST_C6 else CODE_OLD)
+            put(runs, b, 1.15, 1.38, 8.0, 0.10, BASE_ON[s], new_code if b in R.ROBUST_C6 else CODE_OLD)
         for k, (_, a, _) in RL.CONTRASTS.items():
             n = a.format(s)
-            code = CODE_OLD if (s < 103 or n in old_code_on) else CODE_NEW
+            code = CODE_OLD if (s < 103 or n in old_code_on) else new_code
             ind = 8.0 + (5.0 if k == "S004.canonac" else 0.0)
             hd = 0.05 if k == "S005.forget" else 0.10
             on = BASE_ON[s] + ARM_ON.get(k, 0)
@@ -362,9 +368,10 @@ def tree(tmp, old_code_on=()):
                 sink=0.4 if k == "S001.nogate" else 0.5, hd_u=0.05)      # HD_user as BASE's: S005 LOWER on HD_asst only
         put(runs, f"s006_mtp_g1_s{s}", 1.16, 1.39, 8.0, 0.1, BASE_ON[s] - 153, None)     # IND-only: no C6 JSON
     names = [n for n in os.listdir(runs)]
-    rec_old = {"ckpt_sha256": {n: f"ck{n}" for n in names if n not in R.ROBUST_C6}, "code_sha256": CODE_OLD,
+    rec_old = {"ckpt_sha256": {n: ck_of(n) for n in names if n not in R.ROBUST_C6}, "code_sha256": CODE_OLD,
                "commit": "old0000"}
-    rec_new = {"ckpt_sha256": {n: f"ck{n}" for n in R.ROBUST_C6}, "code_sha256": CODE_NEW, "commit": "new0000"}
+    rec_new = {"ckpt_sha256": {n: ck_of(n) for n in sorted(R.ROBUST_C6)}, "code_sha256": new_code, "commit": "new0000",
+               "no_final": {}}
     return runs, rec_old, rec_new
 
 
@@ -372,6 +379,7 @@ def tree(tmp, old_code_on=()):
 CODE_FILES = {"harness/train.py": "train\n", "harness/data/readme.md": "not listed by the queue\n",
               "data_prep/bpb.py": "bpb\n", "tokenizer/v0/tok_v0_8k.json": "{}\n", "corpus/oodh.py": "oodh\n",
               "experiments/screens/x.py": "outside the code paths\n",
+              "experiments/screens/plans/robustness_k5.txt": "train base_s103\n",
               **{p: f"e2 {i}\n" for i, p in enumerate(R.CODE_E2)}}
 LISTED = sorted(p for p in CODE_FILES if not p.endswith(".md"))          # what code_hashes_screens would list
 T_START, T_LIST = "2026-10-12 08:00:05", "20261012_080003"
@@ -403,9 +411,20 @@ def code_repo(root):
     return str(repo), one, two, (one, len(rows), hashlib.sha256(txt.encode()).hexdigest())
 
 
-def queue_copy(root, commit, runs=None, plan="robustness_k5.txt", lists=None, clones=None, extra_log=""):
-    """The copy-back's queue_screens.txt (an earlier stage2_replay session, then the robustness session), state.txt
-    and code_lists/ (the list the robustness session wrote, sha256 of each listed file)."""
+def rehash(copy):
+    """queue_sha256.txt over queue_screens.txt and every code list, as robust_copyback.sh records writes it (after a
+    test edits either, so the edit is read by the rule it tests)."""
+    ps = ["queue_screens.txt"] + [f"code_lists/{n}" for n in sorted(os.listdir(os.path.join(copy, "code_lists")))]
+    open(os.path.join(copy, "queue_sha256.txt"), "w").write(
+        "".join(f"{hashlib.sha256(open(os.path.join(copy, p), 'rb').read()).hexdigest()}  {p}\n" for p in ps))
+
+
+def queue_copy(root, commit, runs=None, plan="robustness_k5.txt", lists=None, clones=None, extra_log="", no_final=None,
+               finals=None):
+    """The copy-back's records phase: queue_screens.txt (an earlier stage2_replay session, then the robustness
+    session), code_lists/ (the list the robustness session wrote, sha256 of each listed file), state.txt, an empty
+    rc12.txt, final_sha256.txt (each robust C6 run with a final: ck_of, or finals[run]), no_final.txt (no_final
+    {run: state}) and queue_sha256.txt."""
     d = root / "copy"
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d / "code_lists")
@@ -421,7 +440,30 @@ def queue_copy(root, commit, runs=None, plan="robustness_k5.txt", lists=None, cl
     clones = [commit] if clones is None else clones
     (d / "state.txt").write_text("queue log tail:\nx\nrobust waiter log tail:\ny\nrobust clones:\n"
                                  + "".join(f"qcode/{c[:12]}/ {c}\n" for c in clones))
+    (d / "rc12.txt").write_text("")
+    no_final = no_final or {}
+    (d / "final_sha256.txt").write_text("".join(f"{(finals or {}).get(n, ck_of(n))}  {n}/{R.FINAL}\n"
+                                                for n in R.ROBUST_C6 if n not in no_final))
+    (d / "no_final.txt").write_text("".join(f"{n} {st}\n" for n, st in no_final.items()))
+    rehash(str(d))
     return str(d)
+
+
+def rec_for(copy, commit, code=None):
+    """The record "record" writes for this copy (its final_sha256.txt and no_final.txt) naming commit."""
+    return {"commit": commit[:7], "code_sha256": CODE_NEW if code is None else code,
+            "ckpt_sha256": R.parse_finals(open(os.path.join(copy, "final_sha256.txt")).read()),
+            "no_final": R.parse_no_final(open(os.path.join(copy, "no_final.txt")).read())}
+
+
+def run_files(runs, copy):
+    """files_sha256.txt as robust_copyback.sh runs writes it for this run tree (the runs phase)."""
+    fs = []
+    for r in R.READ_RUNS:
+        fs += [f"{r}/{f}" for f in R.VALUE_FILES if os.path.exists(os.path.join(runs, r, f))]
+        fs += sorted(f"{r}/c6/{os.path.basename(x)}" for x in glob.glob(os.path.join(runs, r, "c6", "*.json")))
+    open(os.path.join(copy, "files_sha256.txt"), "w").write(
+        "".join(f"{hashlib.sha256(open(os.path.join(runs, p), 'rb').read()).hexdigest()}  {p}\n" for p in fs))
 
 
 @pytest.fixture(scope="module")
@@ -436,6 +478,7 @@ def fixture_read(tmp_path_factory, coderepo):
     repo, one, _, want = coderepo
     rec_new["commit"] = one[:7]
     copy = queue_copy(root, one)
+    run_files(runs, copy)
     real = R.pinned
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(R, "pinned", lambda p: rec_old if p == R.C6REC else real(p))
@@ -571,11 +614,14 @@ def test_c6_checks_hold_each_run_to_its_own_record(tmp_path, monkeypatch):
     repo, one, _, want = code_repo(tmp_path)
     rec_new["commit"] = one[:7]
     copy = queue_copy(tmp_path, one)
+    run_files(runs, copy)
     c6 = R.read(runs, rec_new, copy, repo=repo, want=want)["c6"]
     bad = [n for n, x in c6["checks"].items() if not x["ok"]]
     assert bad == ["s004_canonac_g1_s104"] and "code_sha256" in c6["checks"][bad[0]]["why"][0]
     assert c6["metrics"]["IND"]["contrasts"]["S004.canonac"]["reading"] == "descriptive"
-    rec_new["ckpt_sha256"]["s007_smear_g1_s103"] = "other"
+    copy = queue_copy(tmp_path, one, finals={"s007_smear_g1_s103": "0" * 64})       # the PC's final is not the C6 JSONs'
+    run_files(runs, copy)
+    rec_new["ckpt_sha256"]["s007_smear_g1_s103"] = "0" * 64
     c6 = R.read(runs, rec_new, copy, repo=repo, want=want)["c6"]
     assert not c6["checks"]["s007_smear_g1_s103"]["ok"] and c6["checks"]["base_s103"]["ok"]
 
@@ -634,6 +680,7 @@ def test_rc12_and_unpinned_inputs_are_refused(tmp_path, capsys, monkeypatch):
     repo, one, _, want = code_repo(tmp_path)
     rec_new["commit"] = one[:7]
     copy = queue_copy(tmp_path, one)
+    run_files(runs, copy)
     monkeypatch.setattr(R, "REGISTERED", want)
     rn = tmp_path / "rec.json"
     rn.write_text(json.dumps(rec_new))
@@ -662,20 +709,22 @@ def test_rc12_and_unpinned_inputs_are_refused(tmp_path, capsys, monkeypatch):
 
 def test_code_check_passes_on_the_registered_tree(tmp_path, coderepo):
     repo, one, two, want = coderepo
-    got = R.code_check(queue_copy(tmp_path, one), repo, {"commit": one[:7]}, want)
+    c = queue_copy(tmp_path, one)
+    got = R.code_check(c, repo, rec_for(c, one), want)
     assert got["ok"] and got["commit"] == one and got["runs"] == 33 and got["code_lists"] == [f"code_sha256_{T_LIST}.txt"]
     assert got["sessions"] == [{"time": T_START, "plan": "robustness_k5.txt", "commit": one}]
     relaunch = (f"2026-10-12 11:00:00 queue start: exp SCREENS, plan robustness_k5.txt (sha256 0123456789abcdef), code "
                 f"commit {one}\n2026-10-12 11:00:01 train s007_smear_g1_s105.yaml --require-committed\n")
     lists = {T_LIST: {p: hashlib.sha256(CODE_FILES[p].encode()).hexdigest() for p in LISTED}}
     lists["20261012_110000"] = dict(lists[T_LIST], **{"experiments/screens/new.py": "0" * 64})   # outside the paths
-    got = R.code_check(queue_copy(tmp_path, one, lists=lists, extra_log=relaunch), repo, {"commit": one[:7]}, want)
+    c = queue_copy(tmp_path, one, lists=lists, extra_log=relaunch)
+    got = R.code_check(c, repo, rec_for(c, one), want)
     assert got["code_lists"] == [f"code_sha256_{T_LIST}.txt", "code_sha256_20261012_110000.txt"]
     # a power cut's NUL tail glues the cut session's last line in front of the next start line (boot.d/40_screens.sh):
     # a run of NULs ends a line, so the relaunch still reads as its own session and its code list is still compared
     nul = "2026-10-12 10:58:00 train s007_smear_g1_s1" + "\x00" * 37 + relaunch.replace("\n2026", "\n\x00\x002026")
     c = queue_copy(tmp_path, one, lists=lists, extra_log=nul)
-    got = R.code_check(c, repo, {"commit": one[:7]}, want)
+    got = R.code_check(c, repo, rec_for(c, one), want)
     assert [x["time"] for x in got["sessions"]] == [T_START, "2026-10-12 11:00:00"]
     assert got["code_lists"] == [f"code_sha256_{T_LIST}.txt", "code_sha256_20261012_110000.txt"]
     two_nul = nul.replace(one, two)
@@ -685,7 +734,7 @@ def test_code_check_passes_on_the_registered_tree(tmp_path, coderepo):
 
 def refused(copy, repo, commit, want, *why):
     with pytest.raises(A.Refused) as e:
-        R.code_check(copy, repo, {"commit": commit[:7]}, want)
+        R.code_check(copy, repo, rec_for(copy, commit), want)
     for w in why:
         assert w in str(e.value), (w, str(e.value))
 
@@ -705,6 +754,7 @@ def test_code_check_fails_closed(tmp_path, coderepo):
     was = open(os.path.join(c, "queue_screens.txt")).read()             # read before the file is opened for writing
     assert f"plan robustness_k5.txt (sha256 0123456789abcdef), code commit {one}" in was
     open(os.path.join(c, "queue_screens.txt"), "w").write(lone + was)
+    rehash(c)
     refused(c, repo, one, want, f"queue code records (2): s003_adamw_e3_r2_s103: trained by [('robustness_k5.txt', '{one}'), "
                                 "(None, None)], not only by the robustness_k5.txt queue; queue start None: no code_sha256 "
                                 "list written for it")
@@ -717,9 +767,11 @@ def test_code_check_fails_closed(tmp_path, coderepo):
                 f"s007_smear_g1_s105: trained by [('robustness_k5.txt', '{one}'), (None, None)], not only by",
                 "queue start 2026-10-12 11:00:00: the start line does not parse")
     quiet = "2026-10-12 11:00:00 queue start: relaunch\n2026-10-12 11:00:01 train base_s101_rep2.yaml\n"
-    assert R.code_check(queue_copy(tmp_path, one, extra_log=quiet), repo, {"commit": one[:7]}, want)["ok"]
+    c = queue_copy(tmp_path, one, extra_log=quiet)
+    assert R.code_check(c, repo, rec_for(c, one), want)["ok"]
     c = queue_copy(tmp_path, one)
     open(os.path.join(c, "queue_screens.txt"), "ab").write(b"\xff\xfe\n")
+    rehash(c)
     refused(c, repo, one, want, "queue code records: ", "codec can't decode")
     rel2 = (f"2026-10-12 11:00:00 queue start: exp SCREENS, plan robustness_k5.txt (sha256 0123456789abcdef), code commit "
             f"{two}\n2026-10-12 11:00:01 train s007_smear_g1_s105.yaml --require-committed\n")
@@ -734,7 +786,8 @@ def test_code_check_fails_closed(tmp_path, coderepo):
     for stamp in ("20261012_080006", "20261012_075504"):             # after the start line, or over 300 s before it
         refused(queue_copy(tmp_path, one, lists={stamp: ok}), repo, one, want,
                 f"queue start {T_START}: no code_sha256 list written for it")
-    assert R.code_check(queue_copy(tmp_path, one, lists={"20261012_075505": ok}), repo, {"commit": one[:7]}, want)["ok"]
+    c = queue_copy(tmp_path, one, lists={"20261012_075505": ok})
+    assert R.code_check(c, repo, rec_for(c, one), want)["ok"]
     bad = dict(ok, **{"harness/train.py": hashlib.sha256(b"train, changed\n").hexdigest()})
     refused(queue_copy(tmp_path, one, lists={T_LIST: bad}), repo, one, want, "harness/train.py: sha256")
     refused(queue_copy(tmp_path, one, lists={T_LIST: {p: h for p, h in ok.items() if p != "corpus/oodh.py"}}), repo, one,
@@ -746,9 +799,322 @@ def test_code_check_fails_closed(tmp_path, coderepo):
             f"{R.CODE_E2[0]}: in the registered tree, not listed")
     c = queue_copy(tmp_path, one)
     open(os.path.join(c, "code_lists", f"code_sha256_{T_LIST}.txt"), "a").write("not a line\n")
+    rehash(c)
     refused(c, repo, one, want, "not a sha256sum line")
     os.remove(os.path.join(c, "state.txt"))
     refused(c, repo, one, want, "queue code records: ", "No such file or directory")
+
+
+def S(t, plan, c):
+    return f"{t} queue start: exp SCREENS, plan {plan} (sha256 0123456789abcdef), code commit {c}"
+
+
+def TRN(t, r):
+    return f"{t} train {r}.yaml --require-committed"
+
+
+def exact(copy, repo, rec, want, text):
+    with pytest.raises(A.Refused) as e:
+        R.code_check(copy, repo, rec, want)
+    assert str(e.value) == text
+
+
+def test_the_record_must_be_a_record_object(tmp_path, coderepo, monkeypatch, capsys):
+    repo, one, two, want = coderepo
+    c = queue_copy(tmp_path, one)
+    ok = rec_for(c, one)
+    why = "--record-robust: not a record object with commit, ckpt_sha256, code_sha256 and no_final"
+    for bad in ([1], None, "x", 3, {}, dict(ok, commit=None), dict(ok, ckpt_sha256=[]), dict(ok, code_sha256=None),
+                {k: v for k, v in ok.items() if k != "no_final"}, dict(ok, no_final=[])):
+        exact(c, repo, bad, want, why)
+    monkeypatch.setattr(R, "REGISTERED", want)
+    rn = tmp_path / "rec.json"
+    for txt in ("[1]", "null"):
+        rn.write_text(txt)
+        assert R.main(["check", "--record-robust", str(rn), "--queue-copy", c, "--repo", repo]) == 3
+        assert capsys.readouterr().err == f"refused: {why}\n"
+    assert R.main(["check", "--record-robust", str(tmp_path / "none.json"), "--queue-copy", c, "--repo", repo]) == 3
+    assert capsys.readouterr().err.startswith("refused: --record-robust: [Errno 2] No such file")
+    rn.write_text(json.dumps(ok))
+    assert R.main(["check", "--record-robust", str(rn), "--queue-copy", c, "--repo", repo]) == 0
+    assert capsys.readouterr().out == f"check passed: commit {one}, runs 33, sessions 1, lists compared 1, no-final runs 0 []\n"
+    for args in (["check", "--record-robust", str(rn)], ["check", "--queue-copy", c],
+                 ["read", "--runs", c, "--record-robust", str(rn)], ["read", "--runs", c, "--queue-copy", c]):
+        with pytest.raises(SystemExit):                     # --record-robust and --queue-copy are required
+            R.main(args)
+    capsys.readouterr()
+
+
+def test_rc12_txt_and_queue_sha256_are_checked_first(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    c = queue_copy(tmp_path, one)
+    r = rec_for(c, one)
+    open(os.path.join(c, "rc12.txt"), "w").write("s003_adamw_e3_r2_s104\nother_s1\n")
+    exact(c, repo, r, want, "queue code records: rc12.txt lists run directories holding rc12_eval.jsonl (C2): "
+                            "['s003_adamw_e3_r2_s104', 'other_s1']")
+    os.remove(os.path.join(c, "rc12.txt"))
+    refused(c, repo, one, want, "queue code records: [Errno 2] No such file or directory", "rc12.txt")
+    c = queue_copy(tmp_path, one)
+    os.remove(os.path.join(c, "queue_sha256.txt"))
+    refused(c, repo, one, want, "queue code records: [Errno 2] No such file or directory", "queue_sha256.txt")
+    lst = f"code_lists/code_sha256_{T_LIST}.txt"
+    c = queue_copy(tmp_path, one)
+    open(os.path.join(c, "code_lists", "code_sha256_20261012_090000.txt"), "w").write("")      # not hashed by the PC
+    exact(c, repo, r, want, f"queue code records: queue_sha256.txt names ['{lst}', 'queue_screens.txt'], the copy holds "
+                            f"['{lst}', 'code_lists/code_sha256_20261012_090000.txt', 'queue_screens.txt']")
+    c = queue_copy(tmp_path, one)
+    q = os.path.join(c, "queue_sha256.txt")
+    t = open(q).read()
+    open(q, "w").write(t.splitlines(True)[0])
+    exact(c, repo, r, want, f"queue code records: queue_sha256.txt names ['queue_screens.txt'], the copy holds "
+                            f"['{lst}', 'queue_screens.txt']")
+    for bad in (t + t.splitlines(True)[0], t + "xyz\n", t.replace("  ", " ", 1)):
+        open(q, "w").write(bad)
+        refused(c, repo, one, want, "queue code records: queue_sha256.txt: not a sha256sum line, or a path twice")
+    open(q, "w").write(t)
+    open(os.path.join(c, "queue_screens.txt"), "a").write(TRN("2026-10-12 11:00:01", "s007_smear_g1_s105") + "\n")
+    exact(c, repo, r, want, "queue code records: queue_screens.txt: sha256 is not queue_sha256.txt's")
+    c = queue_copy(tmp_path, one)
+    open(os.path.join(c, lst), "a").write("0" * 64 + "  harness/new.py\n")
+    exact(c, repo, r, want, f"queue code records: {lst}: sha256 is not queue_sha256.txt's")
+
+
+def test_the_record_must_agree_with_the_copy(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    c = queue_copy(tmp_path, one)
+    r = rec_for(c, one)
+    why = ("--record-robust: its ckpt_sha256 or no_final is not the copy's final_sha256.txt and no_final.txt (a stale "
+           "or hand-made record)")
+    ck = r["ckpt_sha256"]
+    for bad in (dict(r, ckpt_sha256=dict(ck, s007_smear_g1_s105="0" * 64)),
+                dict(r, ckpt_sha256={k: v for k, v in ck.items() if k != "s007_smear_g1_s105"}),
+                dict(r, no_final={"s007_smear_g1_s105": "GAP"})):
+        exact(c, repo, bad, want, why)
+    c2 = queue_copy(tmp_path / "x", one, no_final={"s007_smear_g1_s105": "GAP"}) if os.makedirs(tmp_path / "x") is None \
+        else None
+    r2 = rec_for(c2, one)
+    assert "s007_smear_g1_s105" not in r2["ckpt_sha256"] and r2["no_final"] == {"s007_smear_g1_s105": "GAP"}
+    g = R.code_check(c2, repo, r2, want)
+    assert g["ok"] and g["no_final"] == {"s007_smear_g1_s105": "GAP"}
+    exact(c2, repo, dict(r2, no_final={"s007_smear_g1_s105": "DIVERGED"}), want, why)
+    exact(c2, repo, r, want, why)
+    open(os.path.join(c2, "no_final.txt"), "w").write("s007_smear_g1_s105 CRASHED\n")
+    refused(c2, repo, one, want, "--no-final: not a line")
+
+
+def test_the_queue_log_splits_only_where_bash_does(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    ok = {p: hashlib.sha256(CODE_FILES[p].encode()).hexdigest() for p in LISTED}
+    L2 = {T_LIST: ok, "20261012_110000": ok}
+    st = S("2026-10-12 11:00:00", "robustness_k5.txt", two)
+    tail = "\n" + TRN("2026-10-12 11:00:01", "s007_smear_g1_s105") + "\n"
+    k = st.index("queue start:") + 8
+    unp = "queue start 2026-10-12 11:00:00: the start line does not parse"
+    for sep in ("\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"):     # splitlines would split here
+        refused(queue_copy(tmp_path, one, lists=L2, clones=[one, two], extra_log=st[:k] + sep + st[k:] + tail), repo,
+                one, want, unp)
+    for odd in (st.replace("queue start:", "queue  start:"), st.replace("00 queue", "00\tqueue"),
+                st.replace("queue start:", "Queue Start:"), st.replace("queue start:", "queue start :"), st + "x"):
+        refused(queue_copy(tmp_path, one, lists=L2, clones=[one, two], extra_log=odd + tail), repo, one, want, unp,
+                "s007_smear_g1_s105: trained by")
+    for brk in ("\x00" * 40, "\r"):       # a NUL run or a lone CR inside the start text: the rest opens a session, no time
+        refused(queue_copy(tmp_path, one, lists=L2, clones=[one, two], extra_log=st[:k] + brk + st[k:] + tail), repo, one,
+                want, "queue start None: the start line does not parse")
+    refused(queue_copy(tmp_path, one, lists=L2, clones=[one, two], extra_log=st + "\r" + tail[1:]), repo, one, want,
+            "trained from 2 commits")          # a lone CR ends a piece: the train line after it is the foreign start's
+    # a clean start glued in front of a foreign one: the glued line does not parse (never read as the clean start)
+    refused(queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_105958": ok}, clones=[one, two],
+                       extra_log=S("2026-10-12 10:59:59", "robustness_k5.txt", one) + st + tail), repo, one, want,
+            "queue start 2026-10-12 10:59:59: the start line does not parse")
+    # a run whose only train line is glued after other text, or names a config in a directory, has no train line
+    rest = [x for x in R.ROBUST_RUNS if x != "s007_smear_g1_s105"]
+    for glued in ("2026-10-12 10:59:00 MARK x" + tail[1:], tail.replace("train s007", "train dir/s007")):
+        refused(queue_copy(tmp_path, one, runs=rest, extra_log=glued), repo, one, want,
+                "s007_smear_g1_s105: no train line in the queue log")
+    for clean in (lambda t: t.replace("\n", "\r\n"),                                  # CRLF
+                  lambda t: t.replace(f"code commit {one}\n", f"code commit {one} \n")):  # a trailing space
+        c = queue_copy(tmp_path, one)
+        p = os.path.join(c, "queue_screens.txt")
+        t = open(p, newline="").read()
+        open(p, "w", newline="").write(clean(t))
+        assert open(p, newline="").read() != t
+        rehash(c)
+        assert R.code_check(c, repo, rec_for(c, one), want)["ok"]
+    sess = RL.queue_sessions(open(os.path.join(queue_copy(tmp_path, one), "queue_screens.txt")).read())
+    assert sess[1]["train_times"][:2] == ["2026-10-12 08:01:00", "2026-10-12 08:01:01"]
+    assert len(sess[1]["train_times"]) == len(sess[1]["trained"]) == 33
+
+
+def test_a_train_text_inside_another_line_is_refused(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    ok = {p: hashlib.sha256(CODE_FILES[p].encode()).hexdigest() for p in LISTED}
+    L2 = {T_LIST: ok, "20261012_110000": ok}
+    st = S("2026-10-12 11:00:00", "robustness_k5.txt", two)
+    glued = st + TRN("2026-10-12 11:00:01", "s007_smear_g1_s105") + "\n"       # the start line's newline lost
+    c = queue_copy(tmp_path, one, lists=L2, clones=[one, two], extra_log=glued)
+    exact(c, repo, rec_for(c, one), want, "queue code records (1): s007_smear_g1_s105: a train text that is not a whole "
+          "train line: " + glued.strip()[:100])
+    two_runs = TRN("2026-10-12 10:59:00", "base_s101_rep2") + TRN("2026-10-12 10:59:01", "s007_smear_g1_s105") + "\n"
+    refused(queue_copy(tmp_path, one, extra_log=two_runs), repo, one, want,
+            "s007_smear_g1_s105: a train text that is not a whole train line: ")
+    refused(queue_copy(tmp_path, one, extra_log=TRN("2026-10-12 10:59:01", "configs/s007_smear_g1_s105") + "\n"), repo, one,
+            want, "s007_smear_g1_s105: a train text that is not a whole train line: ")
+    fine = ("2026-10-12 10:59:00 queue stops at: train s007_smear_g1_s105\n2026-10-12 10:59:01 prereg refused for "
+            "s007_smear_g1_s105.yaml\n" + TRN("2026-10-12 10:59:02", "s007_smear_g1_s105") + "\n")
+    c = queue_copy(tmp_path, one, extra_log=fine)
+    assert R.code_check(c, repo, rec_for(c, one), want)["ok"]
+
+
+def test_an_unparsed_start_is_refused_with_its_whole_text(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    ok = {p: hashlib.sha256(CODE_FILES[p].encode()).hexdigest() for p in LISTED}
+    bad = dict(ok, **{"harness/train.py": hashlib.sha256(b"train, changed\n").hexdigest()})
+    rel = "2026-10-12 11:00:00 queue start: relaunch\n" + TRN("2026-10-12 11:00:01", "s007_smear_g1_s105") + "\n"
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_110000": bad}, extra_log=rel)
+    exact(c, repo, rec_for(c, one), want,
+          f"queue code records (2): s007_smear_g1_s105: trained by [('robustness_k5.txt', '{one}'), (None, None)], not "
+          "only by the robustness_k5.txt queue; queue start 2026-10-12 11:00:00: the start line does not parse")
+
+
+def test_orphan_and_shared_code_lists(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    ok = {p: hashlib.sha256(CODE_FILES[p].encode()).hexdigest() for p in LISTED}
+    bad = dict(ok, **{"harness/train.py": hashlib.sha256(b"train, changed\n").hexdigest()})
+    tail = "\n" + TRN("2026-10-12 11:00:01", "s007_smear_g1_s105") + "\n"
+    # a foreign queue start whose start line the cut lost while its train line survived: its list has no start line
+    for lst in (bad, ok):
+        c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_110000": lst}, extra_log="\x00" * 80 + tail)
+        exact(c, repo, rec_for(c, one), want, "queue code records (1): code_sha256_20261012_110000.txt: no queue start "
+              "line for it, and s007_smear_g1_s105's train line at 2026-10-12 11:00:01 follows it")
+    # at or before the train line: an orphan stamped at a robustness train line's second is refused naming that line
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_080100": ok})
+    exact(c, repo, rec_for(c, one), want, f"queue code records (1): code_sha256_20261012_080100.txt: no queue start "
+          f"line for it, and {R.ROBUST_RUNS[0]}'s train line at 2026-10-12 08:01:00 follows it")
+    # a train line before any start line (a session with no time) after an orphan list
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_065900": ok})
+    p = os.path.join(c, "queue_screens.txt")
+    was = open(p).read()                                   # read before the file is opened for writing
+    open(p, "w").write(TRN("2026-10-12 07:00:00", "s003_adamw_e3_r2_s103") + "\n" + was)
+    rehash(c)
+    refused(c, repo, one, want, "code_sha256_20261012_065900.txt: no queue start line for it, and "
+            "s003_adamw_e3_r2_s103's train line at 2026-10-12 07:00:00 follows it")
+    # legitimate orphans (a queue cut within seconds of its start, before its start line reached the disk): before the
+    # robustness start, after its last train line, or followed only by other runs' train lines
+    for stamp in ("20261012_075600", "20261012_120000", "20261010_200001"):
+        c = queue_copy(tmp_path, one, lists={T_LIST: ok, stamp: bad})
+        assert R.code_check(c, repo, rec_for(c, one), want)["code_lists"] == [f"code_sha256_{T_LIST}.txt"], stamp
+    # two lists before one start: the latest is its own (the earlier one is an orphan a cut left)
+    c = queue_copy(tmp_path, one, lists={"20261012_075600": bad, T_LIST: ok})
+    assert R.code_check(c, repo, rec_for(c, one), want)["code_lists"] == [f"code_sha256_{T_LIST}.txt"]
+    # a stray name that only starts like a list is no list
+    c = queue_copy(tmp_path, one)
+    open(os.path.join(c, "code_lists", "code_sha256_20261012_080004.txt.bak"), "w").write(
+        "".join(f"{h}  {p}\n" for p, h in bad.items()))
+    rehash(c)
+    assert R.code_check(c, repo, rec_for(c, one), want)["code_lists"] == [f"code_sha256_{T_LIST}.txt"]
+    # one list chosen by two queue starts
+    two_starts = (S("2026-10-12 11:00:00", "robustness_k5.txt", one) + "\n" + TRN("2026-10-12 11:00:01", "s007_smear_g1_s105")
+                  + "\n" + S("2026-10-12 11:02:00", "robustness_k5.txt", one) + "\n"
+                  + TRN("2026-10-12 11:02:01", "s007_smear_g1_s104") + "\n")
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_105959": ok}, extra_log=two_starts)
+    exact(c, repo, rec_for(c, one), want, "queue code records (1): code_sha256_20261012_105959.txt: the code list of "
+          "two queue starts")
+    # a start line that does not parse takes a list too: one it shares with a parsed start is refused the same way
+    c = queue_copy(tmp_path, one, lists={T_LIST: ok, "20261012_105959": ok}, extra_log="2026-10-12 11:00:00 queue start: "
+                   "relaunch\n" + S("2026-10-12 11:00:02", "robustness_k5.txt", one) + "\n"
+                   + TRN("2026-10-12 11:00:03", "s007_smear_g1_s105") + "\n")
+    exact(c, repo, rec_for(c, one), want, "queue code records (1): code_sha256_20261012_105959.txt: the code list of "
+          "two queue starts")
+    # a path listed twice in one list, a foreign hash first or last
+    for lines in ([("harness/train.py", bad["harness/train.py"])] + list(ok.items()),
+                  list(ok.items()) + [("harness/train.py", bad["harness/train.py"])]):
+        c = queue_copy(tmp_path, one)
+        open(os.path.join(c, "code_lists", f"code_sha256_{T_LIST}.txt"), "w").write("".join(f"{h}  {p}\n" for p, h in lines))
+        rehash(c)
+        exact(c, repo, rec_for(c, one), want, f"queue code records (1): code_sha256_{T_LIST}.txt: harness/train.py listed "
+              "twice")
+    # list lines that are not sha256sum's: a 40-hex hash
+    c = queue_copy(tmp_path, one)
+    open(os.path.join(c, "code_lists", f"code_sha256_{T_LIST}.txt"), "w").write(
+        "".join(f"{h[:40] if p == 'harness/train.py' else h}  {p}\n" for p, h in ok.items()))
+    rehash(c)
+    refused(c, repo, one, want, "not a sha256sum line")
+
+
+def test_state_clones_reads_only_its_own_section(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    no = f"commit {one[:12]}: not a robust clone's HEAD in state.txt"
+    for state in (f"qcode/x/ {one}\nrobust clones:\n",                                # before any section
+                  f"queue log tail:\nqcode/x/ {one}\nrobust clones:\n",               # only in the log tail
+                  f"queue log tail:\nsee clones\nqcode/x/ {one}\nrobust clones:\n",   # a line holding "clones"
+                  f"robust clones:\nfatal: not a git repository {one}\n",             # hex inside other text
+                  f"robust clones:\nqcode/a/ {two}\nlater section:\nqcode/b/ {one}\n"):  # after a later header
+        c = queue_copy(tmp_path, one)
+        open(os.path.join(c, "state.txt"), "w").write(state)
+        refused(c, repo, one, want, no)
+    c = queue_copy(tmp_path, one)
+    open(os.path.join(c, "state.txt"), "w").write(f"queue log tail:\nx\nrobust clones:\nqcode/a/ {two}\nqcode/b/ {one}\n")
+    assert R.code_check(c, repo, rec_for(c, one), want)["ok"]
+
+
+def test_the_record_commit_is_the_queues_7_characters(tmp_path, coderepo):
+    repo, one, two, want = coderepo
+    c = queue_copy(tmp_path, one)
+    for bad in ("", one[:5], one[:8], one):
+        exact(c, repo, dict(rec_for(c, one), commit=bad), want,
+              f"queue code records (1): the robust C6 record's commit {bad} is not the queue's ['{one[:7]}']")
+
+
+def test_the_run_files_must_be_the_copy_backs(tmp_path, coderepo, monkeypatch):
+    runs, rec_old, rec_new = tree(tmp_path / "runs")
+    assert sorted(os.listdir(runs)) == sorted(R.READ_RUNS) and len(R.READ_RUNS) == 60
+    import c6read as C6
+    opened = {f.format(s) for s in RL.SEEDS5 for _, a, b in RL.CONTRASTS.values() for f in (a, b)} | set(C6.BASE5) | \
+        {f"s006_mtp_g1_s{s}" for s in RL.SEEDS5}
+    assert opened == set(R.READ_RUNS)                       # every run the reading opens is one the copy-back tars
+    repo, one, two, want = coderepo
+    rec_new["commit"] = one[:7]
+    copy = queue_copy(tmp_path, one)
+    run_files(runs, copy)
+    seen = []
+    monkeypatch.setattr(R, "pinned", lambda p: seen.append(p) or pytest.fail("a pinned record was opened"))
+    monkeypatch.setattr(A, "final", lambda *a: pytest.fail("a value was opened"))
+    fs = os.path.join(copy, "files_sha256.txt")
+    t = open(fs).read()
+
+    def no(why, *more):
+        with pytest.raises(A.Refused) as e:
+            R.read(runs, rec_new, copy, repo=repo, want=want)
+        for w in (why,) + more:
+            assert w in str(e.value), (w, str(e.value))
+        assert seen == []
+    os.remove(os.path.join(runs, "s007_smear_g1_s104", "bpb.jsonl"))          # a half-extracted tar
+    os.remove(os.path.join(runs, "base_s103", "c6", "hd.json"))
+    no("run files (2): base_s103/c6/hd.json: listed, not under --runs; s007_smear_g1_s104/bpb.jsonl: listed, not under")
+    empty = tmp_path / "empty"
+    os.makedirs(empty)
+    with pytest.raises(A.Refused) as e:
+        R.read(str(empty), rec_new, copy, repo=repo, want=want)
+    assert str(e.value).startswith(f"run files ({len(t.splitlines())}): ")
+    runs, _, _ = tree(tmp_path / "runs2")
+    run_files(runs, copy)
+    t = open(fs).read()
+    open(os.path.join(runs, "base_s103", "DIVERGED"), "w").close()                 # not sent by the PC
+    open(os.path.join(runs, "s001_nogate_g1_s105", "c6", "extra.json"), "w").write("{}")
+    no("run files (2): base_s103/DIVERGED: under --runs, not listed; s001_nogate_g1_s105/c6/extra.json: under --runs, "
+       "not listed")
+    os.remove(os.path.join(runs, "base_s103", "DIVERGED"))
+    os.remove(os.path.join(runs, "s001_nogate_g1_s105", "c6", "extra.json"))
+    open(os.path.join(runs, "s005_base_s105", "bpb.jsonl"), "a").write("\n")
+    no("run files (1): s005_base_s105/bpb.jsonl: sha256 is not files_sha256.txt's")
+    run_files(runs, copy)
+    t = open(fs).read()
+    for line in (f"{'0' * 64}  other_s1/bpb.jsonl\n", f"{'0' * 64}  base_s103/{R.FINAL}\n", t.splitlines(True)[0],
+                 f"{'0' * 64}  base_s103/c6/sub/x.json\n", "xyz\n"):
+        open(fs, "w").write(t + line)
+        no("files_sha256.txt: not a line of a file the copy-back tars")
+    os.remove(fs)
+    no("run files: [Errno 2] No such file or directory")
 
 
 def test_the_read_refuses_before_any_value_is_opened(tmp_path, monkeypatch, capsys, coderepo):
@@ -799,7 +1165,7 @@ def sums_text(skip=(), extra=()):
                    if n not in skip)
 
 
-def test_record_from_sums_and_a_commit(tmp_path):
+def test_record_from_sums_and_a_commit(tmp_path, capsys):
     repo = tmp_path / "repo"
     repo.mkdir()
     gitc(repo, "init", "-q")
@@ -810,24 +1176,64 @@ def test_record_from_sums_and_a_commit(tmp_path):
     gitc(repo, "add", "-A")
     gitc(repo, "commit", "-q", "-m", "one")
     rev = gitc(repo, "rev-parse", "HEAD").strip()
+    gitc(repo, "tag", "t1")
     (repo / paths[0]).write_text("changed later\n")         # the working tree is never read: git show at the commit
-    s = tmp_path / "sums.txt"
-    s.write_text(sums_text())
-    rec = R.record(str(s), rev[:9], str(repo), paths)
-    assert rec["commit"] == rev[:7] and sorted(rec["ckpt_sha256"]) == sorted(R.ROBUST_C6)
+    s, nf = tmp_path / "sums.txt", tmp_path / "nf.txt"
+    s.write_text("\n" + sums_text() + "\n")                  # blank lines are skipped
+    nf.write_text("")
+    rec = R.record(str(s), rev[:9], str(repo), paths, str(nf))
+    assert rec["commit"] == rev[:7] and sorted(rec["ckpt_sha256"]) == sorted(R.ROBUST_C6) and rec["no_final"] == {}
     assert rec["code_sha256"] == {p: hashlib.sha256(f"file {i}\n".encode()).hexdigest() for i, p in enumerate(paths)}
     assert rec["ckpt_sha256"]["s005_base_s104"] == hashlib.sha256(b"s005_base_s104").hexdigest()
-    for bad in (sums_text(skip=("s007_smear_g1_s105",)), sums_text(extra=("base_s103",)),
-                sums_text() + sums_text().splitlines(True)[0], sums_text().replace(R.FINAL, "latest.pt", 1)):
+    assert R.record(str(s), "t1", str(repo), paths, str(nf))["commit"] == rev[:7]      # the commit, never the argument
+    for bad, why in ((sums_text(skip=("s007_smear_g1_s105",)), "missing ['s007_smear_g1_s105']"),
+                     (sums_text(extra=("base_s103",)), "not in the robust group ['base_s103']"),
+                     (sums_text() + sums_text().splitlines(True)[0], "twice"),
+                     (sums_text().replace(R.FINAL, "latest.pt", 1), "not a sha256sum line")):
         s.write_text(bad)
-        with pytest.raises(A.Refused):
-            R.record(str(s), rev, str(repo), paths)
+        with pytest.raises(A.Refused) as e:
+            R.record(str(s), rev, str(repo), paths, str(nf))
+        assert why in str(e.value), (why, str(e.value))
+    # a run with no final checkpoint: in no_final.txt, never in final_sha256.txt; in exactly one of them
+    s.write_text(sums_text(skip=("s007_smear_g1_s105",)))
+    nf.write_text("s007_smear_g1_s105 GAP\n")
+    got = R.record(str(s), rev, str(repo), paths, str(nf))
+    assert got["no_final"] == {"s007_smear_g1_s105": "GAP"} and "s007_smear_g1_s105" not in got["ckpt_sha256"]
+    for st in R.NO_FINAL:
+        nf.write_text(f"s007_smear_g1_s105 {st}\n")
+        assert R.record(str(s), rev, str(repo), paths, str(nf))["no_final"] == {"s007_smear_g1_s105": st}
+    for txt, why in (("s007_smear_g1_s105 CRASHED\n", "--no-final: not a line"), ("s007_smear_g1_s105\n", "--no-final: not a line"),
+                     ("s007_smear_g1_s105 GAP\ns007_smear_g1_s105 GAP\n", "--no-final: s007_smear_g1_s105 twice"),
+                     ("", "missing ['s007_smear_g1_s105']"),
+                     ("s007_smear_g1_s105 GAP\ns007_smear_g1_s104 GAP\n", "in both ['s007_smear_g1_s104']"),
+                     ("s007_smear_g1_s105 GAP\nbase_s103 GAP\n", "not in the robust group ['base_s103']")):
+        nf.write_text(txt)
+        with pytest.raises(A.Refused) as e:
+            R.record(str(s), rev, str(repo), paths, str(nf))
+        assert why in str(e.value), (why, str(e.value))
     s.write_text(sums_text())
-    with pytest.raises(A.Refused):
-        R.record(str(s), "0" * 40, str(repo), paths)
+    nf.write_text("")
+    for r in ("0" * 40, rev + "x", f"{rev}:{paths[0]}"):    # no such commit; not a commit (git rev-parse --verify)
+        with pytest.raises(A.Refused) as e:
+            R.record(str(s), r, str(repo), paths, str(nf))
+        assert "git rev-parse --verify" in str(e.value)
     out = tmp_path / "r.json"
-    assert R.main(["record", "--sums", str(s), "--commit", rev, "--repo", str(repo), "--out", str(out)]) == 0
+    assert R.main(["record", "--sums", str(s), "--no-final", str(nf), "--commit", rev, "--repo", str(repo),
+                   "--out", str(out)]) == 0
     assert json.load(open(out)) == rec
+    assert R.main(["record", "--sums", str(tmp_path / "none.txt"), "--no-final", str(nf), "--commit", rev, "--repo",
+                   str(repo), "--out", str(out)]) == 3 and "refused: record: " in capsys.readouterr().err
+    with pytest.raises(SystemExit):                                # --no-final is required
+        R.main(["record", "--sums", str(s), "--commit", rev, "--repo", str(repo), "--out", str(out)])
+
+
+def test_record_reads_only_the_pinned_c6_record_paths(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(R, "pinned", lambda p: seen.append(p) or {"code_sha256": {"a.py": "x"}})
+    monkeypatch.setattr(R, "record", lambda *a: {"paths": a[3]})
+    out = tmp_path / "r.json"
+    assert R.main(["record", "--sums", "s", "--no-final", "n", "--commit", "c", "--out", str(out)]) == 0
+    assert seen == [R.C6REC] and json.load(open(out)) == {"paths": ["a.py"]}
 
 
 @pytest.mark.skipif(not os.path.isdir(os.path.join(L.ROOT, ".git")) and not os.path.isfile(os.path.join(L.ROOT, ".git")),
@@ -836,14 +1242,17 @@ def test_record_reproduces_the_committed_c6_record_code_at_its_commit(tmp_path):
     s = tmp_path / "sums.txt"
     s.write_text(sums_text())
     c = json.load(open(R.C6REC))
-    rec = R.record(str(s), c["commit"], L.ROOT, sorted(c["code_sha256"]))
+    nf = tmp_path / "nf.txt"
+    nf.write_text("")
+    rec = R.record(str(s), c["commit"], L.ROOT, sorted(c["code_sha256"]), str(nf))
     assert rec["code_sha256"] == c["code_sha256"] and rec["commit"] == c["commit"]
 
 
 def test_new_files_hold_no_private_identifier_and_no_dash():
     pats = privacy.patterns()
-    files = [os.path.join(L.HERE, f) for f in ("robust_read.py", "robust_read_lib.py")] + \
-        [os.path.join(HERE, f) for f in ("test_robust_read.py", "mutants_rbread.py")]
+    files = [os.path.join(L.HERE, f) for f in ("robust_read.py", "robust_read_lib.py", "robust_copyback.sh",
+                                                "ROBUST_READ_STEPS.txt")] + \
+        [os.path.join(HERE, f) for f in ("test_robust_read.py", "mutants_rbread.py", "test_robust_copyback.py")]
     for f in files:
         t = open(f).read()
         assert privacy.hits(t, pats) == [] and "\u2014" not in t and "\u2013" not in t, f

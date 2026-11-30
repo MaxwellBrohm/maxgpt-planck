@@ -181,32 +181,74 @@ def label_agree(k2, k5, what: str, would_change: str | None = None) -> dict:
 QUEUE_PLAN = "robustness_k5.txt"
 _START = re.compile(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) queue start: exp SCREENS, plan (\S+) \(sha256 [0-9a-f]+\), "
                     r"code commit ([0-9a-f]{40})")
-_TRAIN = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d train (\S+)\.yaml(?: .*)?")
+_TRAIN = re.compile(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) train (\S+)\.yaml(?: .*)?")
 _LIST = re.compile(r"code_sha256_(\d{8}_\d{6})\.txt")
 _STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
 LIST_LAG_S = 300           # code_hashes_screens writes the list just before the queue start line
 
 
+_START_TEXT = re.compile(r"queuestart")      # what is left of "queue start:" with case, spaces and punctuation gone
+_BREAK = re.compile(r"[\x00\r]+")             # a run of NUL bytes (a power cut's tail) or a lone CR inside a line
+
+
+def log_fragments(log: str) -> list:
+    """queue_screens.txt -> [(text, follows_break)]: lines split on "\n" only (bash's echo writes nothing else; Python's
+    splitlines would also split on VT, FF, FS, GS, RS, NEL, LS and PS), one trailing "\r" dropped, then each line cut
+    at every run of NUL bytes or lone CR (a power cut's NUL tail glues the cut session's last line in front of the next
+    line written, pc/wsl/boot.d/40_screens.sh). follows_break: the piece comes after such a run on the same line."""
+    out = []
+    for ln in log.split("\n"):
+        ln = ln[:-1] if ln.endswith("\r") else ln
+        out += [(x, i > 0) for i, x in enumerate(_BREAK.split(ln))]
+    return out
+
+
+def starts_queue(text: str) -> bool:
+    """Any text that could be a "queue start:" line, whatever its case, spacing or punctuation."""
+    return bool(_START_TEXT.search(re.sub(r"[^a-z]", "", text.lower())))
+
+
 def queue_sessions(log: str) -> list:
-    """queue_screens.txt -> one dict per "queue start" line: its time, plan, code commit and the runs it trained (its
-    "train <run>.yaml" lines). A train line before any start line belongs to no session and is kept under None. A
-    "queue start:" line that does not parse still starts a session, with plan and commit None ("unparsed"): its train
-    lines are never credited to the session before it. A run of NUL bytes ends a line: a power cut's NUL tail glues the
-    cut session's last line in front of the next line written (pc/wsl/boot.d/40_screens.sh)."""
-    out = [{"time": None, "plan": None, "commit": None, "trained": []}]
-    for ln in log.replace("\x00", "\n").splitlines():
+    """queue_screens.txt -> one dict per "queue start" line: its time, plan, code commit, the runs it trained (its
+    "train <run>.yaml" lines) and each train line's time ("train_times"). A train line before any start line belongs to
+    no session and is kept under None. Fails closed, never crediting a train line to the session before it, when:
+    a line that could be a start line does not parse (it starts a session of its own, plan and commit None,
+    "unparsed", with the time its line begins with, else None); a piece that follows a NUL run or a lone CR inside a
+    line does not begin with a time stamp (it may be the rest of a start line the cut split: an unparsed session with
+    time None)."""
+    out = [{"time": None, "plan": None, "commit": None, "trained": [], "train_times": []}]
+    for ln, after in log_fragments(log):
         m = _START.fullmatch(ln.strip())
         if m:
-            out.append({"time": m.group(1), "plan": m.group(2), "commit": m.group(3), "trained": []})
+            out.append({"time": m.group(1), "plan": m.group(2), "commit": m.group(3), "trained": [], "train_times": []})
             continue
-        if "queue start:" in ln:
-            t = _STAMP.match(ln.strip())
-            out.append({"time": t.group(0) if t else None, "plan": None, "commit": None, "trained": [], "unparsed": True})
+        if starts_queue(ln) or (after and ln.strip() and not _STAMP.match(ln)):
+            t = _STAMP.match(ln.strip()) if starts_queue(ln) else None
+            out.append({"time": t.group(0) if t else None, "plan": None, "commit": None, "trained": [], "train_times": [],
+                        "unparsed": True})
             continue
         t = _TRAIN.fullmatch(ln.strip())
         if t:
-            out[-1]["trained"].append(t.group(1))
+            out[-1]["trained"].append(t.group(2))
+            out[-1]["train_times"].append(t.group(1))
     return out if out[0]["trained"] else out[1:]
+
+
+_TRAIN_TEXT = re.compile(r"(?:^|\s)train\s+(\S+)\.yaml")
+
+
+def hidden_train_lines(log: str, runs) -> list:
+    """A train text of one of runs that is not a whole train line of its own (glued after other text, inside a start
+    line, or naming a config in a directory; train_run logs "train <basename of the config>"): its session cannot be
+    told, so it is a problem."""
+    want, bad = set(runs), []
+    for ln, _ in log_fragments(log):
+        whole = _TRAIN.fullmatch(ln.strip())
+        for m in _TRAIN_TEXT.finditer(ln):
+            r = m.group(1).rsplit("/", 1)[-1]
+            if r in want and not (whole and whole.group(2) == m.group(1) == r):
+                bad.append(f"{r}: a train text that is not a whole train line: {ln.strip()[:100]}")
+    return bad
 
 
 def run_commits(sessions: list, runs) -> tuple:
@@ -242,12 +284,51 @@ def code_list_for(start: str, names) -> str | None:
     return best[1] if best else None
 
 
+def _when(stamp: str) -> datetime.datetime:
+    return datetime.datetime.strptime(stamp, "%Y-%m-%d %H:%M:%S")
+
+
+def list_problems(sessions: list, names, runs) -> tuple:
+    """Every queue start writes its code_sha256 list just before its start line (queue_screens.sh; nothing between
+    the two can refuse or exit). Each session with a time (any plan, parsed or not) is matched to its list
+    (code_list_for). -> ({session index: list name}, the problems): a list matched by two sessions; a list matched by
+    none (an orphan: its start line is not in the log) stamped after a session's start, or in a session with no time,
+    and at or before one of that session's train lines of runs (a lost or mangled start line whose train lines were
+    credited to the session before it)."""
+    got, bad = {}, []
+    for i, se in enumerate(sessions):
+        if se["time"]:
+            name = code_list_for(se["time"], names)
+            if name is not None:
+                got[i] = name
+    seen: dict = {}
+    for i, name in sorted(got.items()):
+        seen.setdefault(name, []).append(i)
+    bad += [f"{n}: the code list of two queue starts" for n, ix in sorted(seen.items()) if len(ix) > 1]
+    want = set(runs)
+    for n in sorted(names):
+        m = _LIST.fullmatch(n)
+        if not m or n in seen:
+            continue
+        t = datetime.datetime.strptime(m.group(1), "%Y%m%d_%H%M%S")
+        for se in sessions:
+            if se["time"] and not _when(se["time"]) < t:
+                continue
+            late = [(r, x) for r, x in zip(se["trained"], se["train_times"]) if r in want and t <= _when(x)]
+            if late:
+                bad.append(f"{n}: no queue start line for it, and {late[0][0]}'s train line at {late[0][1]} follows it")
+                break
+    return got, bad
+
+
 def parse_code_list(text: str) -> dict:
     out = {}
     for ln in text.splitlines():
         m = re.fullmatch(r"([0-9a-f]{64}) [ *](.+)", ln)
         if not m:
             raise ValueError(f"not a sha256sum line: {ln[:80]}")
+        if m.group(2) in out:
+            raise ValueError(f"{m.group(2)} listed twice")
         out[m.group(2)] = m.group(1)
     return out
 

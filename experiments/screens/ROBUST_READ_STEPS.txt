@@ -1,0 +1,25 @@
+ROBUST_READ_STEPS.txt: the order of the robustness reading (SCREENS.txt AMENDMENT SEEDS-103-105), records before
+values. Placeholders: PC_OUT the copy-back's output directory on the PC (robust_copy/ beside robust_copyback.sh, or
+OUT=...); Q the Mac directory that receives it; RUNS an empty Mac directory for the run files; REC the record file;
+ROBUST_REF the commit the robust group ran from (the robust clone's HEAD in Q/state.txt); OUTJ and TABLES the reading's
+outputs. Python is the project venv's python with -B; every robust_read.py command runs from experiments/screens.
+
+1. On the PC, in WSL:  bash robust_copyback.sh records
+   Writes PC_OUT fresh with records only: queue_screens.txt, code_lists/, queue_sha256.txt, state.txt, rc12.txt,
+   final_sha256.txt, no_final.txt. No tar and no value file (no bpb.jsonl, diag.jsonl, log.jsonl or c6 json).
+2. Copy PC_OUT to the Mac as Q (those seven entries only).
+3. On the Mac:  python robust_read.py record --sums Q/final_sha256.txt --no-final Q/no_final.txt --commit ROBUST_REF
+   --out REC
+4. On the Mac:  python robust_read.py check --record-robust REC --queue-copy Q
+   Exit 0 and one line "check passed: ..." go on. Exit 3 and "refused: ..." stop here: nothing of the runs is copied,
+   and a dated SCREENS.txt entry decides what follows.
+5. Only if step 4 exited 0, on the PC:  bash robust_copyback.sh runs
+   Refused unless PC_OUT holds step 1's files; adds robust_runs.tar and files_sha256.txt, changes nothing else.
+6. Copy PC_OUT/robust_runs.tar and PC_OUT/files_sha256.txt to the Mac into Q. This is the first step that brings a
+   value file (bpb.jsonl, diag.jsonl, log.jsonl, c6/*.json of seeds 101 to 105) to the Mac.
+7. On the Mac:  tar -xf Q/robust_runs.tar -C RUNS
+8. On the Mac:  python robust_read.py read --runs RUNS --record-robust REC --queue-copy Q --out OUTJ --tables TABLES
+   It runs the RC-12 guard, step 4's checks again and the run files check (RUNS holds exactly files_sha256.txt's
+   files, each with its sha256; a half-extracted tar refuses) before it opens anything; it is the first step that
+   opens a value file. Exit 3 and "refused: ..." open none.
+Steps 1 to 4 open no value and bring none to the Mac. Nothing else reads the run files.
