@@ -21,6 +21,9 @@ effort at 30M and under, each compared against much larger models on the same te
 
 ## Results so far (RC-12 dev split, graders as of 2026-11-03)
 
+RC-12 is "Real Chat, 12 turns" (coined 2026-09-23): 12-turn conversations in which the model's own earlier
+replies stay in the history.
+
 Every public chat model we scored fails; two closed frontier models run the same way pass. S7 is the state score
 (0 to 100) over seven state families; Level R needs its 95% CI lower bound at 40 and PERSIST at 0.40. Template
 render, three sampling seeds each, every reply from the model's own history. The three extra Falcon-H1-Tiny-90M

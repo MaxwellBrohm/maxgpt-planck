@@ -5606,3 +5606,17 @@ RESULTS. test_numbers14 --raw --panel --lik: PASS, 4,342 raw numbers compared (S
   mutants that were "not run" in the committed log (the rederive rules OWN, COMPOSE, BIND, greedy, foils, chance and
   p10 rank, and s12's role-cut share) are each killed by part D. logs/mutation_numbers14.txt re-recorded from this
   run. LOCK_STEPS A2's third item is done.
+
+
+STEP 16N (2026-11-29, Claude, the test's name written down; no rule changed; nothing under sealed/ or private/ read,
+listed or built; no model loaded).
+THE NAME. RC-12 was coined on 2026-09-23 as "real chat" and its expansion was never written in the repo. One line now
+  says it near the top of prereg/RC-12.draft.txt (between the title and the Status paragraph) and of rc12/SPEC.txt
+  (after its title line), and under the README's first RC-12 heading:
+    Name: RC-12 is "Real Chat, 12 turns" (coined 2026-09-23): 12-turn conversations in which the model's own earlier
+    replies stay in the history. The name changes no rule.
+  (The README's copy drops "Name:" and the last sentence.)
+PINS. Every test that reads the prereg's text, run after the edit: test_lock, test_lock_b, test_lock_c, test_lock_d,
+  test_oodh_wording, test_numbers14, lock_check.py check (draft): all PASS, so no pin moved and none was edited. The
+  lock-day path checked on the edited draft: every one of lock_finalize.edits' old strings is found exactly once (the
+  Status paragraph it rewrites is untouched), and the new line holds none of lock_check's draft markers.
