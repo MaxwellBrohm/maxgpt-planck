@@ -195,6 +195,20 @@ def test_registry_pins_the_notes():
     assert L2.ORDER2[:2] == ["S009", "S018"] and sorted(L2.ORDER2) == sorted(L2.SCREENS2)
 
 
+def test_committed_configs_pass_check(capsys):
+    """screens2.py check on the COMMITTED configs (no scratch tree; 2026-11-30, review nit 2: deleting S019's v8 train
+    block from s019_acd_g1_s1.yaml survived every other test here, as batch 1's test_screens_base_diag check test
+    does not let a batch 1 config drift). queue_screens2.sh runs the same check before every run; this is the test of it."""
+    import screens2
+    paths = L2.all_configs2()
+    names = {os.path.basename(p)[:-5] for p in paths}
+    assert len(paths) >= 56 and {f"base2_s{s}" for s in L2.SEEDS} <= names       # 56 at 2026-11-29 (SCREENS2.txt D)
+    assert {f"s019_{a}_g{g}_s1" for a in ("ac", "acd") for g in ("0.5", "1", "2")} <= names
+    assert screens2.main(["check"]) == 0
+    out = capsys.readouterr().out
+    assert "BAD " not in out and out.count("ok  ") == len(paths), out
+
+
 def test_registry_errors_caught_against_tokenizer_and_base(scratch, monkeypatch):
     """A registry typo would pass the registered-key check (the config follows the registry), so S014's ids are
     checked against the tokenizer and S017's split against BASE's seq_len and steps."""

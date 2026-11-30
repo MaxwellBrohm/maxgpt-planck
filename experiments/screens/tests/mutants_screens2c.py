@@ -59,4 +59,16 @@ MUTANTS_SCREENS2C = [
     # 2026-11-29, batch 2 kit fixes D: S019's two arms at v8 (ENGINE2), the 11-23 smoke's s019_acd over at micro 16
     ("l_s019_engine_dropped", LIB2, ', "S019.ac": "v8", "S019.acd": "v8"}', "}", "test_screens2.py"),
     ("l_s019_acd_alone", LIB2, ', "S019.ac": "v8", "S019.acd": "v8"}', ', "S019.acd": "v8"}', "test_screens2.py"),
+    # 2026-11-30 review nit 2: a committed config drifting from check2 (S019's v8 train block deleted)
+    ("y_s019_acd_engine_deleted", "experiments/S019_canon_acd/configs/s019_acd_g1_s1.yaml",
+     "train: {micro_batch: 8, grad_accum: 2}\n", "", "test_screens2.py"),
+    # 2026-11-30 review nit 1: step C runs the bitwise PaTH test on the 5070 and reads its kind of failure
+    ("c_c_bits_dropped", SX + "pc2/s2cuda.sh",
+     'timeout 1800 "$PY" -m pytest -q -p no:cacheprovider -rs test_screen2_path_speed.py > "$W/results/C_bits.txt" 2>&1\n',
+     ': > "$W/results/C_bits.txt"\n', "test_s2cuda_dry.py"),
+    ("c_c_bits_rc_ignored", SX + "pc2/s2cuda.sh", "[ $rc = 0 ] || ok=0\n[ \"$nsk\" = 0 ] || ok=0\n",
+     "[ \"$nsk\" = 0 ] || ok=0\n", "test_s2cuda_dry.py"),
+    ("c_c_bits_skips_ok", SX + "pc2/s2cuda.sh", '[ "$nsk" = 0 ] || ok=0\n', "", "test_s2cuda_dry.py"),
+    ("c_c_bits_kinds_swapped", SX + "pc2/s2cuda.sh", "nch=$(grep -c '^E .*AssertionError: BITS CHANGED'",
+     "nch=$(grep -c '^E .*AssertionError: BITS NONDETERMINISTIC'", "test_s2cuda_dry.py"),
 ]

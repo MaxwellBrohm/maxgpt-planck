@@ -15,7 +15,8 @@ fla/layers/path_attn.py, read for the REGISTERED CHECKS on 2026-10-19). Built on
                           queries moved to their chunk's start, keys to their chunk's end, and a right-to-left scan
                           moving every query block across one whole key chunk per step (vectorised over chunks).
                           2026-11-29 (SCREENS2 BATCH 2 KIT FIXES, E; the same arithmetic, bitwise equal to the 11-21
-                          form, test_screen2_path_speed.py): each step's blocks are one block diagonal, assembled once
+                          form on the CPU, test_screen2_path_speed.py; on CUDA that test is the 5070 kit's step C,
+                          not yet run there): each step's blocks are one block diagonal, assembled once
                           by Diagonals (no advanced-index write and none of its whole-tensor clones in backward); the
                           scan carries only the query blocks still moving (no cat); 1/sqrt(head_dim) is applied to q
                           when it is a power of two (exact: 8 at head_dim 64), not to the T x T logits.

@@ -11,6 +11,9 @@ scenario says, and its smoke2.py refuses an out_dir that is not empty, as gate_s
              (2026-11-22, port review note 4: rc 1 alone read a crash as the mutant caught).
   gpu_busy   the GPU stays above 3,000 MiB under the lock: 30 checks, then "DONE NOT OK" with nothing run (2026-11-22,
              port review note 5: the guard retried forever).
+  C bits     (2026-11-30, review nit 1) step C runs test_screen2_path_speed.py in its own pytest process and logs
+             "RESULT C bits" with the count of "BITS CHANGED" and "BITS NONDETERMINISTIC" failures and of CUDA-only
+             skips; a changed bit, an undecided (nondeterministic) case or a skipped CUDA case is "DONE NOT OK".
 Runs under bash (the PC's WSL bash is 5.x; the Mac's PATH bash is 5.x, /bin/bash 3.2 is run too).
 """
 from __future__ import annotations
@@ -51,7 +54,9 @@ if a[0] == "default_parity.py":
     rc = sc["B_rc"] if mut else sc["A_rc"]
     print("parity", "mutant" if mut else "new"); print("[default_parity] " + ("PASS" if rc == 0 else "FAIL")); sys.exit(rc)
 if a[:2] == ["-m", "pytest"]:
-    print("fake pytest", a[-1]); sys.exit(sc.get("pytest_rc", 0))
+    f = a[-1]
+    print("fake pytest", f); print(sc.get("pytest_out", {}).get(f, ""), end="")
+    print("fake summary " + f); sys.exit(sc.get("pytest_rc_of", {}).get(f, sc.get("pytest_rc", 0)))
 if a[0] == "screens2.py":
     st = a[a.index("--setting") + 1]
     open(os.environ["S2DRY_SETTING"], "w").write(st)
@@ -187,3 +192,27 @@ def test_a_busy_gpu_stops_after_30_checks(tmp_path):
 def test_stop_file_runs_nothing(tmp_path):
     log, calls = run(tmp_path, OK, stop=True)
     assert "STOP: ~/planck/STOP present" in log and log.rstrip().endswith("DONE NOT OK") and calls == ""
+
+BITS = "test_screen2_path_speed.py"
+CHANGED = ("E           AssertionError: BITS CHANGED logits cuda T 300 C 64 torch.float32: V1 repeats bitwise here and the "
+           "new form differs (a real change)\n")
+UNDECIDED = ("E           AssertionError: BITS NONDETERMINISTIC model cuda: V1 against V1 differs on this device (run-to-run "
+             "nondeterminism, not a code change; the test cannot decide)\n")
+SKIPS = "SKIPPED [24] test_screen2_path_speed.py:144: CUDA only (the 5070: kit step C)\n"
+
+def test_c_bits_runs_in_its_own_process(tmp_path):
+    log, calls = run(tmp_path, OK)
+    assert f"-m pytest -q -p no:cacheprovider -rs {BITS}\n" in calls        # alone: CUBLAS_WORKSPACE_CONFIG takes effect
+    r = results(log)
+    assert f"RESULT C bits rc 0 (want 0) changed 0 nondeterministic 0 cuda-skips 0 (want 0 0 0) fake summary {BITS}" in r
+    assert r[-1] == "DONE ok", log
+
+@pytest.mark.parametrize("out,rc,want", [(CHANGED, 1, "changed 1 nondeterministic 0 cuda-skips 0"),
+                                         (UNDECIDED, 1, "changed 0 nondeterministic 1 cuda-skips 0"),
+                                         (CHANGED + UNDECIDED, 1, "changed 1 nondeterministic 1 cuda-skips 0"),
+                                         (SKIPS, 0, "changed 0 nondeterministic 0 cuda-skips 1")])
+def test_c_bits_red_or_skipped_is_not_ok(tmp_path, out, rc, want):
+    log, _ = run(tmp_path, {**OK, "pytest_out": {BITS: out}, "pytest_rc_of": {BITS: rc}})
+    r = results(log)
+    assert f"RESULT C bits rc {rc} (want 0) {want} (want 0 0 0) fake summary {BITS}" in r, log
+    assert r[-1] == "DONE NOT OK", log

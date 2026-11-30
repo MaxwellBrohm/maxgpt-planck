@@ -1084,10 +1084,12 @@ the note's.)
      tiny shape, 20 draws (weights and tokens): BASE against BASE at the next draw failed the same summed-loss clause
      6 times, PaTH against BASE 5 times, and the per-draw ratio of the two summed-loss errors ran from 0.02 to 9.8,
      while the per-token loss error ratio PaTH/BASE ran 0.65 to 1.2 (no failure in 20). So PaTH's numerics are not
-     wrong; the clause was arbitrary. FIX (the bound x1.5 + 1e-4 is kept, nothing loosened): every term is a norm, as
-     logits and gradients always were; the loss term is the per-token loss vector's relative error; each term is the
-     median of 3 draws (draw 0 is the 11-23 draw), the same draws for both arms; the summed-loss error is printed, not
-     asserted. A CPU twin (test_path_bf16_against_fp32_cpu) runs the same rule on the Mac and is watched failing on a
+     wrong; the clause was arbitrary. FIX: the bound itself (x1.5 + 1e-4) is unchanged, but what it is applied to is
+     not, in two ways (worded exactly 2026-11-30, review nit 3; this used to say "nothing loosened"): (a) each term is
+     now the median of 3 draws (draw 0 is the 11-23 draw), the same draws for both arms, where it was one draw; (b)
+     the loss term is a different measure, the relative error of the per-token loss vector (a norm, as the logits and
+     gradient terms always were), where it was the signed summed-loss error. Both are argued above ((3): the summed
+     loss is a cancellation draw); the summed-loss error is printed, not asserted. A CPU twin (test_path_bf16_against_fp32_cpu) runs the same rule on the Mac and is watched failing on a
      new mutant, path_probs_fp8_under_autocast (PaTH's probabilities at fp8 only under autocast: per-token ratio 2.4
      to 3.9 on 6 draws), killed. What this test cannot do, said plainly: at these shapes even PaTH's whole core in
      bf16 moved the median per-token ratio only to about 1.05 (CPU, T 256), so it detects gross precision loss only;
@@ -1129,8 +1131,21 @@ the note's.)
      gradients of q, k, v, w and beta (5 shapes incl. GQA, both scale branches, recompute on and off) and a PaTH
      model's loss and every parameter gradient BITWISE equal on the CPU; a graph test finds no CopySlices, IndexPut
      or Cat node. CUDA bitwise equality is expected (the same matmul shapes, operands and order) but not shown on a
-     GPU: the rerun's C step reads it through test_cuda_path_bf16_against_fp32's printed draw-0 line, which should repeat
-     11-23's [tiny] PaTH logits and gradient errors (0.009078, 0.019036) and summed-loss error (2.745e-4). Mutants (b2_path): the faster
+     GPU. 2026-11-30 (review nit 1): matching printed digits (the draw-0 line of test_cuda_path_bf16_against_fp32
+     against 11-23's 0.009078, 0.019036 and 2.745e-4) cannot prove equal bits, so that is no longer the check. The
+     bitwise test is now device-parametrized (cpu, and cuda where there is one; the CUDA cases skip on the Mac) and
+     the kit's step C runs it in its own process on the 5070 ("RESULT C bits"), CUDA cases under
+     use_deterministic_algorithms(True, warn_only=True) with CUBLAS_WORKSPACE_CONFIG :4096:8. Each case runs the 11-21
+     form TWICE before the new one, so a red case names its kind: "BITS NONDETERMINISTIC" means the 11-21 form did
+     not repeat its own bits on that GPU, which is run-to-run nondeterminism and says nothing either way about the new
+     form (undecided, never read as a pass; the next step is to find the nondeterministic op, not to loosen the test);
+     "BITS CHANGED" means the 11-21 form repeated bitwise and the new form differs, a real change in the bits, which
+     sends the speed-up back for a tolerance test and its own dated entry (as a larger chunk would). Shown on the
+     Mac: a value-changing mutant (the scale on q at every head_dim) reads BITS CHANGED; a noise term in the 11-21
+     form reads BITS NONDETERMINISTIC; the plumbing run on MPS as a stand-in device found the logits and attend cases
+     bitwise equal there and the model case BITS NONDETERMINISTIC (the MPS model is not repeatable; MPS is not
+     CUDA and decides nothing for the 5070). The draw-0 line is still printed and can still be compared, as a
+     sanity read only. Mutants (b2_path): the faster
      form's six (path_diag_grad_upper, path_scan_stops_early, path_scan_keeps_done_block, path_scale_on_q_always,
      path_diag_index_put, path_no_scale_other) killed; path_products_bf16, path_scan_off_by_one and path_no_scale
      retargeted and killed; b2_path 48 of 48 as expected. MEASURED ON THE CPU (fp32, 8 threads, one micro-batch of
@@ -1155,8 +1170,21 @@ the note's.)
   Not in these figures, as before: smokes, replays, diag passes. S019 at v8 is unmeasured (its smokes in the rerun);
   the HOURS line for it stays the 10-12 one until then.
   WHAT ONLY THE 5070 CAN SETTLE: S021's tok/s with this code (step E's smoke), so its hours; whether CUDA gives the
-  same bits as the 11-21 form (step C's draw-0 numbers); whether s019_ac and s019_acd fit at v8 (step D); the module
+  same bits as the 11-21 form (step C's "RESULT C bits" line: rc 0, changed 0, nondeterministic 0, no CUDA case
+  skipped); whether s019_ac and s019_acd fit at v8 (step D); the module
   set on CUDA (step A). A further speed option that would change bits, and so is not taken: a larger chunk (fewer
   scan steps); it would need its own dated entry and a tolerance test instead of a bitwise one.
   STILL OWED after the rerun (PC PLAN step 3): the dated entry with its smoke lines; the logged ENGINE2 edit
   "S021.path": "m8" (or "m4"), then screens2.py build and check; HOURS from the measured tok/s.
+  REVIEW NITS (2026-11-30, Claude, Mac only; the independent review of the kit fixes passed with three nits, all fixed;
+  the PC was not contacted, no model was scored):
+    1  the PaTH bitwise test on CUDA: E above (device-parametrized, V1 twice first, kit step C "RESULT C bits").
+       Tests: test_screen2_path_speed.py gains test_bits_tells_nondeterminism_from_change (watched failing with V1 run
+       once); test_s2cuda_dry.py gains the step's own-process call and its four red or skipped cases. Mutants
+       c_c_bits_dropped, c_c_bits_rc_ignored, c_c_bits_skips_ok, c_c_bits_kinds_swapped (mutants_screens2c.py) killed;
+       b2_path's six speed-up mutants rerun against the new test, 6 of 6 as expected.
+    2  screens2.py check on the committed configs: test_screens2.py test_committed_configs_pass_check (watched failing
+       with s019_acd_g1_s1.yaml's train block deleted: "BAD s019_acd_g1_s1.yaml", the only red test in
+       test_screens2.py and test_screens2_look2.py); mutant y_s019_acd_engine_deleted killed.
+    3  C above says exactly what changed under the unchanged x1.5 + 1e-4 bound (median of 3 draws; per-token loss
+       error in place of the signed summed-loss error).

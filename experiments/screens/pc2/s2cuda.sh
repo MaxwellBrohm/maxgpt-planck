@@ -14,6 +14,11 @@
 #   C  CUDA unit tests of the new tree: harness/test_screen2_cuda.py and test_s3_docattn.py (the real flash varlen
 #      kernel on every batch 2 arm incl. S019's and S020's; the bitwise leak probes; the startup self-test; S021's bf16
 #      against fp32 on the mask engine, its leak probes, varlen refused, chunked fp32 on CUDA against fp64)   wants 0
+#      then, in its own process (CUBLAS_WORKSPACE_CONFIG before any cuBLAS handle), test_screen2_path_speed.py: S021's
+#      faster PaTH form against the 11-21 one, BITWISE on CUDA and the CPU (2026-11-30, review nit 1). Each case runs
+#      the 11-21 form twice first, so a red case says "BITS NONDETERMINISTIC" (the old form did not repeat on this GPU:
+#      undecided) or "BITS CHANGED" (it repeated and the new form differs: a real change). "RESULT C bits" counts each;
+#      wants rc 0 and no CUDA case skipped (a skip there means the bits were never compared on the GPU)
 #   C2 test_order0_cuda.py: attn_diag's rebuild equals each module on CUDA for every testutil arm (S021 included)
 #      wants 0
 #   D  eager smokes (smoke2.py, labelled smoke, never read): S019 s019_ac, s019_acd and S020 s020_raw, s020_post, s020_kv
@@ -93,6 +98,13 @@ timeout 3600 "$PY" default_parity.py --ref "$W/ref/harness" --new "$W/mut_b/harn
 [ $rc = 1 ] && grep -qx '\[default_parity\] FAIL' "$W/results/B.txt" || ok=0
 timeout 5400 "$PY" -m pytest -q -p no:cacheprovider test_screen2_cuda.py test_s3_docattn.py > "$W/results/C.txt" 2>&1
 rc=$?; say "RESULT C rc $rc (want 0) $(tail -1 "$W/results/C.txt")"; [ $rc = 0 ] || ok=0
+timeout 1800 "$PY" -m pytest -q -p no:cacheprovider -rs test_screen2_path_speed.py > "$W/results/C_bits.txt" 2>&1
+rc=$?; nch=$(grep -c '^E .*AssertionError: BITS CHANGED' "$W/results/C_bits.txt")
+nnd=$(grep -c '^E .*AssertionError: BITS NONDETERMINISTIC' "$W/results/C_bits.txt")
+nsk=$(grep -c 'CUDA only' "$W/results/C_bits.txt")
+say "RESULT C bits rc $rc (want 0) changed $nch nondeterministic $nnd cuda-skips $nsk (want 0 0 0) $(tail -1 "$W/results/C_bits.txt")"
+[ $rc = 0 ] || ok=0
+[ "$nsk" = 0 ] || ok=0
 timeout 3600 "$PY" -m pytest -q -p no:cacheprovider test_order0_cuda.py > "$W/results/C2.txt" 2>&1
 rc=$?; say "RESULT C2 rc $rc (want 0) $(tail -1 "$W/results/C2.txt")"; [ $rc = 0 ] || ok=0
 cd "$W/new/experiments/screens" || die "cd screens"
