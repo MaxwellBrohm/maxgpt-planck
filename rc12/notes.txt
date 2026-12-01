@@ -5915,3 +5915,42 @@ TESTS. test_pins_engines gains "pointer": every engines.json reason that names a
 NOT RUN. Anything under sealed/ or private/; anything on the PC; dev_extras14 (no number changed; the review's run and
   STEP 16T's agree byte for byte); A3's full check order and its other sweeps (the parent runs them on the export of
   C); an independent review of this step.
+
+STEP 16T-R2 (2026-12-01, Claude, the parent session, lock track A: a second independent review, of STEP 16T-R's commit
+eeb1a42, verdict "FIX 1", and its fix; text only (one .md sentence, one word of s10, this entry): no lock code changed
+since eeb1a42; nothing under sealed/ or private/ read, listed or built; no model loaded; no Planck model scored; no
+threshold, rule or s1 claim sentence changed).
+THE REVIEW. A fresh session on its own export of eeb1a42. It re-ran dev_extras14 --boot 10000 (extras14.json and .tsv
+  byte-identical to STEP 16T's and to the first review's; the committed log's 60 tier-1 rows equal field for field),
+  test_numbers14 with --raw, --panel and --lik (PASS, 5,092), the 16 tests that read pins.json, engines.json or
+  EXTRAS14, mutation_numbers14 (57 of 57), mutation_step14x (44 of 44), mutation_lock (132 of 132), lock_check (draft
+  PASS), and 22 mutants of its own (17 killed). It found every number of the header, s9, s10, s10b, s12 and STEP 16T's
+  tables equal to its recomputation, s1 untouched, and no threshold moved.
+ITS ONE FINDING, real, fixed: LOCK_STEPS.md section A's tier-1 bullet said engines.json was unchanged since C2, false
+  since STEP 16T-R re-pointed its four tier-1 reason strings; the bullet now says so.
+A NIT, fixed: s10 said "Single seeds go higher" and then named greedy runs, which are not sampling seeds; it now reads
+  "Single runs go higher". No number changed.
+NOT FIXED, KNOWN LIMITS (the review's uncounted items; it confirmed each value by its own run):
+  1 No test reads the header's quote of Max or s9's tier-1 sentence.
+  2 test_numbers14's part D re-derives NINE, LOOKUP, T0, OWN_ungated, R, S7 and loop from the raw runs, but no Level A
+    key (CORR:U, C_noupd, C_twoslot, BIND) and no persist rate: the tier-1 Level A bests of s10 and s12 and the log's
+    persist rows are pinned to the log only. They equal three separate runs of dev_extras14 (STEP 16T's and both
+    reviews'), byte for byte. The same holds for every earlier extra.
+  3 No run's meta file carries the model revision, so nothing on the Mac ties pins.json's revisions to the stored
+    runs (every row, not only tier 1).
+  4 The log's five new persist rows carry per-rule rate keys that hold 5 rule names of fam_persist.py, as its 15
+    earlier persist rows do: the scorer's layout, kept.
+  5 s12's Loom-Weave-4 and MNN-Pocket-0.3B entries keep their plan-tense parity sentence beside the result sentence.
+TOLD TO MAX AFTER HIS WORD (2026-12-01 about 00:15 EST, in the session; STEP 16T quotes the question he answered):
+  that single runs reach 0.625 on C_noupd (10 of 16 units; Qwen3.5-2B template seed 3, LFM2-2.6B-Exp template seed 3
+  and plain seed 1), which the question had not said; that its "0.06 or less" for the rows at or below 0.6B is 0.0625
+  pooled, with single runs to 0.125; that no bar reads a single run and the recommendation is unchanged; and that he
+  can still say no before the sealed session. He had not replied when this was committed.
+RUNS (Mac, EST, 2026-12-01). On a frozen copy of the edited tree, under the heavy lock: test_numbers14 with the three
+  raw copies, 00:07:51 to 00:07:56: PASS, 5,092; mutation_numbers14, 00:07:56 to 00:12:14: 57 of 57, 0 not run,
+  baseline exit 0; mutation_step14x, 00:12:14 to 00:12:49: 44 of 44. On the worktree, each alone, all exit 0:
+  test_lock, test_lock_b, test_lock_c, test_lock_d (PASS), test_oodh_wording (0 failures), test_pins_engines,
+  test_dev_extras14 (PASS), test_numbers14 with the three raw copies (PASS, 5,092), lock_check.py check (draft: PASS);
+  test_numbers14 and lock_check.py check again after this entry was written, before the commit.
+NOT RUN. Anything under sealed/ or private/; anything on the PC; A3's full check order (the parent runs it on the
+  export of C); an independent review of this step.

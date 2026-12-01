@@ -1447,7 +1447,7 @@ becomes training text). The two share the label D8 by accident.
     and LFM2-2.6B-Exp is a separate checkpoint (LFM2-2.6B plus reinforcement learning, with LFM2-2.6B's
     configuration, tokenizer and template; s12). Pooled over their sampling seeds, as the bars read, none reaches
     0.60 on any key: best 0.302 (CORR:U, Qwen3.5-2B template), 0.521 (C_noupd, LFM2-2.6B-Exp plain), 0.354
-    (C_twoslot, Qwen3.5-2B template), 0.278 (BIND, Qwen3.5-2B template). Single seeds go higher: 0.469 (CORR:U,
+    (C_twoslot, Qwen3.5-2B template), 0.278 (BIND, Qwen3.5-2B template). Single runs go higher: 0.469 (CORR:U,
     Qwen3.5-2B template greedy), 0.625 (C_noupd: Qwen3.5-2B template seed 3, LFM2-2.6B-Exp template seed 3 and plain
     seed 1), 0.562 (C_twoslot, Qwen3.5-2B template greedy), 0.433 (BIND, Qwen3.5-2B template greedy).
 
