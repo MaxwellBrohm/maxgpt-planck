@@ -2,16 +2,16 @@ baseline: pass
 KILLED    shards.py: parts concatenated | test_dev_batch_shards.py: FAIL equal in order: greedy files differ from one process
 KILLED    shards.py: contiguous slices | test_dev_batch_shards.py: IndexError: list index out of range
 KILLED    shards.py: config unchecked | test_dev_batch_shards.py: FAIL refuse: a part with another config was merged (0)
-KILLED    shards.py: parts left after the merge | test_dev_batch_shards.py: FAIL equal in order: left behind ['<tmp>/rc12_shards_16mksuy8/a/SAMPLER/plain
+KILLED    shards.py: parts left after the merge | test_dev_batch_shards.py: FAIL equal in order: left behind ['<tmp>/rc12_shards_8bj8_tv6/a/SAMPLER/plain
 KILLED    shards.py: seconds of one | test_dev_batch_shards.py: FAIL equal in order: shard fields 3 [1.5, 2.25, 0.0]
 KILLED    shards.py: batches of one | test_dev_batch_shards.py: FAIL equal in order: shard fields 3 [1.5, 2.25, 0.0]
 KILLED    shards.py: N 1 accepted | test_dev_batch_shards.py: FAIL refuse: N 1 (0)
 KILLED    shards.py: a string shards value accepted | test_dev_batch_shards.py: TypeError: '>' not supported between instances of 'str' and 'int'
 KILLED    dev_batch.py: a cut run is never merged | test_dev_batch_shards.py: FAIL equal cut then merged: greedy files differ from one process
 KILLED    dev_batch.py: a sharded model runs without --shard | test_dev_batch_shards.py: FAIL refuse: no --shard (0)
-KILLED    dev_batch.py: a done part replayed | test_dev_batch_shards.py: OSError: [Errno 66] Directory not empty: '<tmp>/rc12_shards_jho7p5ok/a/SAMPLE
+KILLED    dev_batch.py: a done part replayed | test_dev_batch_shards.py: OSError: [Errno 66] Directory not empty: '<tmp>/rc12_shards_y3ntxwhw/a/SAMPLE
 KILLED    dev_batch.py: twin merged on dev | test_dev_batch_shards.py: FAIL merge: shard 2 failed
-KILLED    dev_batch.py: the last part does not merge | test_dev_batch_shards.py: FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/rc12_shards_ou
+KILLED    dev_batch.py: the last part does not merge | test_dev_batch_shards.py: FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/rc12_shards_2b
 KILLED    verify_dev_runs.py: C1 shards unchecked | test_dev_batch_shards.py: FAIL verify: C1 shards check (under e3 ok True, under e1 [])
 KILLED    shards.py: review M13: the merged meta drops max_batch | test_dev_batch_shards.py: FAIL equal in order: merged meta lacks ['max_batch']
 KILLED    engines.json: minimind-3 not at its float16 | test_pins_engines.py: FAIL pairs: jingyaogong/minimind-3 engines dtype bfloat16 != pinned float16
@@ -42,4 +42,5 @@ KILLED    dev_extras14.py: 16T: a tier-1 row not scored | test_dev_extras14.py: 
 KILLED    dev_extras14.py: 16T: tier-1 rows not in size order | test_dev_extras14.py: FAIL list: not in size order [4984192, 9968128, 9976832, 14957568, 15735168, 22827840, 25178752, 28844544, 30683520, 555
 KILLED    dev_extras14.py: 16T: the smallest tier-1 row not scored | test_dev_extras14.py: FAIL list: missing ['Loom-Weave-4'], extra [], 19 entries
 KILLED    pins.json: 16T: a "tier1" key left in pins.json | test_pins_engines.py: FAIL tier1: pins.json still has a "tier1" key ['Qwen/Qwen3.5-2B'] (its rows moved into models with their dev numbers, ST
-MUTANTS killed 43/43
+KILLED    engines.json: 16T review: a reason names pins.json tier1 | test_pins_engines.py: FAIL pointer: Qwen/Qwen3.5-2B reason names pins.json 'tier1', a key pins.json does not have
+MUTANTS killed 44/44

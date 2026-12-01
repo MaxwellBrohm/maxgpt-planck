@@ -26,6 +26,25 @@ KILLED prereg s12 tier-1 LOOKUP: exit 1; FAIL C prereg lacks: or meets the LOOKU
 KILLED prereg s12 tier-1 at or below 0.6B: exit 1; FAIL C prereg lacks: are at 0.062 or less on every Level A content key on both renders
 KILLED prereg s10b tier-1 P bound: exit 1; FAIL C prereg lacks: P at most 0.750, X at most 0.035
 KILLED notes tier-1 table cell: exit 1; FAIL C notes.txt lacks dev_template line: LFM2-2.6B-Exp        42.96 28.97 0.178 0.328 0.189 0.410 0.888 0.167 0.312 0.444 0.951  0.000 0.590 0.014
+KILLED prereg s12 Qwen3.5-2B plain empty share: exit 1; FAIL C prereg lacks: (0.155 of Qwen3.5-2B's plain replies have no word characters)
+KILLED prereg s12 at or below 0.6B single seeds: exit 1; FAIL C prereg lacks: pooled (single seeds at most 0.125)
+KILLED prereg s12 nearest pooled value: exit 1; FAIL C prereg lacks: The nearest value to a Level A bar is in LFM2-2.6B-Exp's plain render, which the clause never reads: CORR:C_noupd 0.521 pooled ov
+KILLED prereg s12 single seeds at that key: exit 1; FAIL C prereg lacks: reach 0.625 on that key in three places
+KILLED prereg s12 best S7 at or below 0.6B: exit 1; FAIL C prereg lacks: (at or below 0.6B at most 4.53, MNN-Pocket-0.3B)
+KILLED prereg s12 the nonzero extra LOOKUP: exit 1; FAIL C prereg lacks: every scored extra 0.000 except Qwen3.5-2B's 0.007
+KILLED prereg s10b tier-1 LOOKUP CI: exit 1; FAIL C prereg lacks: LOOKUP 0.000 on four and 0.007 on Qwen3.5-2B (CI 0.000 to 0.042)
+KILLED prereg s10b tier-1 P list: exit 1; FAIL C prereg lacks: P is passed often (Qwen3.5-2B 0.750, LFM2-2.6B-Exp 0.660, LFM2.5-1.2B-Instruct 0.500)
+KILLED prereg s10b tier-1 highest X: exit 1; FAIL C prereg lacks: X almost never (Loom-Weave-4's 0.035 is the highest, with P 0.007)
+KILLED prereg s10b tier-1 highest X's P: exit 1; FAIL C prereg lacks: X almost never (Loom-Weave-4's 0.035 is the highest, with P 0.007)
+KILLED prereg s10b tier-1 best seed: exit 1; FAIL C prereg lacks: Their highest single seed or render is 0.021 (Qwen3.5-2B template seed 1)
+KILLED prereg s10 best rate unscoped: exit 1; FAIL C s10: best dev rate of any model 0.312 (CORR:U) is below 0.469 (Qwen3.5-2B template greedy)
+KILLED prereg s10 best rate below a recorded one: exit 1; FAIL C s10: best dev rate of any model scored before the tier-1 rows 0.291 (CORR:U) is below 0.292 (LFM2-2.6B template mean3)
+KILLED prereg s10 not said pooled: exit 1; FAIL C s10: a single seed reaches 0.6; "no tested model reached it" must say pooled
+KILLED prereg s10 tier-1 pooled best: exit 1; FAIL C prereg lacks: Pooled over their sampling seeds, as the bars read, none reaches 0.60 on any key: best 0.302 (CORR:U, Qwen3.5-2B template), 0.521
+KILLED prereg s10 tier-1 single best: exit 1; FAIL C prereg lacks: 0.469 (CORR:U, Qwen3.5-2B template greedy)
+KILLED prereg s12 pins.json tier1 pointer: exit 1; FAIL C s12 points to pins.json 'tier1', a key pins.json does not have
+KILLED tier-1 row's pooled LOOKUP above its seeds: exit 1; FAIL C s10b: a tier-1 pooled LOOKUP is above its best single seed
+KILLED tier-1 row pooled at the Level A bar: exit 1; FAIL C s10: a pooled Level A rate reaches 0.6, but s10 says no tested model reached it
 KILLED tier-1 seed loop rate off its raw run: exit 1; FAIL D Qwen3.5-2B template 2 loop: rederived 0.027701965065502182 recorded 0.037701965065502184
 KILLED rederive: OWN ungated: exit 1; FAIL D Veyra2-Blueberry-5M-Instruct template 1 OWN: rederived 0.020833333333333332 recorded 0.0
 KILLED rederive: COMPOSE in TWOHOP: exit 1; FAIL D Veyra2-Blueberry-5M-Instruct template 3 TWOHOP: rederived 0.015625 recorded 0.020833333333333332
@@ -37,4 +56,4 @@ KILLED prereg s12 role-cut share: exit 1; FAIL D prereg s12 lacks minimind-3's b
 KILLED rederive: p10 rank: exit 1; FAIL D lik Qwen/Qwen2.5-0.5B-Instruct template BIND: rederived -4.583160877227783 recorded -4.697037696838379
 PASSED gate: no row marked passes: exit 0 (want 0); ['test_numbers14: PASS; raw numbers compared: 5092']
 KILLED gate: one row marked not regraded: exit 1 (want 1); FAIL A minimind-3 ci  : not regraded (a mutant's mark)
-mutation_numbers14: 38 / 38 right (2 of them the gate's pass and fail), 0 not run, baseline exit 0
+mutation_numbers14: 57 / 57 right (2 of them the gate's pass and fail), 0 not run, baseline exit 0

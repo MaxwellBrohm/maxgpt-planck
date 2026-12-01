@@ -21,6 +21,9 @@ rc12/engines.json. No model, no network: reads the two files only.
              carry it (Apache-2.0-based, royalty-free, not gated; commercial use above a revenue threshold is not
              licensed, which an evaluation is not); since review r1 (2026-11-19) only on a LiquidAI/ repo, so it
              widens no other pin
+  pointer    (review of STEP 16T, 2026-11-30) every engines.json reason that names a part of pins.json ("pins.json
+             models", "pins.json skipped") names a key pins.json has: the four tier-1 reasons said "pins.json tier1"
+             after STEP 16T removed that key
   python -B test_pins_engines.py [--pins F] [--engines F]   (exit 1 on any failure)"""
 import argparse
 import json
@@ -127,6 +130,10 @@ def check(pins, eng):
                                  or bool(e.get("trust_remote_code")) != bool(p.get("custom_code"))):
             fails.append(f"tier1: {m} engines entry {e and (e.get('engine'), e.get('parity'), e.get('dtype'))} vs "
                          f"vllm, {want}, {p.get('checkpoint_dtype')}")
+    for m, x in em.items():                                         # review of STEP 16T: no stale pins.json key
+        for k in re.findall(r'pins\.json "?([A-Za-z_][A-Za-z0-9_]*)', x.get("reason", "")):
+            if k not in pins:
+                fails.append(f"pointer: {m} reason names pins.json {k!r}, a key pins.json does not have")
     return fails
 
 

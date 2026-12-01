@@ -5856,3 +5856,62 @@ NOT RUN. Anything under sealed/ or private/; anything on the PC from this sessio
   mutation_e2e, mutation_lock, mutation_regrade and the rest: no code they test changed); the pc suite; an
   independent review of this step. The tier-1 rows' own likelihood rows do not exist (s4's rows are the 12 models of
   STEP 14N) and were not asked for.
+
+STEP 16T-R (2026-11-30, Claude, lock track A: an independent review of STEP 16T's commit dcbdf44, verdict "FIX 4", and
+its fixes; nothing under sealed/ or private/ read, listed or built; no model loaded; no Planck model scored; no
+threshold, rule or s1 claim sentence changed, Max's word of STEP 16T stands as recorded).
+THE REVIEW. It re-ran dev_extras14 --boot 10000 on its own export (extras14.json and .tsv byte-identical to STEP 16T's;
+  the committed log's 239 non-meta rows equal field for field), test_numbers14 with --raw, --panel and --lik (PASS,
+  5,092), the 16 tests that read pins.json, engines.json or EXTRAS14, mutation_numbers14 (38 of 38), mutation_step14x
+  (43 of 43), mutation_lock (132 of 132) and lock_check (draft PASS), and 32 mutants of its own (17 killed). Its four
+  findings, each checked here and each real:
+  1 s10, the re-anchor result: "no tested model reached it" and "the best dev rate of any model, render or seed is
+    0.312 (CORR:U), 0.500 (C_noupd), 0.438 (C_twoslot), 0.200 (BIND)" were made false by the tier-1 rows the same
+    commit added (single seeds 0.469, 0.625, 0.562, 0.433; 0.625 on C_noupd reaches 0.60 on a single seed). Fixed in
+    wording only: "no tested model reached it pooled over its sampling seeds, as the bars read" (the phrase the rule
+    asks for kept whole; pooled is how every bar reads, s10 and s12, and the tier-1 pooled best is 0.521), and both
+    "best dev rate" sentences scoped to "any model scored before the tier-1 rows" (the first, under the graders of
+    2026-10, was true then and is scoped for the same reading). The rule, its reference (LFM2-2.6B and its own dev
+    numbers) and the four 0.60 thresholds are unchanged.
+  2 s12: "the revision pinned in rc12/pins.json "tier1"" named a key STEP 16T removed; now "pinned in rc12/pins.json".
+  3 engines.json: the four tier-1 reasons said "revision pinned in rc12/pins.json tier1"; now "pins.json models (since
+    STEP 16T)". STEP 16T's "engines.json unchanged" is corrected by this: those four strings change, no engine,
+    dtype, family or parity does.
+  4 eight s12 and s10b numbers unpinned by any test (all correct): now pinned (below).
+  Not changed, with the reason: the header, s9 and the older s10 numbers stay untested, as before (no test reads s9 or
+  the header); revision hashes and the log's persist rows and meta status stay as every earlier extra's; the persist
+  rows' keys are the scorer's own rule labels in the layout of 86b389a's log (15 earlier occurrences), not text
+  written by a step; "at 0.062 or less" for a maximum of exactly 0.0625 is the 3-decimal rounding every bound in
+  these paragraphs uses (so are "CORR:U at most 0.302" for 0.3021 and "C_twoslot at most 0.354" for 0.3542), kept
+  for consistency, with 0.0625 written in STEP 16T above; rc12/FRONTIER.md's "the best public model" is that
+  document's reading of 2026-11-03, a dated record.
+TESTS. test_pins_engines gains "pointer": every engines.json reason that names a pins.json key ("pins.json models")
+  names one pins.json has; on dcbdf44's engines.json it fails the four tier-1 reasons, on this tree it passes.
+  test_numbers14 part C gains check_16t_review: the eight numbers (Qwen3.5-2B's plain empty share 0.155; the two at
+  or below 0.6B, single seeds at most 0.125; the nearest pooled value, LFM2-2.6B-Exp plain CORR:C_noupd 0.521, and the
+  three single seeds at 0.625 on that key; the best S7 at or below 0.6B, 4.53; the one nonzero extra LOOKUP,
+  Qwen3.5-2B's 0.007; s10b's tier-1 LOOKUP CI 0.000 to 0.042, the P list, the highest X 0.035 with its P 0.007 and the
+  best seed 0.021), s10's tier-1 pooled and single-seed bests, two checks on s10's sentences under the lock's graders
+  (each "best dev rate" value bounds every recorded rate in its scope, the tier-1 rows included unless the sentence
+  says "scored before the tier-1 rows"; the panel log keeps mean3 rows only, so this is a lower-bound check; and once
+  any recorded single seed reaches s10's threshold, "no tested model reached it" must say pooled, and no pooled rate
+  may reach it), a tier-1 pooled LOOKUP not above its best seed, and no s12 pointer to a pins.json key that is gone.
+  On dcbdf44's prereg it fails exactly findings 1 and 2 (six lines: the pooled wording, the four s10 rates below
+  0.469, 0.625, 0.562 and 0.433, the "tier1" pointer).
+  mutation_numbers14 gains 19 mutants (each of the eight numbers and the X's P, the s10 scope removed, an s10 rate
+  below a recorded one, "pooled" removed, a tier-1 pooled and a single best, the "tier1" pointer back, and two log
+  mutants: a tier-1 pooled LOOKUP above its seeds, a tier-1 pooled rate at 0.60, each killed by its own new line).
+  mutation_step14x gains one: a tier-1 reason naming pins.json tier1 (killed by test_pins_engines' pointer).
+  On a frozen copy of the tree (the tracked files, pipeline/ left out), under the heavy lock, 2026-11-30 EST:
+  test_numbers14 --raw <the STEP 16T scratch root> --panel <the STEP 16M public copy> --lik <the 12 model folders>,
+  23:16:12 to 23:16:17: PASS, 5,092 raw numbers compared. mutation_numbers14 with the same three, 23:16:17 to
+  23:20:38: baseline PASS (5,092), 57 of 57 right (2 the gate's pass and fail), 0 not run; logs/mutation_numbers14.txt
+  re-recorded from it. mutation_step14x, 23:20:38 to 23:21:13: baseline pass, 44 of 44 killed
+  (logs/mutation_step14x.txt, temp paths masked as <tmp>). By hand, test_numbers14 on logs with each new log mutant:
+  each fails on its own new line.
+  mutation_lock on the same frozen copy, 23:21:24 to 23:34:57: baseline pass, 132 of 132 killed (its log not
+  re-recorded: no lock code changed). On the worktree after the edits, each alone, all exit 0: the 21 tests STEP 16T
+  lists, test_numbers14 with the three raw copies (PASS, 5,092) and lock_check.py check (draft: PASS).
+NOT RUN. Anything under sealed/ or private/; anything on the PC; dev_extras14 (no number changed; the review's run and
+  STEP 16T's agree byte for byte); A3's full check order and its other sweeps (the parent runs them on the export of
+  C); an independent review of this step.

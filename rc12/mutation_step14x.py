@@ -2,7 +2,8 @@
 dev_batch.py --shard, verify_dev_runs C1), the extras' configs (engines.json, pins.json against test_pins_engines.py)
 and dev_extras14.py's model list (test_dev_extras14.py); since STEP 16P (2026-11-19) also the tier-1 rows named
 before the lock (pins.json tier1 and their engines.json entries, test_pins_engines.py tier1), and since STEP 16T
-(2026-11-30) their move into pins.json models and dev_extras14.EXTRAS14. Each mutant replaces one text in a scratch copy of rc12 (the
+(2026-11-30) their move into pins.json models and dev_extras14.EXTRAS14 (and, from its review, no engines.json reason
+naming a pins.json key that is gone). Each mutant replaces one text in a scratch copy of rc12 (the
 *.py and *.json files and dev/), then the three tests run there; KILLED = one of them exits non-zero. The unmutated
 copy must pass; MALFORMED = the text is not found exactly once. No model. The queue's shard and run-file mutants are
 in mutation_queue.py; the launcher's in extras/mut_rc12x.py.
@@ -86,6 +87,8 @@ MUTANTS = [
     (X, '"Veyra2-Mango-30M-Instruct", "Loom-Weave-4", "minimind-3", ', '"Veyra2-Mango-30M-Instruct", "minimind-3", ',
      "16T: the smallest tier-1 row not scored"),
     (P, ' "_tier1": "', ' "tier1": {"Qwen/Qwen3.5-2B": {}},\n "_tier1": "', "16T: a \"tier1\" key left in pins.json"),
+    (E, 'pinned in rc12/pins.json models (since STEP 16T). Same family as Qwen3.5-0.8B',
+     'pinned in rc12/pins.json tier1. Same family as Qwen3.5-0.8B', "16T review: a reason names pins.json tier1"),
 ]
 
 

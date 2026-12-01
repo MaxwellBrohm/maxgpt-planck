@@ -59,6 +59,7 @@ def lik_is(model, render):
     return lambda r: r["model"] == model and r["render"] == render
 
 
+P12 = "prereg/RC-12.draft.txt"
 MUTANTS = [
     ("R off its families", jl("extras14_20261119.jsonl", is_("mean3", "minimind-3", "template"),
                                lambda r: setk(r, ["R"], r["R"] + 0.01)), False),
@@ -110,6 +111,39 @@ MUTANTS = [
     ("prereg s10b tier-1 P bound", tx("prereg/RC-12.draft.txt", "P at most 0.750", "P at most 0.749"), False),
     ("notes tier-1 table cell", tx("rc12/notes.txt", "LFM2-2.6B-Exp        42.96 28.97",
                                    "LFM2-2.6B-Exp        42.96 28.98"), False),
+    # the review of STEP 16T (2026-11-30): the numbers it found unpinned, s10's re-anchor sentences, s12's pins pointer
+    ("prereg s12 Qwen3.5-2B plain empty share", tx(P12, "(0.155 of Qwen3.5-2B's plain", "(0.154 of Qwen3.5-2B's plain"),
+     False),
+    ("prereg s12 at or below 0.6B single seeds", tx(P12, "(single seeds at most 0.125)", "(single seeds at most 0.124)"),
+     False),
+    ("prereg s12 nearest pooled value", tx(P12, "0.521 pooled over seeds 1-3", "0.520 pooled over seeds 1-3"), False),
+    ("prereg s12 single seeds at that key", tx(P12, "on that key in three places", "on that key in two places"), False),
+    ("prereg s12 best S7 at or below 0.6B", tx(P12, "(at or below 0.6B at most 4.53, MNN",
+                                               "(at or below 0.6B at most 4.52, MNN"), False),
+    ("prereg s12 the nonzero extra LOOKUP", tx(P12, "except Qwen3.5-2B's 0.007", "except Qwen3.5-2B's 0.008"), False),
+    ("prereg s10b tier-1 LOOKUP CI", tx(P12, "(CI 0.000 to 0.042)", "(CI 0.000 to 0.041)"), False),
+    ("prereg s10b tier-1 P list", tx(P12, "(Qwen3.5-2B 0.750, LFM2-2.6B-Exp 0.660",
+                                     "(Qwen3.5-2B 0.750, LFM2-2.6B-Exp 0.661"), False),
+    ("prereg s10b tier-1 highest X", tx(P12, "Loom-Weave-4's 0.035", "Loom-Weave-4's 0.034"), False),
+    ("prereg s10b tier-1 highest X's P", tx(P12, "is the highest, with P 0.007", "is the highest, with P 0.006"), False),
+    ("prereg s10b tier-1 best seed", tx(P12, "is 0.021 (Qwen3.5-2B template seed 1)",
+                                        "is 0.021 (Qwen3.5-2B template seed 2)"), False),
+    ("prereg s10 best rate unscoped", tx(P12, "the best dev rate of any model scored before\n    the tier-1 rows, render "
+                                              "or seed is 0.312", "the best dev rate of any model, render or\n    seed "
+                                              "is 0.312"), False),
+    ("prereg s10 best rate below a recorded one", tx(P12, "render or seed is 0.312 (CORR:U), 0.500 (C_noupd), 0.438",
+                                                     "render or seed is 0.291 (CORR:U), 0.500 (C_noupd), 0.438"), False),
+    ("prereg s10 not said pooled", tx(P12, "no tested model reached it pooled over its sampling seeds, as the bars read:",
+                                      "no tested model reached it:"), False),
+    ("prereg s10 tier-1 pooled best", tx(P12, "0.278 (BIND, Qwen3.5-2B template)", "0.277 (BIND, Qwen3.5-2B template)"),
+     False),
+    ("prereg s10 tier-1 single best", tx(P12, "0.469 (CORR:U,", "0.468 (CORR:U,"), False),
+    ("prereg s12 pins.json tier1 pointer", tx(P12, "pinned in rc12/pins.json, in its",
+                                              'pinned in rc12/pins.json "tier1", in its'), False),
+    ("tier-1 row's pooled LOOKUP above its seeds", jl("extras14_20261119.jsonl", is_("mean3", "Qwen3.5-2B", "plain"),
+                                                      lambda r: setk(r, ["F_LOOKUP"], 0.5)), False),
+    ("tier-1 row pooled at the Level A bar", jl("extras14_20261119.jsonl", is_("mean3", "LFM2-2.6B-Exp", "plain"),
+                                                lambda r: setk(r, ["CORR:C_noupd"], 0.6)), False),
     ("tier-1 seed loop rate off its raw run", jl("extras14_20261119.jsonl",
                                                 lambda r: is_("per_seed", "Qwen3.5-2B", "template")(r) and r["seed"] == "2",
                                                 lambda r: setk(r, ["loop"], r["loop"] + 0.01)), True),

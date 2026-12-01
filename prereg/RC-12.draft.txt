@@ -1437,12 +1437,13 @@ becomes training text). The two share the label D8 by accident.
     5, voice 2, self-copy 1, guess 1, hedge 1). After the audit: 0.250, 0.312, 0.271, 0.089, still below 0.60, and
     below 0.60 even if every failing unit whose reply names its gold anywhere were counted right (0.479, 0.562,
     0.417, 0.322). So each of the four thresholds is 0.60 (above),
-    and no tested model reached it: the best dev rate of any model, render or seed is 0.281 (CORR:U), 0.500
-    (C_noupd), 0.312 (C_twoslot), 0.133 (BIND). Under the lock's graders (the Nov 3 amendments and lock step A2;
+    and no tested model reached it pooled over its sampling seeds, as the bars read: the best dev rate of any model
+    scored before the tier-1 rows, render or seed is 0.281 (CORR:U), 0.500 (C_noupd), 0.312 (C_twoslot), 0.133
+    (BIND). Under the lock's graders (the Nov 3 amendments and lock step A2;
     rc12/notes.txt STEP 16; lock step A2b, s6 (x), moves none of these rates) LFM2-2.6B reads 0.292, 0.375, 0.333 and
-    0.133, still below 0.60, so the rule leaves each threshold at 0.60; the best dev rate of any model, render or seed
-    is 0.312 (CORR:U), 0.500 (C_noupd), 0.438 (C_twoslot), 0.200 (BIND). The tier-1 rows (s12; scored 2026-11-30,
-    rc12/notes.txt STEP 16T) are reported extras, not the rule's reference: the rule reads LFM2-2.6B's numbers above,
+    0.133, still below 0.60, so the rule leaves each threshold at 0.60; the best dev rate of any model scored before
+    the tier-1 rows, render or seed is 0.312 (CORR:U), 0.500 (C_noupd), 0.438 (C_twoslot), 0.200 (BIND). The tier-1
+    rows (s12; scored 2026-11-30, rc12/notes.txt STEP 16T) are reported extras, not the rule's reference: the rule reads LFM2-2.6B's numbers above,
     and LFM2-2.6B-Exp is a separate checkpoint (LFM2-2.6B plus reinforcement learning, with LFM2-2.6B's
     configuration, tokenizer and template; s12). Pooled over their sampling seeds, as the bars read, none reaches
     0.60 on any key: best 0.302 (CORR:U, Qwen3.5-2B template), 0.521 (C_noupd, LFM2-2.6B-Exp plain), 0.354
@@ -1676,7 +1677,7 @@ becomes training text). The two share the label D8 by accident.
     Tier 1, named before the lock (2026-11-19, rc12/notes.txt STEP 16P; the scoop check's tier 1,
     research/FRONTIER_2026-11.md s10.3): five public chat models that test two claim sentences of s1, "no model at or
     below 0.6B passed in our tests" (Level A) and "the best panel model, of any size up to 2.6B" (the LOOKUP claim).
-    Each is a reported extra, at the revision pinned in rc12/pins.json "tier1", in its checkpoint's dtype and its own
+    Each is a reported extra, at the revision pinned in rc12/pins.json, in its checkpoint's dtype and its own
     shipped chat template, with the s4 decoding (no card sampling, no repetition penalty), template render primary
     and plain diagnostic:
       textilelabs/Loom-Weave-4 (55,555,520 parameters; MIT; float32; Gemma3ForCausalLM, from scratch; its template is
