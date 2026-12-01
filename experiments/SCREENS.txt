@@ -3559,3 +3559,66 @@ C6 robust group is on this machine, and none was opened.)
     13:11:42: 1101 passed, 6 skipped (the same six).
   NOT RUN: anything on the PC; the copy-back has still run only on Mac fixture trees. The full mutation_screens.py
     sweep (only the rbread mutants). The git checks of 93bc10b and 77ab43f skip in this worktree.
+
+ROBUSTNESS READING, THE READ (2026-11-30 21:55 EST, Claude, the parent session. The PC reached over SSH: read only,
+but for ~/planck/robust_copy, which the copy-back wrote; no GPU. The reading code at 3ab1a12, on origin/main since
+about 13:20 EST the same day; the worktree clean at that commit at each step. Not committed when written.)
+  STEPS, in ROBUST_READ_STEPS.txt's order, all on 2026-11-30 between 21:53 and 21:56 EST:
+    (1) PC, robust_copyback.sh records (its sha256 on the PC equal to this tree's): "records: robust finals 33, no
+      final 0, rc12 dirs 0, code lists 11". state.txt: the queue log ends "MARK SCREENS ROBUSTNESS K5 DONE" and "plan
+      finished: robustness_k5.txt" (2026-10-12 17:32:46); the waiter log ends "DONE: robustness_k5 ended cleanly at
+      its mark and the C6 robust group is done" (2026-10-12 17:38:46).
+    (2) rsync to the Mac; sha256sum -c queue_sha256.txt: 12 of 12 OK. ROBUST_REF: the log's one robustness_k5.txt
+      "queue start:" line (2026-10-12 00:57:33) names code commit 198d0cd75103832dca1c61d975a3e6ff776691e0.
+    (3) record: 33 finals, 9 code files, no run without a final.
+    (4) check: "check passed: commit 198d0cd75103832dca1c61d975a3e6ff776691e0, runs 33, sessions 1, lists compared 1,
+      no-final runs 0 []".
+    (5) PC, robust_copyback.sh runs: "runs: 60, missing 0, files 365".
+    (6) rsync of robust_runs.tar and files_sha256.txt; each file's sha256 equal on the PC and the Mac.
+    (7) tar -xf into an empty directory: 60 run directories, 365 files.
+    (8) read, 21:55:07 to 21:55:21 EST, exit 0. It is the first step that opened a value file.
+  FILES, kept outside the repo until a results writer is built (sha256):
+    robust_runs.tar        c75d544189a8801e6b994761304bad6a534637f15d299961c7ad6c84a97f316d
+    files_sha256.txt       4364664e8874f211cbf8b179ee0045d65ff69fb6c43198fa312a2c0426300106
+    queue_screens.txt      b2d3e0bf266568c0767a7dc0f4ebdeb06c989cb78f2498979b2317f742aa172d
+    final_sha256.txt       63ed597a177be523f9ec6714724b680b138bf63e9d7c9515790567c4edf2bf59
+    the record (step 3)    a6393a8997e77d7acabbaf810b484d63d63716b5dfb2131105f829c0835c3ff4
+    the reading's JSON     d0eb900616a13a7e82dc56f4b206125c7332bbb08c30b612988ffb41baaaa1a1
+    the reading's table    00e21b1fed26a89abe1d3b163868283c674decc5b38313ed71d7b6ffa1e21161
+  RESULT, as the table prints it. The k = 2 verdicts stand (DISAGREEMENT above: nothing is adopted or dropped on this
+  reading alone).
+    arm               k = 2     k = 5         k = 3         Holm k = 5     BASE replay k = 5
+    S001.nogate       TIE       TIE           TIE           does not hold  stable
+    S002.novres       REJECT    REJECT        REJECT        holds          stable
+    S002.noqknorm     TIE       TIE           TIE           does not hold  stable
+    S002.nonormscale  TIE       TIE           TIE           does not hold  stable
+    S003.adamw        REJECT    REJECT        REJECT        holds          stable
+    S004.canonac      NOMINATE  INCONCLUSIVE  INCONCLUSIVE  holds          stable
+    S005.forget       NOMINATE  NOMINATE      NOMINATE      holds          not applicable
+    S006.mtp          REJECT    REJECT        REJECT        holds          stable
+    S007.smear        TIE       TIE           TIE           does not hold  stable
+    Eight of the nine arms AGREE at k = 5 and at k = 3; S004.canonac is DISAGREE at both. Labels, the same at k = 5 and
+    k = 3: none for S001; "noise check failed; underpowered" for S003; "noise check failed (pooled SIA); underpowered"
+    for the other seven. No seed is missing or dropped in any contrast; no run diverged.
+    ONSETS: S004, S006 and S007 UNRESOLVED at k = 2 and at k = 5 (AGREE). BASE replay at k = 5: S004 "sensitive (LATER
+    at the replay level)", S006 and S007 stable. S006's follow-up trigger is not touched.
+    C6 at k = 5 against k = 2 (27 labels, 24 AGREE): IND HIGHER for S001.nogate and S004.canonac (UNRESOLVED at k = 2;
+    Holm does not hold for either); HD_asst UNRESOLVED for S003.adamw (LOWER at k = 2). HD_asst stays LOWER for S001,
+    S002.novres, S002.nonormscale, S004 and S005 (Holm holds for all but S004); every HD_user label and the other IND
+    labels stay UNRESOLVED. S005's FLAG: flagged at k = 2 and at k = 5 (AGREE). RUNS WITH NO FINAL CHECKPOINT: none.
+  THE ONE VERDICT THAT DISAGREES, S004.canonac, read from the reading's JSON (bpb, arm minus BASE, 4 decimals): CHAT
+    at k = 5 has dbar -0.0108 against thr 0.0041, with d per seed 101 to 105 of -0.0114, -0.0096, -0.0188, +0.0001,
+    -0.0141. C7's BETTER needs -dbar > thr and every d_s < 0; seed 104's +0.0001 fails the second clause, so CHAT
+    reads UNRESOLVED and the arm INCONCLUSIVE (at k = 3: dbar -0.0109, thr 0.0053, the same seed). PROSE, cccc,
+    gutenberg and wikimedia read BETTER at both k. For comparison S005.forget's CHAT at k = 5: dbar -0.0111, d of
+    -0.0115, -0.0163, -0.0100, -0.0069, -0.0109, every seed below zero: BETTER, NOMINATE.
+  FLAGS TO MAX, as the reading lists them (he decides; until he does, nothing registered moves):
+    (1) S004.canonac: k = 2 NOMINATE not confirmed at k = 5 and not at k = 3 (reads INCONCLUSIVE); the 20 to 30M
+      confirmation its k = 2 NOMINATE leads to would not be supported by this reading; Max decides whether it is still
+      queued.
+    (2) S001.nogate IND and S004.canonac IND: UNRESOLVED at k = 2, HIGHER at k = 5. (3) S003.adamw HD_asst: LOWER at
+      k = 2, UNRESOLVED at k = 5. For (2) and (3) the k = 2 label was report-only and changed no verdict (AMENDMENT
+      C6-DIAG, READING RULE), so no registered consequence moves.
+  NOT DONE HERE: the reading's JSON and table are not in the repo (no results writer, and no test pins the numbers of
+    this entry; the sha256 lines above are what ties them to the files); the 33 runs' models/registry.jsonl lines;
+    Max's decision on flag (1).
