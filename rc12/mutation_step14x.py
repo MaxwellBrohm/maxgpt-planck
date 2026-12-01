@@ -1,7 +1,8 @@
 """Mutation test of rc12/notes.txt STEP 14X (Max's rule: every test claim is watched failing): the shards (shards.py,
 dev_batch.py --shard, verify_dev_runs C1), the extras' configs (engines.json, pins.json against test_pins_engines.py)
 and dev_extras14.py's model list (test_dev_extras14.py); since STEP 16P (2026-11-19) also the tier-1 rows named
-before the lock (pins.json tier1 and their engines.json entries, test_pins_engines.py tier1). Each mutant replaces one text in a scratch copy of rc12 (the
+before the lock (pins.json tier1 and their engines.json entries, test_pins_engines.py tier1), and since STEP 16T
+(2026-11-30) their move into pins.json models and dev_extras14.EXTRAS14. Each mutant replaces one text in a scratch copy of rc12 (the
 *.py and *.json files and dev/), then the three tests run there; KILLED = one of them exits non-zero. The unmutated
 copy must pass; MALFORMED = the text is not found exactly once. No model. The queue's shard and run-file mutants are
 in mutation_queue.py; the launcher's in extras/mut_rc12x.py.
@@ -45,12 +46,11 @@ MUTANTS = [
     (P, '"revision": "f92512d4cd6142fa9acc0d6022375049a8974bf6",\n   "license": "apache-2.0"',
      '"revision": "f92512d4cd6142fa9acc0d6022375049a8974bf6",\n   "license": "cc-by-nc-4.0"', "a non-permissive licence"),
     (P, ' "skipped": {\n', ' "skipped": {\n  "jingyaogong/minimind-3": "x",\n', "minimind-3 still skipped"),
-    (X, '"Swen-28M", "Veyra2-Mango-30M-Instruct", "minimind-3", ', '"Swen-28M", "Veyra2-Mango-30M-Instruct", ',
-     "minimind-3 not scored"),
+    (X, '"Loom-Weave-4", "minimind-3", ', '"Loom-Weave-4", ', "minimind-3 not scored"),
     (X, '"minimind-3", "cRia-LM-75M-Instruct",', '"cRia-LM-75M-Instruct", "minimind-3",', "not in size order"),
     (X, 'PLAIN_ONLY = {"Falcon-H1-Tiny-90M-Base"}', "PLAIN_ONLY = set()", "the Base scored on template"),
-    (X, '"Falcon-H1-Tiny-90M-Instruct-Curriculum-pre-DPO", "Falcon-H1-Tiny-90M-Base"]',
-     '"Falcon-H1-Tiny-90M-Instruct-Curriculum-pre-DPO"]', "the Base not scored"),
+    (X, '"Falcon-H1-Tiny-90M-Instruct-Curriculum-pre-DPO", "Falcon-H1-Tiny-90M-Base",',
+     '"Falcon-H1-Tiny-90M-Instruct-Curriculum-pre-DPO",', "the Base not scored"),
     (X, 'if r == "plain" or m not in PLAIN_ONLY]', ']', "PLAIN_ONLY ignored by jobs()"),
     (X, "    if card_root:\n        out +=", "    if False:\n        out +=", "the card row dropped"),
     # STEP 16P (2026-11-19): the tier-1 rows named before the lock (pins.json tier1, engines.json)
@@ -79,6 +79,13 @@ MUTANTS = [
      "16P: a family-verdict row without its engines entry"),
     (E, '"family": "LFM2", "parity": "family verdict (LFM2-700M)",\n   "reason": "Tier 1', '"family": "LFM2", '
         '"parity": "family verdict (LFM2.5-230M)",\n   "reason": "Tier 1', "16P: another line's verdict"),
+    # STEP 16T (2026-11-30): the tier-1 rows moved into pins.json models and dev_extras14.EXTRAS14 with their numbers
+    (X, '"Qwen3.5-2B", "LFM2-2.6B-Exp"]', '"LFM2-2.6B-Exp"]', "16T: a tier-1 row not scored"),
+    (X, '"LFM2.5-1.2B-Instruct", "Qwen3.5-2B", "LFM2-2.6B-Exp"]', '"Qwen3.5-2B", "LFM2.5-1.2B-Instruct", '
+        '"LFM2-2.6B-Exp"]', "16T: tier-1 rows not in size order"),
+    (X, '"Veyra2-Mango-30M-Instruct", "Loom-Weave-4", "minimind-3", ', '"Veyra2-Mango-30M-Instruct", "minimind-3", ',
+     "16T: the smallest tier-1 row not scored"),
+    (P, ' "_tier1": "', ' "tier1": {"Qwen/Qwen3.5-2B": {}},\n "_tier1": "', "16T: a \"tier1\" key left in pins.json"),
 ]
 
 

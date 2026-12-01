@@ -281,10 +281,7 @@
    "ctx": 32768,
    "checkpoint_dtype": "float16",
    "chat_template": "chat_template.jinja at this revision"
-  }
- },
- "_tier1": "RC-12 tier-1 rows named before the lock (rc12/notes.txt STEP 16P, 2026-11-19; prereg s12): five public chat models from the scoop check's tier 1 (research/FRONTIER_2026-11.md s10.3) that test the claim sentences ('no model at or below 0.6B passed', 'the best panel model, of any size up to 2.6B'). Pinned from the Hugging Face API and the files at each revision on the Mac (card, config, tokenizer config, chat template, licence; no weights). Not in \"models\" until their dev runs are pulled and scored (then each moves there and into dev_extras14.EXTRAS14, as minimind-3 moved out of \"skipped\"); a row not run before the lock stays here and s12 says \"not run\" with the reason. engines.json holds the three with a family verdict; the two that need their own parity get their entry after it passes on the PC (rc12/test_pins_engines.py tier1).",
- "tier1": {
+  },
   "taobao-mnn/MNN-Pocket-0.3B": {
    "step": "STEP 16P (2026-11-19, lock track A; research/FRONTIER_2026-11.md s10.3, the scoop check's tier 1): named before the lock; pinned from the HF API and the files at this revision on the Mac (no weights)",
    "revision": "48fae9c0be6ec505e80f36f69b8ba21097f9f822",
@@ -421,5 +418,6 @@
    "engine_plan": "family verdict (Qwen3.5-0.8B): the same release, template and layout (24 layers, 3 Gated DeltaNet to 1 gated attention); no fp32 on vLLM 0.30's gated-delta-net kernel, as for 0.8B",
    "caveats": "the card's non-thinking sampling (temperature 1.0, top_k 20, presence_penalty 2.0) is not used (s4)"
   }
- }
+ },
+ "_tier1": "RC-12 tier-1 rows named before the lock (rc12/notes.txt STEP 16P, 2026-11-19; prereg s12): five public chat models from the scoop check's tier 1 (research/FRONTIER_2026-11.md s10.3) that test the claim sentences ('no model at or below 0.6B passed', 'the best panel model, of any size up to 2.6B'). Pinned from the Hugging Face API and the files at each revision on the Mac (card, config, tokenizer config, chat template, licence; no weights). Their dev runs were pulled and scored on 2026-11-30 (rc12/notes.txt STEP 16T), so they moved from \"tier1\" into \"models\" (the last five there: taobao-mnn/MNN-Pocket-0.3B, textilelabs/Loom-Weave-4, LiquidAI/LFM2-2.6B-Exp, LiquidAI/LFM2.5-1.2B-Instruct, Qwen/Qwen3.5-2B, each with its STEP 16P step field) and into dev_extras14.EXTRAS14, as minimind-3 moved out of \"skipped\"; \"tier1\" is gone. engines.json holds all five: the three with a family verdict (STEP 16P) and the two own-parity rows (STEP 16P2) (rc12/test_pins_engines.py tier1)."
 }

@@ -12,8 +12,10 @@ likelihood rows read no grader).
   B  the likelihood rows: 12 models x 2 renders, LFM2-2.6B absent, every self-check passed in float32, and every
      key's matched / all-equal counts and chance and the common-foil counts equal the tokenizer-only measurement
      (logs/lik_tokcheck_pc.json)
-  C  the text carries the numbers: prereg s4, s10b and s12 (fragments built from the results), and notes.txt every
-     line of tables14.all_tables()
+  C  the text carries the numbers: prereg s4, s10b and s12 (fragments built from the results; since STEP 16T,
+     2026-11-30, also the five tier-1 rows: each row, their plain render, their best S7 and its CI's upper bound,
+     their pooled Level A content keys, LOOKUP, P and X, and the two at or below 0.6B), and notes.txt every line of
+     tables14.all_tables()
   D  (only with raw copies) rederive14.py, written apart from the scorer, gives exactly the recorded numbers from the
      raw files: --raw <extras run tree> (models with 0 rows that regrade differently, and minimind-3's blank plain
      share in s12), --panel <regraded panel copy>, --lik <rc12_lik copy>
@@ -44,6 +46,9 @@ OLD = {"Veyra2-Blueberry-5M-Instruct": ("Veyra2-Blueberry-5M-Instruct (4,984,192
        "BananaMind-2-Mini-Chat": ("BananaMind-2-Mini-Chat", "Mini"), "Swen-28M": ("Swen-28M",) * 2,
        "Veyra2-Mango-30M-Instruct": ("Veyra2-Mango-30M-Instruct", "Mango-30M")}
 CARD = "Vertex-0.6-15M-Instruct@card"
+TIER1 = ["Loom-Weave-4", "MNN-Pocket-0.3B", "LFM2.5-1.2B-Instruct", "Qwen3.5-2B", "LFM2-2.6B-Exp"]   # STEP 16T
+SMALL = ["Loom-Weave-4", "MNN-Pocket-0.3B"]          # the tier-1 rows at or below 0.6B (pins.json params)
+LEVEL_A = [("CORR:U", "CORR:U"), ("CORR:C_noupd", "C_noupd"), ("CORR:C_twoslot", "C_twoslot"), ("BIND", "BIND")]
 PLAIN_ONLY = "Falcon-H1-Tiny-90M-Base"
 
 
@@ -85,7 +90,8 @@ def check_results(ex, pa, pins, fails):
         fails.append(f"A extras present: template {sorted(tm ^ ((want - {PLAIN_ONLY}) | {CARD}))}, plain "
                      f"{sorted(pm ^ want)} differ from pins.json")
     for r in ex:
-        if r["kind"] == "mean3" and r["model"] in list(NEW) + [PLAIN_ONLY] and r["regraded_rows_differing"] != 0:
+        if r["kind"] == "mean3" and r["model"] in list(NEW) + [PLAIN_ONLY] + TIER1 \
+                and r["regraded_rows_differing"] != 0:
             fails.append(f"A {r['model']} {r['render']}: {r['regraded_rows_differing']} rows regrade differently")
         if r["kind"] == "per_seed" and r["scores_jsonl_ok"] is not True:
             fails.append(f"A {r['model']} {r['render']} {r['seed']}: stored scores.jsonl differs")
@@ -135,7 +141,8 @@ def check_text(ex, pa, lk, prereg, notes, fails):
     mm = m3[("minimind-3", "plain")]
     want += [(s12, f"-Base, plain only, R {b['R']:.2f}, S7 {b['S7']:.2f}"),
              (s12, f"Plain (diagnostic) R {mm['R']:.2f}: {mm['EMPTY']:.3f} of its plain replies"),
-             (s12, f"every scored extra added before the lock at most {max(ci[m]['S7'] for m in NEW):.2f}"),
+             (s12, f"every scored extra added before the lock outside tier 1 at most "
+                   f"{max(ci[m]['S7'] for m in NEW):.2f}"),
              (s10b, f"P at most {max(ci[m]['lookup']['P'] for m in NEW):.3f}, X at most "
                     f"{max(ci[m]['lookup']['X'] for m in NEW):.3f}"),
              (s10b, f"P at most {max(ci[m]['lookup']['P'] for m in list(OLD) + [CARD]):.3f}, X at most "
@@ -145,6 +152,22 @@ def check_text(ex, pa, lk, prereg, notes, fails):
         want += [(s12, f"{name} {c['R']:.2f} ({c['ci']['lo']:+.2f} to {c['ci']['hi']:+.2f}"),
                  (s12, f"{short} {c['S7']:.2f} ({c['s7_ci']['lo']:.2f} to {c['s7_ci']['hi']:.2f}), "
                        f"{c['s12_clause']['PERSIST']:.3f}")]
+    want += [(s12, frag_new(ci[m], m)) for m in TIER1]                     # STEP 16T: the tier-1 rows
+    t1p = [m3[(m, "plain")] for m in TIER1]
+    want += [(s12, "Plain (diagnostic), in the same order: R " + ", ".join(f"{r['R']:.2f}" for r in t1p[:-1])
+              + f" and {t1p[-1]['R']:.2f}; S7 " + ", ".join(f"{r['S7']:.2f}" for r in t1p[:-1])
+              + f" and {t1p[-1]['S7']:.2f}"),
+             (s12, f"every tier-1 row at most {max(ci[m]['S7'] for m in TIER1):.2f}"),
+             (s12, f"(S7 at most {max(ci[m]['S7'] for m in TIER1):.2f}, its CI's upper bound "
+                   f"{max(ci[m]['s7_ci']['hi'] for m in TIER1):.2f}"),
+             (s12, "(template, pooled over seeds 1-3: " + ", ".join(
+                 f"{lab} at most {max(m3[(m, 'template')][k] for m in TIER1):.3f}" for k, lab in LEVEL_A[:3])
+              + f", BIND at most {max(m3[(m, 'template')]['BIND'] for m in TIER1):.3f})"),
+             (s12, f"or meets the LOOKUP bar (at most {max(ci[m]['lookup']['value'] for m in TIER1):.3f})"),
+             (s12, f"are at {max(m3[(m, r)][k] for m in SMALL for r in ('template', 'plain') for k, _ in LEVEL_A):.3f}"
+                   " or less on every Level A content key on both renders"),
+             (s10b, f"P at most {max(ci[m]['lookup']['P'] for m in TIER1):.3f}, X at most "
+                    f"{max(ci[m]['lookup']['X'] for m in TIER1):.3f}")]
     c = ci[CARD]
     want += [(s12, f"card row {c['R']:.2f}, {c['ci']['lo']:+.2f} to {c['ci']['hi']:+.2f}"),
              (s12, f"card row {c['S7']:.2f}, {c['s7_ci']['lo']:.2f} to {c['s7_ci']['hi']:.2f}, "

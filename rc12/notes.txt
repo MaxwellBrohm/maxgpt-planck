@@ -5742,3 +5742,117 @@ RUNS. Each of the twelve date mutants alone against test_lock_c on a scratch cop
 NOT RUN. Anything under sealed/ or private/; anything on the PC; lock_finalize on the real draft (LOCK_STEPS step 3,
   lock day only); an independent review of this step's change to "must be today" (the lock's own A3 check order
   reads lock_finalize again before commit C).
+
+STEP 16T (2026-11-30, Claude, lock track A, LOCK_STEPS A2's "still to run before C" item for the five tier-1 rows of
+s12; nothing under sealed/ or private/ read, listed or built; no model loaded on the Mac; no Planck model scored;
+every number below from stored runs). The rows of STEP 16P and 16P2 run, verified, pulled and recorded.
+PC (the parent session, EST; read only from the Mac but for step 5's verifier). Step 0, the state: FAM "complete 48 of
+  48 runs" (the three family-verdict rows, C1's code, with the rerun of the 10 runs lost to the 1,980 s cap), OWN
+  "complete 32 of 32 runs" (the two own-parity rows, C2's code), no queue running. Step 5, verify_dev_runs C1 to C5
+  per model and render from C2's code dir (618d9d8e), GPU hidden, HF offline, CPU only: ended 21:53:45, DONE "0 10",
+  10 VERIFY PASS, 0 failures. Step 6, the pull (rsync of the five run dirs, 21:55:44 to about 22:00): 340 files on
+  each side, the md5 lists' own md5 e9b75809 on both, EQUAL; 8 DONE dirs per model and render (greedy and seeds 1
+  to 3, each with its own-cf twin).
+PREVIEW (step 7, 22:01, a scratch export of 86b389a with the runbook's patch: pins.json tier1 into models, EXTRAS14 +5
+  in size order): test_dev_extras14 PASS; dev_extras14.py --root <the public copy of STEP 16M + the five> --panel-root
+  <that public copy> --card-root <the card copy of STEP 16CR> --boot 10000: stored scores.jsonl equal to score_lines
+  for 159 of 159 runs, each of the 10 tier-1 model and render pairs "scored; 0 of 2752 stored rows regrade
+  differently". The stop-and-tell check exited 2 with one TELL line: LFM2-2.6B-Exp plain, Level A content key
+  CORR:C_noupd 0.521 >= 0.50 (its near-bar rule; S7 upper bound >= 40 and LOOKUP >= 0.45 did not fire).
+MAX'S WORD (2026-11-30, about 22:12 EST). The parent asked, with the five rows' template S7 and CI and the TELL line:
+  "Lock wording: OK to lock with the Level A wording and the 0.60 bars unchanged? I recommend yes. The re-anchor rule
+  already says a reference model below 0.60 keeps the bar at 0.60. The model is 2.6B, over four times the 0.6B limit
+  the claim is about. The two tested models at or under 0.6B are at 0.06 or less on every key." Max, verbatim: "yes
+  to both, go with your recommendations, as long as you are sure they are whats best for the model then go ahead!!"
+  (the other question of the two was about a SCREENS confirmation run, not RC-12). So s1's claim sentences, the
+  Level A wording and the four 0.60 bars stay exactly as they are; recorded in the prereg header (MAX'S WORD ON THE
+  TIER-1 ROWS) and s12. Two precisions to that question, from the numbers: the rule's reference is LFM2-2.6B with its
+  own dev numbers (s10: 0.292, 0.375, 0.333, 0.133), not LFM2-2.6B-Exp, which is a tier-1 row (its config equal to
+  LFM2-2.6B's, tokenizer and template byte-identical, STEP 16P); and the two rows at or below 0.6B pooled reach
+  0.0625 at most (MNN-Pocket-0.3B CORR:U and C_noupd template, C_noupd and C_twoslot plain), 0.125 on a single seed.
+  Not in the question: single seeds reach 0.625 on CORR:C_noupd three times (Qwen3.5-2B template seed 3,
+  LFM2-2.6B-Exp template seed 3 and plain seed 1; 10 of its 16 units); no bar reads a single seed (Level A and the
+  s12 clause pool the sampling seeds), and s10 now says both.
+THE TREE (this step). pins.json: the five "tier1" entries moved into "models" as text, unchanged (each keeps its STEP
+  16P step field; json-equal to the old tier1 entries), "tier1" removed, "_tier1" rewritten. dev_extras14.EXTRAS14:
+  the five in size order (Loom-Weave-4 after Veyra2-Mango-30M-Instruct; MNN-Pocket-0.3B, LFM2.5-1.2B-Instruct,
+  Qwen3.5-2B, LFM2-2.6B-Exp after Falcon-H1-Tiny-90M-Base), as the preview's patch. engines.json unchanged: C2 already
+  holds all five rows and test_pins_engines passes with them read as pinned models (its pairs check now covers them).
+  test_pins_engines' tier1 check: the five must be in "models", none in "skipped", and no "tier1" key may be left.
+REAL RUN, in this worktree (86b389a plus the edits above), from rc12/, under the Mac heavy lock, 2026-11-30 22:19:16
+  to 22:27:21 EST: dev_extras14.py --root <a scratch folder of links: the 28 run dirs of the STEP 16M public copy and
+  the five pulled dirs> --panel-root <that public copy> --card-root <the card copy> --out <scratch> --boot 10000, exit
+  0. Its last lines: the card row's line as STEP 16CR; "stored scores.jsonl == score_lines(rows) under this tree: 159
+  of 159". extras14.json and extras14.tsv byte-identical to the preview's (sha256 41f04a4d and adadc4d1 on both);
+  the printed lines identical too. logs/extras14_20261119.jsonl re-recorded from it in the committed layout (meta,
+  mean3, per_seed, ci, persist; keys sorted): the 179 earlier rows byte-equal, 60 new rows (the five's), the meta's
+  model_ids and status gain the five, and its code field names 86b389a's graders and scorer (no grader or scorer
+  changed since 053876f, STEP 16CR) with this step's pins.json and EXTRAS14. The file keeps its name, which
+  tables14.FILES and test_numbers14 read.
+THE FIVE ROWS (template, seeds 1-3, 10,000 resamples; regraded rows differing 0 of 2,752 each; T0 0.042, 0.194, 0.431,
+  0.465, 0.590). None passes the s12 clause (S7 at most 28.97, upper bound 33.33) or Level R; none meets Level A
+  (template pooled keys at most CORR:U 0.302, C_noupd 0.458, C_twoslot 0.354, BIND 0.278) or the LOOKUP bar (at most
+  0.007, Qwen3.5-2B; CI 0.000 to 0.042). Each meets the CI part of the old test. Four of the five have PERSIST >=
+  0.40. LFM2-2.6B-Exp is now the best S7 of any public panel model (28.97, above LFM2-2.6B's 23.09); the best at or
+  below 0.6B stays LFM2.5-350M's 12.93. The tables, as STEP 16's TABLE 1, 3 and 2 print them (tables14):
+  TABLE 1 lines (template):
+    Loom-Weave-4          7.34  1.00 0.011 0.010 0.000 0.042 0.044 0.000 0.007 0.000 0.547  0.000 0.042 0.250
+    MNN-Pocket-0.3B      17.42  4.53 0.022 0.057 0.022 0.174 0.402 0.000 0.035 0.007 0.849  0.000 0.194 0.082
+    LFM2.5-1.2B-Instruct 32.09 18.03 0.122 0.130 0.156 0.312 0.659 0.021 0.188 0.333 0.967  0.000 0.431 0.016
+    Qwen3.5-2B           36.36 25.80 0.172 0.328 0.278 0.528 0.553 0.014 0.257 0.229 0.913  0.007 0.465 0.028
+    LFM2-2.6B-Exp        42.96 28.97 0.178 0.328 0.189 0.410 0.888 0.167 0.312 0.444 0.951  0.000 0.590 0.014
+  TABLE 3 lines (plain, diagnostic):
+    Loom-Weave-4          0.59  0.07 0.000 0.005 0.000 0.000 0.012 0.000 0.000 0.000 0.035  0.000 0.003 0.824
+    MNN-Pocket-0.3B       9.36  2.01 0.011 0.057 0.044 0.007 0.209 0.007 0.014 0.000 0.493  0.000 0.090 0.246
+    LFM2.5-1.2B-Instruct 24.18  8.44 0.039 0.120 0.022 0.160 0.604 0.062 0.132 0.056 0.981  0.000 0.208 0.005
+    Qwen3.5-2B            8.67  3.72 0.033 0.031 0.022 0.069 0.120 0.007 0.049 0.049 0.399  0.000 0.191 0.235
+    LFM2-2.6B-Exp        40.29 24.91 0.128 0.323 0.133 0.542 0.903 0.104 0.194 0.319 0.979  0.000 0.479 0.007
+  TABLE 2 lines (against the comparator):
+    Loom-Weave-4          7.34  -1.33 to +1.98 yes   1.00 (0.28 to 1.96)   0.044  0.000 0.007 0.035
+    MNN-Pocket-0.3B      17.42  +8.16 to +12.74 yes   4.53 (2.78 to 6.47)   0.402  0.000 0.139 0.021
+    LFM2.5-1.2B-Instruct 32.09 +21.95 to +28.30 yes  18.03 (14.72 to 21.56)   0.659  0.000 0.500 0.000
+    Qwen3.5-2B           36.36 +26.00 to +32.75 yes  25.80 (21.95 to 29.87)   0.553  0.007 0.750 0.007
+    LFM2-2.6B-Exp        42.96 +32.31 to +39.72 yes  28.97 (24.91 to 33.33)   0.888  0.000 0.660 0.000
+PREREG. Header: MAX'S WORD ON THE TIER-1 ROWS (his answer verbatim). s9: the tier-1 rows pointed to, with the best
+  S7. s10: after the re-anchor result, the tier-1 rows named as reported extras and not the rule's reference, with
+  their best pooled and single-seed rates per key (the rule and the four 0.60 thresholds unchanged). s10b: the five
+  rows' LOOKUP, P and X and their best seed. s12: the tier-1 paragraph's parity results and dev rows in the format
+  of the other extras added before the lock, their plain diagnostic, the clause, Level A and LOOKUP readings and
+  Max's word; "Every scored extra's LOOKUP is 0.000" scoped to the item 14 extras (Qwen3.5-2B reads 0.007); the
+  clause summary now names LFM2-2.6B-Exp's 28.97 as the best S7 and "every scored extra added before the lock outside
+  tier 1 at most 2.48". s1, the thresholds, s11 (core panel only; no tier-1 row is in it or its known-and-unscored
+  list) and s6 unchanged.
+TESTS. test_numbers14 gains the tier-1 rows: each row's s12 fragment (the format of the other extras added before the
+  lock), their plain R and S7, their best S7 and its CI's upper bound, their pooled Level A content keys, their
+  LOOKUP bar reading, the two at or below 0.6B, s10b's P and X bounds for them, and "0 rows regrade differently" for
+  them; the clause summary's fragment now reads "outside tier 1". Before the notes held the tables it failed on
+  exactly the 15 new table lines, then passed. On a frozen copy of the tree (rsync of the tracked files, pipeline/
+  left out), under the heavy lock: test_numbers14 --raw <the scratch root: the public copy and the five> --panel <the
+  STEP 16M public copy> --lik <the 12 passed model folders of the STEP 16CR rc12_lik copy, as in STEP 16D>,
+  22:28:57 to 22:29:03: PASS, 5,092 raw numbers compared (STEP 16D's 4,342 plus 750: 5 models x 2 renders x 5 rows
+  (greedy, seeds 1 to 3, mean3) x 15 keys). mutation_numbers14 with the same three, 22:35:11 to 22:38:31: baseline
+  PASS (5,092), 38 of 38 right (2 the gate's pass and fail), 0 not run; logs/mutation_numbers14.txt re-recorded from
+  it. Its 12 new mutants: a tier-1 row regrading differently, a tier-1 plain row dropped, the Qwen3.5-2B s12 row, the
+  plain R list, the tier-1 best S7, its CI's upper bound, a pooled Level A key, the LOOKUP reading, the at-or-below
+  0.6B bound, s10b's tier-1 P bound, a tier-1 table cell in these notes (each killed in part A or C), and a tier-1
+  seed's loop rate off its raw run (killed in part D only). Its first run (22:29:03 to 22:30:45) stopped on a mutant
+  whose old text crossed a line break in the prereg ("every tier-1 row at most 28.97"); retargeted to "most 28.97 (at
+  or below" and rerun; the run before the part D mutant was added read 37 of 37.
+  mutation_step14x, same copy, 22:30:45 to 22:31:23: baseline pass, 43 of 43 killed (logs/mutation_step14x.txt, its
+  temp paths masked as <tmp>). Two old dev_extras14 mutants were retargeted because their text moved ("minimind-3 not
+  scored" now drops it after Loom-Weave-4; "the Base not scored" now ends in a comma); four new: a tier-1 row not
+  scored, the tier-1 rows out of size order, Loom-Weave-4 not scored (test_dev_extras14), and a "tier1" key left in
+  pins.json (test_pins_engines alone). By hand on a scratch copy, test_pins_engines alone: Loom-Weave-4 removed from
+  models fails "tier1: in models [...]"; Qwen3.5-2B also in skipped fails "is also in skipped"; a "tier1" key fails
+  "still has a tier1 key". 86b389a's own test_pins_engines on the new pins.json fails ("tier1: pinned [] vs [...]")
+  and 86b389a's EXTRAS14 with the new pins fails test_dev_extras14 (the five missing).
+  On the worktree after the edits, each alone, all exit 0: test_pins_engines, test_dev_extras14, test_numbers14,
+  test_decode_variant, test_dev_batch, test_engine_patches, test_hf_trust, test_chat_template, test_dev_batch_shards,
+  test_queue, test_rerun_wrong_seed, test_queue_shards, test_lik_engine, test_verify_dev_runs, test_loom_template,
+  test_queue_sessions, test_lock, test_lock_b, test_lock_c, test_lock_d, test_oodh_wording,
+  extras/test_rc12x_extras, lock_check.py check (draft: PASS).
+NOT RUN. Anything under sealed/ or private/; anything on the PC from this session; A3's full check order (the parent
+  runs it on the export of C); the other mutation sweeps of A3 (mutation_graders, mutation_gens, mutation_audit,
+  mutation_e2e, mutation_lock, mutation_regrade and the rest: no code they test changed); the pc suite; an
+  independent review of this step. The tier-1 rows' own likelihood rows do not exist (s4's rows are the 12 models of
+  STEP 14N) and were not asked for.

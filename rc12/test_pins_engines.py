@@ -10,9 +10,10 @@ rc12/engines.json. No model, no network: reads the two files only.
              has no chat template (plain render only) and the other three have one
   minimind-3 (STEP 13a, 14) pinned and out of "skipped"; vLLM at its float16 with its own parity (a family of one)
   shards     every "shards" an int >= 1; cRia's 10 with max_batch 32 (STEP 14X)
-  tier1      (STEP 16P, 2026-11-19) the five tier-1 rows named before the lock are pinned in pins.json "tier1" (full
-             revision, licence allowed here, every weights file with its sha256 and bytes) and in neither "models"
-             nor "skipped" (a row joins "models" with its dev numbers); the three with a family verdict have it in
+  tier1      (STEP 16P, 2026-11-19) the five tier-1 rows named before the lock are pinned (full revision, licence
+             allowed here, every weights file with its sha256 and bytes); since STEP 16T (2026-11-30, their dev
+             numbers recorded) all five are in pins.json "models", none in "skipped", and no "tier1" key is left
+             (until then they sat in "tier1" and in neither); the three with a family verdict have it in
              engines.json (vLLM, the pinned dtype); the two that needed their own parity carry exactly its verdict
              (STEP 16P2, 2026-11-23: their engines.json rows came after it; a row named None here has no entry yet, so
              the queue writes NOENGINE for it and dev_batch cannot run it before its parity). The LFM
@@ -103,12 +104,15 @@ def check(pins, eng):
     c = em.get(CRIA, {})
     if (c.get("shards"), c.get("max_batch")) != (10, 32):
         fails.append(f"shards: cRia shards {c.get('shards')} max_batch {c.get('max_batch')} (STEP 14X: 10 and 32)")
-    t1 = pins.get("tier1", {})                                       # STEP 16P
+    if "tier1" in pins:                                              # STEP 16P; moved into models in STEP 16T
+        fails.append(f"tier1: pins.json still has a \"tier1\" key {sorted(pins['tier1'])} (its rows moved into models "
+                     f"with their dev numbers, STEP 16T)")
+    t1 = {m: pins["models"][m] for m in TIER1 if m in pins["models"]}
     if sorted(t1) != sorted(TIER1):
-        fails.append(f"tier1: pinned {sorted(t1)} vs {sorted(TIER1)}")
+        fails.append(f"tier1: in models {sorted(t1)} vs {sorted(TIER1)}")
     for m, p in t1.items():
-        if m in pins["models"] or m in pins.get("skipped", {}):
-            fails.append(f"tier1: {m} is also in models or skipped (it joins models with its dev numbers)")
+        if m in pins.get("skipped", {}):
+            fails.append(f"tier1: {m} is also in skipped")
         if not licence_ok(m, p.get("license")):
             fails.append(f"tier1: {m} licence {p.get('license')!r} is not an allowed licence")
         w = p.get("weights") or []
