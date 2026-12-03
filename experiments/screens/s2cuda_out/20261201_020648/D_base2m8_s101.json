@@ -1,0 +1,54 @@
+{
+ "config": "experiments/screens/configs2/base2m8_s101.yaml",
+ "cuda": "13.0",
+ "error": null,
+ "free_before_gib": 10.76,
+ "label": "smoke (never read)",
+ "last_step": 300,
+ "loss_falling": true,
+ "loss_first_last": [
+  8.88129,
+  4.73614
+ ],
+ "losses_finite": true,
+ "mem_fit": "ok",
+ "pass": true,
+ "peak_reserved_gib": 4.8,
+ "rc": 0,
+ "reserved_before_gib": 0.0,
+ "seconds": 52.8,
+ "selftest": {
+  "causal_grad": 0.0,
+  "causal_masked_grad": 0.0,
+  "causal_masked_nograd": 0.0,
+  "causal_nograd": 0.0,
+  "document_grad": 0.0038204393505253103,
+  "document_nograd": 0.0038204393505253103,
+  "scr_causal_grad": 0.0,
+  "scr_causal_masked_grad": 0.0,
+  "scr_causal_masked_nograd": 0.0,
+  "scr_causal_nograd": 0.0,
+  "scr_document_grad": 0.009487666034155597,
+  "scr_document_nograd": 0.009487666034155597
+ },
+ "start": {
+  "batch_tokens": 32768,
+  "compile": null,
+  "doc_attn": null,
+  "n_params": 5010133,
+  "optim_batched": true,
+  "precision": "bf16",
+  "run": "base2m8_s101",
+  "span_curriculum": null,
+  "top": null
+ },
+ "steps": 300,
+ "switch_reached": true,
+ "switch_step": null,
+ "tok_per_s_median": {
+  "stage_1": 190728.65000000002,
+  "stage_2": null
+ },
+ "torch": "2.13.0+cu130",
+ "total_gib": 11.94
+}

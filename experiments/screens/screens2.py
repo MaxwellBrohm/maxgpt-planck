@@ -190,9 +190,13 @@ def smoke(key: str, setting: str, p: dict) -> list[str]:
         sys.exit("smoke configs are written only in an exported tree (the PC kit's copy), never in the checkout")
     if key not in L2.SETTING_FIRST or setting not in L2.SETTING_FIRST[key]:
         sys.exit(f"smoke: {key} at {setting!r} is not a registered choice ({L2.SETTING_FIRST})")
+    logged = L2.ENGINE2.get(key)    # 2026-12-02: after the logged edit the smoke runs build's own g 1 config
+    if logged is not None and logged != setting:
+        sys.exit(f"smoke: {key} is logged at {logged!r} (ENGINE2); a smoke at {setting!r} would contradict it")
     L2.ENGINE2[key] = setting                     # in this process only; the kit copy is thrown away
     sid, a = key.split(".")
-    return [arm2(sid, a, 1.0, L2.GSEED, p, f": eager smoke at {setting} (never read)"), base2(101, p, setting)]
+    note = ": B3 g-check" if logged else f": eager smoke at {setting} (never read)"
+    return [arm2(sid, a, 1.0, L2.GSEED, p, note), base2(101, p, setting)]
 
 
 def main(argv=None) -> int:

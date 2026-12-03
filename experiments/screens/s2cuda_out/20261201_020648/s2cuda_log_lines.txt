@@ -1,0 +1,24 @@
+2026-12-01 02:06:48 s2cuda start; kit planck-kit; work s2cuda_20261201_020648
+s2cuda_ref.tgz: OK
+s2cuda_new.tgz: OK
+2026-12-01 02:06:50 ref commit 77ab43f3ca836793d0cde94146c6dc18d1192fc5; new commit fe11516a8487d36cc66e66df85153b4fc95a91d1
+python 3.14.4 torch 2.13.0+cu130 cuda 13.0
+2026-12-01 02:06:52 waiting for gpu.lock
+2026-12-01 02:06:52 gpu.lock held (GPU 45 C, 1013 MiB in use)
+2026-12-01 02:06:59 RESULT A rc 0 (want 0) [default_parity] PASS
+2026-12-01 02:07:06 RESULT B rc 1 (want 1 and a FAIL line) [default_parity] FAIL
+2026-12-01 02:07:19 RESULT C rc 0 (want 0) 99 passed in 12.35s
+2026-12-01 02:07:22 RESULT C bits rc 0 (want 0) changed 0 nondeterministic 0 cuda-skips 0 (want 0 0 0) 46 passed, 2 skipped in 2.39s
+2026-12-01 02:07:29 RESULT C2 rc 0 (want 0) 35 passed in 7.15s
+2026-12-01 02:08:20 RESULT D s019_ac_g1_s1 rc 0 (want 0) {"config": "experiments/S019_canon_acd/configs/s019_ac_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 204580.25, "stage_2": null}, "peak_reserved_gib": 5.04}
+2026-12-01 02:09:34 RESULT D s019_acd_g1_s1 rc 0 (want 0) {"config": "experiments/S019_canon_acd/configs/s019_acd_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 136083.8, "stage_2": null}, "peak_reserved_gib": 6.07}
+2026-12-01 02:10:17 RESULT D s020_raw_g1_s1 rc 0 (want 0) {"config": "experiments/S020_smear_forms/configs/s020_raw_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 244803.8, "stage_2": null}, "peak_reserved_gib": 8.38}
+2026-12-01 02:11:01 RESULT D s020_post_g1_s1 rc 0 (want 0) {"config": "experiments/S020_smear_forms/configs/s020_post_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 239769.3, "stage_2": null}, "peak_reserved_gib": 8.47}
+2026-12-01 02:11:45 RESULT D s020_kv_g1_s1 rc 0 (want 0) {"config": "experiments/S020_smear_forms/configs/s020_kv_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 238834.15, "stage_2": null}, "peak_reserved_gib": 8.47}
+2026-12-01 02:19:51 RESULT D s017_span_g1_s1 rc 0 (want 0) {"config": "experiments/S017_seqlen_curr/configs/s017_span_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 260250.1, "stage_2": 222938.15}, "peak_reserved_gib": 8.28}
+2026-12-01 02:24:54 RESULT D s021_path_g1_s1 rc 0 (want 0) {"config": "experiments/S021_path_attn/configs/s021_path_g1_s1.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 32423.65, "stage_2": null}, "peak_reserved_gib": 6.71}
+2026-12-01 02:25:48 RESULT D base2m8_s101 rc 0 (want 0) {"config": "experiments/screens/configs2/base2m8_s101.yaml", "pass": true, "mem_fit": "ok", "tok_per_s_median": {"stage_1": 190728.65000000002, "stage_2": null}, "peak_reserved_gib": 4.8}
+2026-12-01 02:25:48 RESULT E m8 arm: mem_fit finite falling = ok True True
+2026-12-01 02:25:48 RESULT E setting m8 (want m8 or m4; none is a FLAG for S021)
+2026-12-01 02:25:48 gpu.lock released
+2026-12-01 02:25:48 DONE ok

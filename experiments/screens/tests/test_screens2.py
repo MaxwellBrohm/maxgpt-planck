@@ -125,13 +125,13 @@ def test_seed_sets_every_pick_seed_major(scratch):
     got = runs(tmp_path, "screens2_seeds")
     want = []
     for seed in L2.SEEDS:
-        want += [f"base2_s{seed}", f"base2v8_s{seed}"]               # the own BASE of the v8 arms (ENGINE2)
+        want += [f"base2_s{seed}", f"base2m8_s{seed}", f"base2v8_s{seed}"]   # own BASEs of the m8 and v8 arms (ENGINE2)
         for sid, a in ARMS:
             g = L.num(picks[(sid, a)])
             want.append(f"{sid.lower()}_{a}_g{g}_s{seed}")
             if g != "1":
                 want.append(f"{sid.lower()}_{a}_g1_s{seed}")
-    assert got == want and len(got) == 5 * (2 + N_ARMS + 2)
+    assert got == want and len(got) == 5 * (3 + N_ARMS + 2)
     assert all(L2.check2(p, P) == [] for p in L2.all_configs2())
     assert L2.pair_base("S018", "smear7", 103, picks) == "s018_base7_g1_s103"
     assert L2.pair_base("S011", "mult", 103, picks) == "base2_s103"
@@ -145,7 +145,7 @@ def test_seed_sets_refuse_missing_pick_and_use_own_base(scratch, monkeypatch):
     monkeypatch.setitem(L2.ENGINE2, "S016.mos", "v8")
     assert s2.main(["seeds", "--pick", *picks]) == 0
     got = runs(tmp_path, "screens2_seeds")
-    assert got[:2] == ["base2_s101", "base2v8_s101"] and "s016_mos_g1_s101" in got
+    assert got[:3] == ["base2_s101", "base2m8_s101", "base2v8_s101"] and "s016_mos_g1_s101" in got
     f = L.flat(L.resolve(L2.find2("s016_mos_g1_s101")[0]))
     assert (f["train.micro_batch"], f["train.grad_accum"]) == (8, 2) and L2.pair_base("S016", "mos", 101, {}) == \
         "base2v8_s101"
@@ -191,7 +191,8 @@ def test_registry_pins_the_notes():
     assert [s for s, v in L2.SCREENS2.items() if v.get("param_exception")] == ["S018"]
     assert L2.K == 5 and L2.SEEDS == [101, 102, 103, 104, 105]
     assert L2.ENGINE2 == {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8",    # the smokes' mem_fit (logged)
-                          "S019.ac": "v8", "S019.acd": "v8"}   # 2026-11-29: s019_acd over at micro 16 (both arms)
+                          "S019.ac": "v8", "S019.acd": "v8",   # 2026-11-29: s019_acd over at micro 16 (both arms)
+                          "S021.path": "m8"}                   # 2026-12-02: S021's 5070 smoke fit at m8 (logged)
     assert L2.ORDER2[:2] == ["S009", "S018"] and sorted(L2.ORDER2) == sorted(L2.SCREENS2)
 
 

@@ -35,6 +35,8 @@ def engine(monkeypatch):
 
 def test_s021_waits_on_its_setting(scratch, engine, capsys):
     tmp_path, s2 = scratch
+    assert L2.ENGINE2["S021.path"] == "m8" and L2.has_code("S021", "path")    # logged 2026-12-02 (the 5070 kit)
+    engine.pop("S021.path")                                                     # the gate itself, before that edit
     assert not L2.has_code("S021", "path")
     assert s2.main(["build"]) == 0
     assert not any(r.startswith("s021") for r in runs(tmp_path, "screens2_select"))
@@ -68,10 +70,26 @@ def test_smoke_configs_only_in_an_exported_tree(scratch, engine, monkeypatch):
     monkeypatch.setattr(s2, "exported_tree", lambda: True)
     with pytest.raises(SystemExit, match="not a registered choice"):
         s2.main(["smoke", "S021.path", "--setting", "v8"])
+    engine.pop("S021.path")                     # before the logged edit: the smoke's own configs
     assert s2.main(["smoke", "S021.path", "--setting", "m8"]) == 0
     for n in ("s021_path_g1_s1", "base2m8_s101"):
         assert L2.check2(L2.find2(n)[0], P) == []
     assert L.flat(L.resolve(L2.find2("base2m8_s101")[0]))["train.doc_attn"] == "mask"
+    assert "eager smoke at m8 (never read)" in open(L2.find2("s021_path_g1_s1")[0]).read()
+
+
+def test_smoke_after_the_logged_edit_runs_builds_config(scratch, engine, monkeypatch):
+    """2026-12-02: once ENGINE2 logs S021.path at m8, the smoke (a kit rerun's step E) runs build's own g 1 config,
+    byte for byte, and refuses a setting other than the logged one."""
+    tmp_path, s2 = scratch
+    assert engine["S021.path"] == "m8" and s2.main(["build"]) == 0
+    built = open(L2.find2("s021_path_g1_s1")[0]).read()
+    monkeypatch.setattr(s2, "exported_tree", lambda: True)
+    with pytest.raises(SystemExit, match="would contradict it"):
+        s2.main(["smoke", "S021.path", "--setting", "m4"])
+    assert s2.main(["smoke", "S021.path", "--setting", "m8"]) == 0
+    assert open(L2.find2("s021_path_g1_s1")[0]).read() == built and "B3 g-check" in built
+    assert L2.check2(L2.find2("base2m8_s101")[0], P) == []
 
 
 def own_tree(tmp_path, shift=0.0, s005=True):

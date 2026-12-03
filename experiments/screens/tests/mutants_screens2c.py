@@ -57,8 +57,9 @@ MUTANTS_SCREENS2C = [
     ("s_switch_ignored", SX + "smoke2.py", 'reached = switch_step is None or (bool(recs) and recs[-1]["step"] > switch_step)',
      "reached = True", "test_smoke2.py"),
     # 2026-11-29, batch 2 kit fixes D: S019's two arms at v8 (ENGINE2), the 11-23 smoke's s019_acd over at micro 16
-    ("l_s019_engine_dropped", LIB2, ', "S019.ac": "v8", "S019.acd": "v8"}', "}", "test_screens2.py"),
-    ("l_s019_acd_alone", LIB2, ', "S019.ac": "v8", "S019.acd": "v8"}', ', "S019.acd": "v8"}', "test_screens2.py"),
+    # (retargeted 2026-12-02: the logged "S021.path": "m8" now follows S019's two entries on the next line)
+    ("l_s019_engine_dropped", LIB2, ', "S019.ac": "v8", "S019.acd": "v8",\n', ",\n", "test_screens2.py"),
+    ("l_s019_acd_alone", LIB2, ', "S019.ac": "v8", "S019.acd": "v8",\n', ', "S019.acd": "v8",\n', "test_screens2.py"),
     # 2026-11-30 review nit 2: a committed config drifting from check2 (S019's v8 train block deleted)
     ("y_s019_acd_engine_deleted", "experiments/S019_canon_acd/configs/s019_acd_g1_s1.yaml",
      "train: {micro_batch: 8, grad_accum: 2}\n", "", "test_screens2.py"),

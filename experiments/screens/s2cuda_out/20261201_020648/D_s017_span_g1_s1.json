@@ -1,0 +1,57 @@
+{
+ "config": "experiments/S017_seqlen_curr/configs/s017_span_g1_s1.yaml",
+ "cuda": "13.0",
+ "error": null,
+ "free_before_gib": 10.76,
+ "label": "smoke (never read)",
+ "last_step": 3830,
+ "loss_falling": true,
+ "loss_first_last": [
+  8.81825,
+  3.0263
+ ],
+ "losses_finite": true,
+ "mem_fit": "ok",
+ "pass": true,
+ "peak_reserved_gib": 8.28,
+ "rc": 0,
+ "reserved_before_gib": 0.0,
+ "seconds": 484.7,
+ "selftest": {
+  "causal_grad": 0.0,
+  "causal_masked_grad": 0.0,
+  "causal_masked_nograd": 0.0,
+  "causal_nograd": 0.0,
+  "document_grad": 0.0021013921723141583,
+  "document_nograd": 0.0021013921723141583,
+  "scr_causal_grad": 0.0,
+  "scr_causal_masked_grad": 0.0,
+  "scr_causal_masked_nograd": 0.0,
+  "scr_causal_nograd": 0.0,
+  "scr_document_grad": 0.007590132827324478,
+  "scr_document_nograd": 0.007590132827324478
+ },
+ "start": {
+  "batch_tokens": 32768,
+  "compile": null,
+  "doc_attn": "varlen",
+  "n_params": 5010133,
+  "optim_batched": true,
+  "precision": "bf16",
+  "run": "s017_span_g1_s1",
+  "span_curriculum": {
+   "short": 1024,
+   "until_step": 3815
+  },
+  "top": null
+ },
+ "steps": 3830,
+ "switch_reached": true,
+ "switch_step": 3815,
+ "tok_per_s_median": {
+  "stage_1": 260250.1,
+  "stage_2": 222938.15
+ },
+ "torch": "2.13.0+cu130",
+ "total_gib": 11.94
+}

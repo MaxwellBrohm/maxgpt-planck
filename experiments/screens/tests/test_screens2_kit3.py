@@ -1,0 +1,191 @@
+"""SCREENS2.txt KIT RESULTS, SETTINGS AND HOURS (2026-12-02): the 5070 kit run of 2026-12-01 against its committed
+copies (experiments/screens/s2cuda_out/20261201_020648/), and every number of the entry against them.
+  copies     each result JSON's sha256 as copied from the PC; the PC's log rebuilt from its 24 kept lines to its sha256
+  results    each RESULT line's outcome, the D lines equal to their JSON files, DONE ok, the two commits
+  smokes     the entry's smoke table, row by row, from the JSON files; pass, finite and falling; S017 past its switch
+  settings   S019 v8 and S020 v16 by their notes' ENGINE rules (unchanged ENGINE2), S021 m8 by RESULT E (the logged edit)
+  build      the S021 g-checks and the selection plan's last three lines; screens2.py check on every committed config
+  hours      HOURS' method gives back each recorded revision's figures from its recorded inputs, and the entry's
+             figures from the JSON files' tok/s
+  numbers    every number in the entry is one of these (no free number)
+Mac CPU, no model.
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import s2kit_record as K  # noqa: E402
+import screens2_lib as L2  # noqa: E402
+import screens_lib as L  # noqa: E402
+
+JS = K.load()
+SEC = K.section()
+FLAT = " ".join(SEC.split())
+LOG = open(os.path.join(K.OUT, "s2cuda_log_lines.txt")).read().splitlines()
+P = L.params()
+
+
+RESULT = re.compile(r"^2026-12-01 \d\d:\d\d:\d\d RESULT (C bits|C2|E setting|E m8|D \S+|A|B|C) (.*)$")
+
+
+def result(tag: str) -> str:
+    hits = [m[2] for m in map(RESULT.match, LOG) if m and m[1] == tag]
+    assert len(hits) == 1, (tag, hits)
+    return hits[0]
+
+
+def test_copies_are_the_pc_files():
+    assert sorted(os.listdir(K.OUT)) == sorted([*K.SHA, "s2cuda_log_lines.txt"])
+    for name, sha in K.SHA.items():
+        assert K.sha256(os.path.join(K.OUT, name)) == sha, name
+    import hashlib
+    assert hashlib.sha256(K.log_text()).hexdigest() == K.LOG_SHA
+    assert len(LOG) == 24 and K.WARN not in LOG and f"sha256 is {K.LOG_SHA[:16]}" in FLAT
+
+
+def test_result_lines():
+    assert LOG[0].endswith("s2cuda start; kit planck-kit; work s2cuda_20261201_020648")
+    assert any(ln.endswith(f"ref commit {K.REF}; new commit {K.NEW}") for ln in LOG)
+    assert result("A") == "rc 0 (want 0) [default_parity] PASS"
+    assert result("B") == "rc 1 (want 1 and a FAIL line) [default_parity] FAIL"
+    assert result("C").startswith("rc 0 (want 0) 99 passed in")
+    assert result("C bits").startswith("rc 0 (want 0) changed 0 nondeterministic 0 cuda-skips 0 (want 0 0 0) 46 passed, "
+                                       "2 skipped in")
+    assert result("C2").startswith("rc 0 (want 0) 35 passed in")
+    for run, j in JS.items():
+        rc, _, rest = result(f"D {run}").partition(" (want 0) ")
+        assert rc == "rc 0" and json.loads(rest) == {k: j[k] for k in ("config", "pass", "mem_fit", "tok_per_s_median",
+                                                                         "peak_reserved_gib")}, run
+    assert result("E m8") == "arm: mem_fit finite falling = ok True True"
+    assert result("E setting") == "m8 (want m8 or m4; none is a FLAG for S021)"
+    assert LOG[-1].endswith(" DONE ok") and LOG[-2].endswith(" gpu.lock released")
+    for phrase in ('"DONE ok"', "A rc 0", "B rc 1 with its FAIL line", "C rc 0, 99 passed", "C bits rc 0, changed 0, "
+                   "nondeterministic 0, cuda-skips 0, 46 passed and 2 skipped", "C2 rc 0, 35 passed",
+                   "every smoke rc 0 with pass true and mem_fit ok", '"setting m8"', "fe11516", "reference 77ab43f",
+                   "02:06:52 to 02:25:48", "started 02:06:48"):
+        assert phrase in FLAT, phrase
+    assert "python 3.14.4 torch 2.13.0+cu130 cuda 13.0" in LOG and "python 3.14.4, torch 2.13.0+cu130, CUDA 13.0" in FLAT
+    assert JS["base2m8_s101"]["torch"] == "2.13.0+cu130" and {j["cuda"] for j in JS.values()} == {"13.0"}
+    assert LOG[3].startswith("2026-12-01 02:06:50") and "02:06:52 gpu.lock held" in LOG[6]
+    assert LOG[-1].startswith("2026-12-01 02:25:48") and "02:06:48" in LOG[0]
+
+
+def test_smoke_rows_from_the_json():
+    for run, j in JS.items():
+        assert K.smoke_row(run, j, K.setting_of(run, L, L2)) in SEC.splitlines(), run
+        assert j["pass"] and j["rc"] == 0 and j["losses_finite"] and j["loss_falling"] and j["error"] is None, run
+        assert j["label"] == "smoke (never read)" and j["total_gib"] == 11.94 and j["start"]["run"] == run
+        assert j["steps"] == (3830 if run.startswith("s017") else 300)
+    s17 = JS["s017_span_g1_s1"]
+    assert s17["switch_reached"] and s17["switch_step"] == 3815 and s17["last_step"] == 3830
+    assert s17["start"]["span_curriculum"] == {"short": 1024, "until_step": 3815}
+    assert "to step 3,830 past its switch at 3,815 (switch_reached true, switch_step 3,815)" in FLAT
+
+
+def test_settings_by_their_rules():
+    st = {run: K.setting_of(run, L, L2) for run in JS}
+    s19, s20 = [r for r in JS if r.startswith("s019")], [r for r in JS if r.startswith("s020")]
+    assert {st[r] for r in s19} == {"v8"} and all(JS[r]["mem_fit"] == "ok" for r in s19)      # v8 fits: no v4
+    assert L2.ENGINE2["S019.ac"] == L2.ENGINE2["S019.acd"] == "v8"
+    assert {st[r] for r in s20} == {"v16"} and all(JS[r]["mem_fit"] == "ok" for r in s20)     # micro 16 fits
+    assert not any(k.startswith("S020.") for k in L2.ENGINE2)
+    e = JS["s021_path_g1_s1"]
+    assert st["s021_path_g1_s1"] == st["base2m8_s101"] == "m8" and e["mem_fit"] == "ok" and e["loss_falling"]
+    assert result("E setting").split()[0] == L2.ENGINE2["S021.path"] == "m8" and L2.has_code("S021", "path")
+    assert 'LOGGED ENGINE2 EDIT (screens2_lib.py): "S021.path": "m8"' in FLAT
+    assert "No ENGINE2 edit for S019" in FLAT and "S020 has no ENGINE2 entry" in FLAT
+    for run, gib in (("s019_acd_g1_s1", "6.07 GiB"), ("s019_ac_g1_s1", "5.04 GiB"), ("s021_path_g1_s1", "6.71 GiB")):
+        assert repr(JS[run]["peak_reserved_gib"]) + " GiB" == gib and gib in FLAT
+
+
+def test_build_wrote_the_s021_g_checks(capsys):
+    plan = open(os.path.join(L.HERE, "plans2", "screens2_select.txt")).read().splitlines()
+    train = [ln.split()[1] for ln in plan if ln.startswith("train ")]
+    assert len(train) == 54 and train[-3:] == ["s021_path_g0.5_s1", "s021_path_g1_s1", "s021_path_g2_s1"]
+    assert plan[-1] == "mark SCREENS2 SELECTION DONE" and plan[-5] == "train s020_kv_g2_s1"
+    for g, lr in (("0.5", 0.0015), ("1", 0.003), ("2", 0.006)):
+        f = L.flat(L.resolve(L2.find2(f"s021_path_g{g}_s1")[0]))
+        assert (f["model.path_attn"], f["model.mlp_hidden"], f["train.doc_attn"], f["train.micro_batch"],
+                f["train.grad_accum"], f["optim.lr"]) == (True, 465, "mask", 8, 2, lr)
+    import screens2
+    assert screens2.main(["check"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 59 and all(ln.startswith("ok  ") for ln in out)
+    assert "59 of 59 ok (56 + 3)" in FLAT and "(54 runs: 18 arms x 3)" in FLAT
+
+
+def test_method_gives_back_each_recorded_revision():
+    txt = " ".join(open(K.SCREENS2, encoding="utf-8").read().split())
+    for label, (reg, tot) in K.RECORDED.items():
+        t = K.table(K.S19S20_OLD, *K.S021_OLD[label])[2]
+        assert (f"{t['registered']:.1f}", f"{t['total']:.0f}") == (reg, tot), label
+    for p in ("REGISTERED about 68.3 h", "about 168 h with every conditional run", "BATCH 2 REGISTERED 89.7 h 99.3 h",
+              "every conditional about 222 h about 246 h", "s019_ac 0.426 h", "s019_acd 0.589 h", "s020_post 0.318 h",
+              "s020_kv 0.326 h", "s020_raw 0.318 h", "S005's own BASE eager smoke, 192,092 tok/s",
+              "base2m8 measured 171,784 tok/s", "measured 15,396 tok/s", "3.87 h per run"):
+        assert p in txt, p
+    for run, tps in [*K.T12.items(), *K.BASES.items()]:
+        assert f"{run.split('_')[0] if run.startswith('base') else run} " in txt and f"{tps:,}" in txt, run
+
+
+def test_hours_in_the_entry():
+    for row in K.hours_rows(JS):
+        assert row in SEC.splitlines(), row
+    m, s021, b2m8 = K.measured(JS)
+    for arm, old in K.S19S20_OLD.items():
+        assert f"{arm} {m[arm]:.3f} ({'was ' if arm == 's019_ac' else ''}{old:.3f})" in FLAT, arm
+    assert f"base2m8 {b2m8:.3f} ({K.h(171784):.3f})" in FLAT and f"s021_path {s021:.3f} (3.87 planning; " \
+        f"{K.h(15396):.2f} at the 11-23 code)" in FLAT
+    t = {r: j["tok_per_s_median"]["stage_1"] for r, j in JS.items()}
+    fac = (f"s021_path x{t['base2m8_s101'] / t['s021_path_g1_s1']:.2f} of base2m8 (x{K.B0 / t['s021_path_g1_s1']:.2f} "
+           f"of base2); s019_acd x{K.BASES['base2v8'] / t['s019_acd_g1_s1']:.2f} of base2v8 "
+           f"(x{t['s019_ac_g1_s1'] / t['s019_acd_g1_s1']:.2f} of s019_ac); s020_kv x{K.B0 / t['s020_kv_g1_s1']:.2f} of base2")
+    assert fac in FLAT
+    s17 = JS["s017_span_g1_s1"]["tok_per_s_median"]
+    two = K.H0 * K.B0 * (0.5 / s17["stage_1"] + 0.5 / s17["stage_2"])
+    assert f"would give {two:.3f} h per run for {K.h(K.T12['s017_span']):.3f} h" in FLAT
+    w, s, tt = K.table(m, s021, b2m8)
+    alt = K.table(m, s021, b2m8)[2]["registered"] - K.h(K.T12["s017_span"]) * 8 + two * 8
+    assert f"{alt - tt['registered']:.1f} h more registered" in FLAT
+    old = K.table(K.S19S20_OLD, *K.S021_OLD["2026-11-29 planning"])
+    assert (f"from about {old[2]['registered']:.1f} h to about {tt['registered']:.1f} h" in FLAT and
+            f"from about {old[2]['total']:.0f} h to about {tt['total']:.0f} h" in FLAT and
+            f"({old[1]['registered']:.1f} h to {s['registered']:.1f} h registered)" in FLAT)
+
+
+def numbers() -> set[str]:
+    """Every number the entry may print: from the JSON files, the log, the hours and these literals."""
+    ok = set()
+    for row in [K.smoke_row(r, j, K.setting_of(r, L, L2)) for r, j in JS.items()] + K.hours_rows(JS):
+        ok |= set(re.findall(r"\d[\d,]*\.?\d*", row))
+    m, s021, b2m8 = K.measured(JS)
+    ok |= {f"{v:.3f}" for v in [*m.values(), *K.S19S20_OLD.values(), b2m8, K.h(171784), K.h(K.T12["s017_span"])]}
+    s17 = JS["s017_span_g1_s1"]["tok_per_s_median"]
+    two = K.H0 * K.B0 * (0.5 / s17["stage_1"] + 0.5 / s17["stage_2"])
+    t = {r: j["tok_per_s_median"]["stage_1"] for r, j in JS.items()}
+    ok |= {f"{two:.3f}", f"{s021:.3f}", "3.87", f"{K.h(15396):.2f}", "0.2", "0.31", f"{K.B0:,}", "259,722", "171,784",
+           "15,396", f"{t['base2m8_s101'] / t['s021_path_g1_s1']:.2f}", f"{K.B0 / t['s021_path_g1_s1']:.2f}",
+           f"{K.BASES['base2v8'] / t['s019_acd_g1_s1']:.2f}", f"{t['s019_ac_g1_s1'] / t['s019_acd_g1_s1']:.2f}",
+           f"{K.B0 / t['s020_kv_g1_s1']:.2f}", "1.9", "1.05", "68.3", "168", "89.7", "222", "99.3", "246", "191",
+           "77.4", "33.2", "21.3", "11.94", "3,830", "3,815", "5,461", "5,464", "2.13.0", "3.14.4", "13.0", "130",
+           "59", "56", "54", "18", "24", "99", "46", "35", "300", "465", "0.5", "5M", "2.13", "3.14", "5070"}
+    return ok
+
+
+def test_every_number_in_the_entry_is_pinned():
+    text = re.sub(r"\b[a-z]\w*_[\w.<>]*", " ", SEC)                 # run names, file names, keys
+    hexes = set(re.findall(r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,16}\b", text))
+    assert hexes == {"fe11516", "9e24667", "77ab43f", K.LOG_SHA[:16]}, hexes
+    text = re.sub(r"\b[0-9a-f]{7,16}\b", " ", text)
+    assert set(re.findall(r"\b\d{4}-\d\d-\d\d\b", text)) == {"2026-12-02", "2026-12-01", "2026-11-30", "2026-11-29",
+                                                             "2026-10-12", "2026-11-23", "2026-10-19"}
+    assert set(re.findall(r"\b\d\d:\d\d(?::\d\d)?\b", text)) == {"02:06:52", "02:25:48", "02:06:48", "21:57", "00:09",
+                                                                 "22:02"}
+    text = re.sub(r"\b\d{4}-\d\d-\d\d\b|\b\d\d:\d\d(?::\d\d)?\b|\b\d\d-\d\d\b", " ", text)
+    nums = re.findall(r"(?<![\w.])(\d[\d,]*\d(?:\.\d+)?|\d\.\d+)(?![\w])", text)
+    big = {n for n in nums if "." in n or "," in n or len(n) >= 3}
+    assert len(big) > 80 and big <= numbers(), sorted(big - numbers())

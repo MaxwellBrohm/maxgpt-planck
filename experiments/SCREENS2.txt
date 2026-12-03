@@ -1188,3 +1188,95 @@ the note's.)
        test_screens2.py and test_screens2_look2.py); mutant y_s019_acd_engine_deleted killed.
     3  C above says exactly what changed under the unchanged x1.5 + 1e-4 bound (median of 3 draws; per-token loss
        error in place of the signed summed-loss error).
+
+KIT RESULTS, SETTINGS AND HOURS (2026-12-02, Claude, Mac only; PC PLAN step 2's reading and step 3; before any batch 2
+value: no batch 2 run has been queued or run, this step did not contact the PC and scored no Planck model; the smokes
+are labelled smoke and never read)
+  THE RUN  PC PLAN step 2: s2cuda.sh from the kit built at fe11516 (the port branch; its batch 2 code is on this branch
+    byte for byte since 9e24667) with reference 77ab43f, one gpu.lock hold on the 5070, 2026-12-01 02:06:52 to 02:25:48
+    EST (started 02:06:48); python 3.14.4, torch 2.13.0+cu130, CUDA 13.0. The verdict is its DONE line: "DONE ok".
+    The log's sha256 is a2675482e75f0a92. Committed copies, experiments/screens/s2cuda_out/20261201_020648/: the eight
+    result JSON files byte for byte, and s2cuda_log_lines.txt, the log's 24 lines other than tar's 5,461 identical
+    "Ignoring unknown extended header keyword" warnings (its lines 4 to 5,464); the log is rebuilt from them to its
+    sha256 (a test). The other result files (A, B, C, C bits and C2 text, each D text file, E_m8.txt) are not
+    copied: some name the PC's work directory, and every number this entry uses is in the JSON files or the log's
+    lines.
+  EARLIER ATTEMPTS  The same kit was started on 2026-11-30 at 21:57 and on 2026-12-01 at 00:09 EST. The PC killed both
+    (an out-of-memory crash of another job, then a missing keeper task), not the kit, and each part they reached had
+    passed. Neither counts: a hold's verdict is its DONE line and neither wrote one; this run repeated every step from
+    A. (From the lane's record of those nights; their logs were not copied to the Mac and this step did not read them.)
+  RESULT LINES  A rc 0, "[default_parity] PASS": the CUDA flag-off parity, fe11516's harness against 77ab43f's (log,
+    checkpoint, start record and imported modules identical), ORDER 0's run "as E3 PART 3 CUDA PARITY" and VERIFY
+    FINDINGS N1 (c). B rc 1 with its FAIL line (the parity mutant is caught). C rc 0, 99 passed. C bits rc 0, changed
+    0, nondeterministic 0, cuda-skips 0, 46 passed and 2 skipped (test_screen2_path_speed.py's by-design "one 5M-length
+    case is enough"): the faster PaTH form gives the 11-21 form's bits on the 5070 (BATCH 2 KIT FIXES, E). C2 rc 0, 35
+    passed. D: every smoke rc 0 with pass true and mem_fit ok (below). E: "m8 arm: mem_fit finite falling = ok True
+    True", "setting m8". S017's smoke ran to step 3,830 past its switch at 3,815 (switch_reached true, switch_step
+    3,815): VERIFY FINDINGS N1 (b).
+  SMOKES (300 eager steps of each g 1 seed 1 config, S017's 3,830; every value from its JSON: tok/s is tok_per_s_median
+    of stage 1, then of stage 2; peak reserved GiB of 11.94; loss_first_last; n_params; seconds)
+    run              set  tok/s    stage 2  peak   fit  loss first, last  params     seconds
+    s019_ac_g1_s1    v8   204,580  none     5.04   ok   8.81357, 4.69714  5,022,421  49.4
+    s019_acd_g1_s1   v8   136,084  none     6.07   ok   8.81346, 4.6904   5,053,653  73.4
+    s020_raw_g1_s1   v16  244,804  none     8.38   ok   8.81538, 4.71539  5,010,157  41.5
+    s020_post_g1_s1  v16  239,769  none     8.47   ok   8.81537, 4.70214  5,010,157  42.4
+    s020_kv_g1_s1    v16  238,834  none     8.47   ok   8.81522, 4.71569  5,010,181  42.6
+    s017_span_g1_s1  v16  260,250  222,938  8.28   ok   8.81825, 3.0263   5,010,133  484.7
+    s021_path_g1_s1  m8    32,424  none     6.71   ok   8.83822, 4.72305  5,011,693  301.7
+    base2m8_s101     m8   190,729  none     4.8    ok   8.88129, 4.73614  5,010,133  52.8
+    Against earlier smokes (other harness commits): S017's stage 1 260,250 tok/s against 259,722 (2026-10-12),
+    base2m8 190,729 against 171,784 and s021_path 32,424 against 15,396 (2026-11-23, before BATCH 2 KIT FIXES, E's
+    faster PaTH form).
+  SETTINGS (each by its registered rule, logged here before any g-check of its screen)
+    S019 v8, both arms, unchanged: its notes' ENGINE and BATCH 2 KIT FIXES, D (over at micro 16 on 11-23, so v8). At v8
+      s019_acd fits (mem_fit ok, 6.07 GiB) and s019_ac too (5.04 GiB), so S005's v4, the registered next step, is not
+      reached. No ENGINE2 edit for S019.
+    S020 v16 (BASE's varlen micro 16), all three arms: its notes' ENGINE ("varlen at micro 16 ..., else all three at
+      v8"); s020_raw 8.38, s020_post 8.47 and s020_kv 8.47 GiB, each mem_fit ok, so S020 has no ENGINE2 entry and its
+      V1, V3 and the replication pair with base2.
+    S021 m8: its notes' ENGINE (m8, or m4 if the m8 smoke's mem_fit is not ok): s021_path at m8 fits (6.71 GiB, finite
+      and falling), RESULT E setting m8. LOGGED ENGINE2 EDIT (screens2_lib.py): "S021.path": "m8" (SETTING_FIRST gives
+      S021 no config before it). Its own BASE is base2m8_s<seed> (4.8 GiB in its smoke). No S021 g-check has run.
+  BUILD AND CHECK  screens2.py build (2026-12-02 22:02 EST) wrote experiments/S021_path_attn/configs/s021_path_g0.5_s1,
+    s021_path_g1_s1 and s021_path_g2_s1 (each model path_attn true and mlp_hidden 465, train doc_attn mask, micro 8 x
+    accum 2, its g-scaled LRs) and the selection plan's three new train lines, last before its mark (54 runs: 18 arms x
+    3); no other config or prereg.yaml changed. screens2.py check: 59 of 59 ok (56 + 3). base2m8_s101..105 are written
+    by screens2.py seeds (ORDER 2), as base2v8's are. plans2/CURRENT2 is unchanged (screens2_select).
+    A kit run from a commit after this edit could not have done step E: screens2.py smoke would have written build's
+    s021_path_g1_s1 again with a smoke header and refused. It now runs build's own g 1 config once ENGINE2 logs the
+    arm, and refuses a setting other than the logged one (test_screens2_s021.py; two mutants).
+  HOURS (2026-12-02; planning only, NO CAP: nothing is cut, shrunk or deferred for these figures)
+    Method as HOURS (2026-10-12): 0.31 h x base2's 251,838 tok/s over each run's smoke tok/s. Fed each revision's
+    recorded inputs, it gives back each recorded figure (a test): 68.3 h registered and about 168 h with every
+    conditional run (2026-10-19); 89.7 and about 222 h at the planning 3.87 h, 99.3 and about 246 h at 11-23's speed
+    (2026-11-29). Replaced by this run's smokes: the assumed factors (s019_acd x1.9, s020_kv x1.05, s021_path x3, which
+    11-29 replaced by its planning 3.87 h per run), the stand-ins from batch 1's smokes (s019_ac S004's at micro 16,
+    s020_raw and s020_post S007's) and base2m8 (11-23's 171,784 tok/s). Kept: S009 to S018 at their 10-12 smokes,
+    S017's included (its 10-12 smoke measured the short-span stage at 259,722 tok/s and this run's stage 1 agrees);
+    its stage 2 median, from the 15 steps after the switch, is reported and not used (its notes' two-stage T would give
+    0.325 h per run for 0.301 h, 0.2 h more registered).
+    per run (h): s019_ac 0.382 (was 0.426), s019_acd 0.574 (0.589), s020_raw 0.319 (0.318), s020_post 0.326 (0.318),
+    s020_kv 0.327 (0.326), base2m8 0.409 (0.454), s021_path 2.408 (3.87 planning; 5.07 at the 11-23 code).
+    Measured factors: s021_path x5.88 of base2m8 (x7.77 of base2); s019_acd x1.99 of base2v8 (x1.50 of s019_ac);
+    s020_kv x1.05 of base2.
+    hours (the last column: 2026-11-29's figure at the planning 3.87 h for s021_path, recomputed by the method)
+                                            without    S021 with S021  2026-11-29
+    selection (3 g-checks per arm)             19.9     7.2      27.1        31.7
+    seed sets (5 seeds, the BASEs with them)   36.2    14.1      50.3        58.0
+    REGISTERED                                 56.1    21.3      77.4        89.7
+    B3 extensions (at most 2 per arm)          13.3     4.8      18.1        21.1
+    matched-LR IND-only runs                   33.2    12.0      45.2        52.8
+    look 2 (if every contrast extends)         36.2    14.1      50.3        58.0
+    with every conditional run                138.7    52.2     190.9       221.6
+    The 18 arms' REGISTERED drops from about 89.7 h to about 77.4 h, and every conditional run from about 222 h to
+    about 191 h, almost all of it S021's (33.2 h to 21.3 h registered). Not in these figures, as before: smokes,
+    replays and reruns, diag passes, S016's repetition decoding, post-lock Tier 0 scoring.
+  FOR MAX  The FREEZE needs his sight of S021 and of these hours (round 4, P2); they go to him with this step's report.
+    Nothing here records an answer from him.
+  NOT DONE HERE  No freeze, no FIXED log, no start mark (PC PLAN step 4; the freeze waits on Max's sight above); no
+    batch 2 run is queued.
+  TESTS  test_screens2_kit3.py pins every number here against the JSON files, the log's lines and HOURS' method;
+    test_screens2.py and test_screens2_s021.py follow the logged m8 (base2m8 in the seed sets, the ENGINE2 pin, the
+    setting gate tested on an unlogged copy, the smoke after the edit). mutants_screens2d.py (the entry, the copies,
+    the record, ENGINE2, the plan, the configs, the method and the smoke), each killed by mutation_screens2.py on a
+    frozen copy of the tree.
