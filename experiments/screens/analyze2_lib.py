@@ -147,7 +147,8 @@ def holm19(ps: dict, looks: dict | None = None) -> dict:
     for n, ok in hm.items():
         out[n] = {"holds": ok, "p": ps[n]}
         if (looks or {}).get(n) == 2:
-            out[n]["note"] = HOLM_LOOK2
+            if not ok:     # the ledger label of a look-2 contrast that does not hold (critique round 5, finding 3)
+                out[n]["note"] = HOLM_LOOK2
     return out
 
 

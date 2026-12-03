@@ -1328,3 +1328,100 @@ batch 2 run has been queued or run, the PC was not contacted, no model was score
   TESTS  test_screens2_kit3.py pins this entry's two counts against the lists, each anchor of mutants_screens2_seq.py
     occurring once in its file, the two guard twins, the two new tests and the ENGINE2 comment's entry name; mutants
     in mutants_screens2d.py.
+
+CHANGES AFTER CRITIQUE (ROUND 5) (2026-12-03, Claude, Mac only; before any batch 2 value: no batch 2 run has been
+queued or run, the PC was not contacted, no model was scored. Round 5 is the independent re-check of round 3's fixes
+that OPEN (c) waits for (round 4 never named N1 to N7 as re-checked, and read no tool code). An agent that had built
+and reviewed none of batch 2 ran it. It read all of this file at a129594, S017's and S018's notes in full and the
+LOOK 2, seed and decision lines of the others; in experiments/screens, screens2_seq.py, analyze2.py, analyze2_lib.py,
+analyze2_pool.py, screens2_reg.py, fingerprint2.py and queue_screens2.sh in full, analyze2_b6.py, screens2_waiter.sh,
+screens2_lib.py and s017_q2.py in part, the batch 2 tests and mutant lists; harness/span.py and
+test_screen2_span_init.py; the second verify's report. It ran mutants of its own on a frozen copy, the seq sweep (22 of
+22 killed) and a Monte Carlo of the pooled check with a drawn reference. It did not run the full mutation_screens2.py
+sweep, any suite or anything on the PC, and did not read round 4's report. Verdict: 0 HIGH, 2 MEDIUM, 5 LOW, 3 NOT
+CONFIRMED. This step, a different agent that had not run round 5, re-ran the survivors it relies on (RUNS) and fixed
+or answered each item below.)
+  VERDICTS ON ROUND 3'S FIXES (and round 2's M1 to M3)
+    N1 NOT CONFIRMED. The code matches the text (analyze2.py's one complete-pool check, analyze2_pool's Monte Carlo
+      bound and df_eff, analyze2_lib's FLOOR). Missing: (i) a test that the pooled outcome holds at look 2 (round 5's
+      r5_m3_look2_ignores_pool survived every batch 2 test file); (ii) the rule's own Monte Carlo, owed since round 2
+      (STILL OWED; BATCH 2 KIT FIXES, D: "Not recomputed"). (i) FIXED here. (ii) NOT DONE: still owed.
+    N2 NOT CONFIRMED: Tier 0's single-look t(0.975, df) and C7's every-seed clause had no test (r5_n2_tier0_at_c1 and
+      r5_n2_tier0_no_every_seed survived). FIXED here.
+    N3 CONFIRMED (the per-arm check afresh at each look). A LOW test gap: look 2's bound at df 9 (1.371) was not
+      pinned (r5_n3_bound_df4, the df-4 bound 1.540, survived). Pinned here.
+    N4 CONFIRMED (holm19's look-2 label; the 0.0310 floor).
+    N5 NOT CONFIRMED: the queue's replay gate was tested, the analyzer's own refusal of a look-2 reading without the
+      arm's or the non-base2 reference's replay was not (r5_n5_arm_replay_skipped and r5_n5_ref_replay_skipped
+      survived; STILL OWED named "mutant: an arm replay skipped"). FIXED here.
+    N6 CONFIRMED (S017 SIA and pooled; its init-isolation test failed on a hand mutant in a scratch harness copy).
+    N7 CONFIRMED: (a) the arm names; (b) the LOOK 2 lines, S018's depth on final verdicts, S017's Q2 on 101-105; (c)
+      23.5 h. A nit: analyze2.py's S018_depth_inputs, an output field (analyze2_b6.depth_reading is the reading, and
+      its own mutant was killed), has no test of its "final" condition. Not changed.
+    M1 CONFIRMED (s020_raw; V2 is kv against raw). A LOW test gap: the reported row s020_raw against base2 could be
+      dropped unseen. Pinned here.
+    M2 CONFIRMED (the PROSE guard at t(0.975, df) at each look). M3 superseded by N1's rewrite and counted there.
+  NEW FINDINGS
+    FINDING 1 (medium) A GAP run had no reading in batch 2. analyze2.py read a contrast's look 1 only when all five
+      seeds were scored, so a GAP (DEVIATION 1 (3): a crash and a cut; the PC loses power some mornings near 06:03) on
+      s011_mult_g1_s103 withheld all 12 SIA family verdicts with no end, and one on base2_s104 left 16 of 19 family
+      contrasts unread: rerun, read at k1 4 or close the pool would have been chosen after data. ANSWERED AND FIXED:
+      the rule is registered already. B9 is "as C9", whose deviations are E2's policy, and E2's notes say "any other
+      GAP is logged and the stage decides without it"; batch 1's analyzer reads a GAP run as not there. Read for two
+      looks, here, before any value: a GAP run ends its seed. A contrast's look is complete when each of its runs at
+      that look's seeds is scored, diverged or a GAP; a GAP seed leaves the contrast as a diverged BASE seed does (C9):
+      k1 4 spends at 4/10 and look 2 the rest (BOUNDARIES), sign_min(9) is 8, and the pool takes the contrast's
+      remaining residuals. No GAP run is rerun. analyze2.py: gap(), complete(), and gap_seeds in every reading.
+    FINDING 2 (medium) Look 2 read only the newest replay of each run (analyze2.replays_ok took reps[-1]). A
+      base2_s101_rp1 outside B1's bar at the fingerprint seeds 106 to 108 ran at, then an rp2 inside it after a
+      fingerprint change, read S010 at look 2 with rp1's FLAG nowhere in the output, against LOOK-2 ENVIRONMENT ("no
+      look-2 reading until it is resolved in a dated entry"). FIXED: every scored replay of base2_s101, of the arm's
+      s101 and of a non-base2 reference's s101 is read and listed; one outside the bar leaves the contrast unread until
+      a dated entry resolves it (the look-1 record's "replay_resolved", {replay: entry}, filled in by a person, as the
+      extension record's "entry" is); each fingerprint of the contrast's look-2 runs needs a replay inside the bar, or
+      resolved, at it. A GAP replay is listed and not read.
+    FINDING 3 (low) Holm could run over a partial family: look 2's Holm ran once every contrast not waiting at look 1
+      was final, and holm19 put "does not hold under Holm" on a look-2 contrast that holds. FIXED: look 2's Holm runs
+      only when all 19 are final (else "holm_withheld" names those that are not); the label only where it does not
+      hold. Look 1's holm_provisional stays provisional.
+    FINDING 4 (low) The pooled check fails far more often than 0.05 once E3's reference SD is itself an estimate.
+      Round 5's Monte Carlo (its scratch; 200,000 replicates; the v8 pairing; one df-7 draw of SD_d per batch; F(CHAT)
+      only) gave failure rates 0.30 with the true SD at the class reference ("SIA at u"), 0.085 at SD_d ("SIA") and
+      0.79 at 1.5 x; EXPECTED NUMBERS' 0.0500 holds only with a known reference. F(CHAT)'s false BETTER per contrast
+      still falls with the pool: 0.0032 against 0.0054 without it, 0.0011 against 0.0018, 0.0071 against 0.0139. Its
+      script, re-run by this step at 50,000 replicates: 0.302, 0.084, 0.792; false BETTER 0.0034 against 0.0056,
+      0.0012 against 0.0018, 0.0075 against 0.0142. NOT CHANGED: a disclosure that the owed Monte Carlo (N1 (ii))
+      must report; whether the check should allow for the reference's own error is left to the next round and Max.
+    FINDING 5 (low) After any failed check, a SIA contrast's PROSE that did not fail is re-read at the new-init SD at
+      df 4 (RE-READ): its guard threshold, in units of 1/sqrt(k), goes from t(0.975, 7) x 0.1976% = 0.467% to t(0.975,
+      4) x 0.2102% = 0.584%, so a prose cost is caught less often after an unrelated failure. It is registered
+      (RE-READ), but WHY THE ERROR CONTROL HOLDS covers F(CHAT) only. DISCLOSED here; NOT CHANGED. The owed Monte
+      Carlo is to give the guard's rate after a failure; keeping PROSE at its class reference unless PROSE failed
+      would be a rule change, left to the next round and Max.
+    FINDING 6 (low) A diverged arm seed (+inf) at look 1 reads INCONCLUSIVE (UNSTABLE) unless every other d_s > 0,
+      extends, can never be BETTER or EQUAL at look 2, and enters Holm at p 0. NOT CHANGED: C7's DIVERGENCE and the
+      SEQUENTIAL RULE give exactly this; the extension costs runs, never a verdict (look 2 reads REJECT or
+      INCONCLUSIVE), and Holm is reported beside the raw verdicts, which decide (B7). No extension for an UNSTABLE
+      contrast, or its p kept out of Holm, would be a rule change, left to the next round and Max.
+    FINDING 7 (low) The test gaps in the verdicts above: closed with N1 (i), N2, N3, N5 and M1; N7's nit not changed.
+  TESTS AND MUTANTS (analyze2.py and analyze2_lib.py are the Mac's reading code; no launch, queue or harness file
+    changed). test_analyze2_io.py: test_gap_seed_is_read_without_it, test_look2_gap_seed_is_read_without_it,
+    test_every_replay_is_read, test_a_replay_at_each_look2_fingerprint, test_arm_and_reference_replays_are_each_needed,
+    test_look2_holds_the_pooled_outcome_and_holm_waits_for_19, and M1's row in test_look1_reads_pool_once_and_waits;
+    its fixture tree gains base2m8 (S021 H1's own BASE), so its look 2 reaches all 19. test_analyze2.py:
+    test_tier0_is_c7s_single_look (df 4 and 7), test_per_arm_check_at_look_2_uses_df_9,
+    test_holm19_look2_note_only_when_it_does_not_hold. tests/mutants_screens2e.py: 24 mutants (round 5's survivors
+    under their own names, one or more per fix, and this entry's pins), read by mutation_screens2.py.
+  RUNS  On frozen copies of this commit's tree: mutation_screens2.py 197 of 197 killed; mutation_screens2_seq.py 22
+    of 22 killed, none INVALID. In a clone of the parent commit with this commit's changes: the screens suite 1,278
+    passed and 5 skipped (1,267 and 5 at the parent, so the 11 new test cases); the 16 batch 2 screens files 187
+    passed.
+  NOT CHANGED  harness/, data_prep/, tokenizer/ and corpus/ (byte equal to fe11516, the tree the kit ran on); every
+    config, plan, setting and registry line; screens2_seq.py; the queue; the SEQUENTIAL RULE's boundaries, spending
+    and SIMULATION numbers. The freeze, the FIXED log and the start mark are not written here.
+  OPEN (c): STILL OPEN. Round 5 CONFIRMED N3, N4, N6, N7, M1 and M2, and its two MEDIUM findings are fixed or answered
+    above, but (1) N1's Monte Carlo (N1 (ii)) is still owed, and (2) N1 (i), N2 and N5 were NOT CONFIRMED and are fixed
+    by this step, as are FINDINGS 1 to 3: none of these fixes has had an independent re-check. (c) closes when an
+    independent round re-checks them and the owed Monte Carlo is in the record.
+  TESTS  test_screens2_kit3.py's test_round5_entry pins this entry's grades and verdicts, its counts against the mutant
+    lists, the tests it names and OPEN (c)'s state; mutants in mutants_screens2e.py.

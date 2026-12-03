@@ -45,7 +45,7 @@ def tree(tmp_path, shifts=None, seeds=(101, 102, 103, 104, 105), skip=(), fp="c1
     runs, runs1 = str(tmp_path / "SCREENS2"), str(tmp_path / "SCREENS")
     for i, s in enumerate(seeds):
         put(runs1, f"base_s{s}", 0.0, i)
-        names = {"base2", "base2v8"} | {R.run_name(k, G, s).rsplit("_s", 1)[0] for k in G}
+        names = {"base2", "base2v8", "base2m8"} | {R.run_name(k, G, s).rsplit("_s", 1)[0] for k in G}
         for n in names:
             run = f"{n}_s{s}"
             if run not in skip:
@@ -83,6 +83,8 @@ def test_look1_reads_pool_once_and_waits(tmp_path):
     pc = out["pooled_sia_check"]
     assert pc["bound"]["contrasts"] == sorted(R.SIA_POOL) and pc["bound"]["df"] == 48
     assert out["contrasts"]["S011"]["verdict"] == "NOMINATE" and out["contrasts"]["S019 replication"]["family"] is False
+    assert R.REPORTED["S020 replication"] == ("S020.raw", "BASE", "SIA")              # round 2, M1's reported row
+    assert out["contrasts"]["S020 replication"]["family"] is False
     rec = {"outcome": {"CHAT": {"ok": False, "sd_rel": 0.004, "df_eff": 24}, "PROSE": {"ok": True, "sd_rel": 0.0,
                                                                                      "df_eff": 24}}}
     out2 = Z.look1(runs, runs1, G, E3, P3, rec)
@@ -117,6 +119,119 @@ def test_extension_record_and_look2(tmp_path):
     assert c["look"] == 2 and c["final"] and c["pairs"][106] == ("s010_relu2_g1_s106", "base2_s106_rr1")
     assert c["verdict"] == "NOMINATE" and c["readings"]["CHAT"]["need"] == 9 and c["seeds"] == list(range(101, 111))
     assert "holm" in o and o["holm"]["S010"]["note"] == Z.A2.HOLM_LOOK2 and not o["holm"]["S010"]["holds"]
+
+
+def gap_run(runs, name, fp=None):
+    """A GAP run (DEVIATION 1 (3)): its directory holds GAP and no final bpb."""
+    d = os.path.join(runs, name)
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "GAP"), "w").close()
+    if fp:
+        with open(os.path.join(d, "fingerprint.json"), "w") as f:
+            f.write(json.dumps({"commit": fp, "code_list_sha256": "x"}))
+
+
+def test_gap_seed_is_read_without_it(tmp_path):
+    """Critique round 5, finding 1: a GAP ends its seed (B9 as C9, E2's policy: the stage decides without it), so a GAP
+    on a SIA family arm run or on base2 neither withholds the family nor leaves contrasts unread; k1 is 4. A run that
+    is only missing (no GAP) still waits."""
+    runs, runs1 = tree(tmp_path, {"s011_mult_g1": -0.006}, skip=("s011_mult_g1_s103",))
+    out = Z.look1(runs, runs1, G, E3, P3)
+    assert out["waiting"]["S011"] == "look 1 not complete" and "pooled_sia_check" not in out
+    gap_run(runs, "s011_mult_g1_s103", "c1")
+    out = Z.look1(runs, runs1, G, E3, P3)
+    s11 = out["contrasts"]["S011"]
+    assert "S011" not in out["waiting"] and s11["seeds"] == [101, 102, 104, 105] and s11["gap_seeds"] == [103]
+    assert "pooled_sia_check" in out and not [c for c in R.SIA_POOL if c not in out["contrasts"]]
+    assert abs(s11["readings"]["CHAT"]["c"] - Z.A2.Q.bounds(7, 4, 10)["c1"]) < 1e-12     # spends at 4/10
+    runs, runs1 = tree(tmp_path / "b", skip=("base2_s104",))
+    gap_run(runs, "base2_s104", "c1")
+    out = Z.look1(runs, runs1, G, E3, P3)
+    assert out["contrasts"]["S010"]["seeds"] == [101, 102, 103, 105] and out["contrasts"]["S010"]["gap_seeds"] == [104]
+    assert not [c for c in R.CONTRASTS if c in out["waiting"]]
+
+
+def ext_tree(tmp_path, arm_fp="c2", rep_fp="c2"):
+    """S010 INCONCLUSIVE at look 1 (one seed across), its look-2 runs and replays at the given fingerprints."""
+    split = [-0.01, -0.01, -0.01, -0.01, 0.005]
+    runs, runs1 = tree(tmp_path)
+    for i, s in enumerate((101, 102, 103, 104, 105)):
+        put(runs, f"s010_relu2_g1_s{s}", split[i], i + 3, "c1")
+    rec = Z.look1(runs, runs1, G, E3, P3)
+    assert rec["extends"] == ["S010"]
+    for r in ("base2_s101", "s010_relu2_g1_s101"):
+        put(runs, f"{r}_rp1", -0.01 if r.startswith("s010") else 0.0, 3 if r.startswith("s010") else 0, rep_fp)
+    for i, s in enumerate(R.SEEDS_L2):
+        put(runs, f"base2_s{s}", 0.0, i + 5, arm_fp)
+        put(runs, f"s010_relu2_g1_s{s}", -0.008, i + 8, arm_fp)
+    return runs, rec
+
+
+def test_look2_gap_seed_is_read_without_it(tmp_path):
+    runs, rec = ext_tree(tmp_path)
+    gap_run(runs, "s010_relu2_g1_s107", "c2")
+    c = Z.look2(runs, rec, E3, P3)["contrasts"]["S010"]
+    assert c["gap_seeds"] == [107] and c["seeds"] == [101, 102, 103, 104, 105, 106, 108, 109, 110]
+    assert c["readings"]["CHAT"]["need"] == 8 and c["final"]
+
+
+def test_every_replay_is_read(tmp_path):
+    """Critique round 5, finding 2: an earlier replay outside B1's bar is a FLAG that a later replay inside it does not
+    clear; only a dated entry does (replay_resolved). Every replay is listed."""
+    runs, rec = ext_tree(tmp_path, arm_fp="c3")
+    sd = E3["replay"]["F(CHAT)"]["sigma_rep_rel"]
+    put(runs, "base2_s101_rp1", 8 * sd, 0, "c2")                     # outside the bar, at the first fingerprint
+    put(runs, "base2_s101_rp2", 0.0, 0, "c3")
+    put(runs, "s010_relu2_g1_s101_rp2", -0.01, 3, "c3")
+    o = Z.look2(runs, rec, E3, P3)
+    u = o["unread"]["S010"]
+    assert u["why"].startswith("replay") and "S010" not in o["contrasts"]
+    assert [n["replay"] for n in u["replays"] if isinstance(n, dict) and n.get("run") == "base2_s101"] == [
+        "base2_s101_rp1", "base2_s101_rp2"]
+    assert [n["flag"] for n in u["replays"] if isinstance(n, dict) and n.get("replay") == "base2_s101_rp1"]
+    o = Z.look2(runs, {**rec, "replay_resolved": {"base2_s101_rp1": "A DATED ENTRY"}}, E3, P3)
+    assert o["contrasts"]["S010"]["verdict"] and "S010" not in o["unread"]
+
+
+def test_a_replay_at_each_look2_fingerprint(tmp_path):
+    runs, rec = ext_tree(tmp_path, arm_fp="c3", rep_fp="c2")     # look-2 runs at c3, replays only at c2
+    u = Z.look2(runs, rec, E3, P3)["unread"]["S010"]
+    assert any(isinstance(n, dict) and n.get("fingerprints") for n in u["replays"])
+    for r in ("base2_s101", "s010_relu2_g1_s101"):
+        put(runs, f"{r}_rp2", -0.01 if r.startswith("s010") else 0.0, 3 if r.startswith("s010") else 0, "c3")
+    assert "S010" in Z.look2(runs, rec, E3, P3)["contrasts"]
+
+
+def test_arm_and_reference_replays_are_each_needed(tmp_path):
+    """ARM REPLAYS (round 3, N5) in the analyzer: base2_s101, the arm's s101 and a non-base2 reference's s101 (S012's
+    base2v8) each need their own replay; any one missing leaves the contrast unread."""
+    runs, _ = tree(tmp_path)
+    rec = {"picks": G, "engine2": dict(L2.ENGINE2)}
+    a, r = R.runs_of("S012", G, L2.ENGINE2, 101)
+    assert r == "base2v8_s101"
+    for name in ("base2_s101", a, r):
+        put(runs, f"{name}_rp1", 0.0, 0 if name.startswith("base2") else 3, "c1")
+    assert Z.replays_ok(runs, "S012", rec, E3)[0] is True
+    for gone in (a, r):
+        os.rename(os.path.join(runs, f"{gone}_rp1"), os.path.join(runs, f"x{gone}"))
+        ok, notes = Z.replays_ok(runs, "S012", rec, E3)
+        assert ok is False and f"{gone}: no scored replay (LOOK-2 ENVIRONMENT / ARM REPLAYS)" in notes
+        os.rename(os.path.join(runs, f"x{gone}"), os.path.join(runs, f"{gone}_rp1"))
+
+
+def test_look2_holds_the_pooled_outcome_and_holm_waits_for_19(tmp_path):
+    """POOLED SIA CHECK ACROSS LOOKS: the outcome decided once on look 1 holds at look 2 (a failed CHAT pool re-reads a
+    SIA contrast at the pooled SD, df_eff). Holm waits for every one of the 19 to be final (critique round 5, 3)."""
+    runs, _ = tree(tmp_path, {"s011_mult_g1": -0.006}, seeds=(101, 102, 103, 104, 105, 106, 107, 108, 109, 110))
+    put(runs, "base2_s101_rp1", 0.0, 0, "c1")
+    put(runs, "s011_mult_g1_s101_rp1", -0.006, 3, "c1")
+    fail = {"CHAT": {"ok": False, "sd_rel": 0.004, "df_eff": 24}, "PROSE": {"ok": True, "sd_rel": 0.0, "df_eff": 24}}
+    rec = {"picks": G, "engine2": dict(L2.ENGINE2), "extends": ["S011"], "waiting": {},
+           "contrasts": {"S011": {"seeds": [101, 102, 103, 104, 105]}}, "pooled_sia_check": {"outcome": fail}}
+    o = Z.look2(runs, rec, E3, P3)
+    c = o["contrasts"]["S011"]
+    assert Z.A2.POOLED in c["labels"] and c["readings"]["CHAT"]["sd_rel"] == 0.004 and c["readings"]["CHAT"]["df"] == 24
+    assert "holm" not in o and len(o["holm_withheld"]["not_final"]) == 18
 
 
 def write_picks(tmp_path):

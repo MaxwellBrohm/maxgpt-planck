@@ -16,7 +16,9 @@ dated entry that records this reading, then commits it (check2 refuses seeds 106
 look2: each extending contrast at k 10, after its replays (base2_s101_rp<n> and its ARM REPLAYS against their s101 runs
 by B1's bar at k 1) and with one fingerprint per pair (a reference rerun <ref>_rr<n> at the arm's fingerprint is used
 when the first run's differs); a missing or failed replay, or a pair across fingerprints, leaves that contrast unread.
-Then Holm over the 19 contrasts' final p (look-2 contrasts at their stagewise p).
+Every replay is read, not only the last, and each fingerprint the contrast's look-2 runs used needs one inside the bar.
+Then Holm over the 19 contrasts' final p (look-2 contrasts at their stagewise p), only once all 19 are final.
+A GAP run (B9 as C9: E2's policy) ends its seed: look 1 is complete when every run has ended, and the seed is left out.
 Every directory read is refused if it holds rc12_eval.jsonl (analyze.rc12_guard, C2's RC-12 GUARD).
 """
 from __future__ import annotations
@@ -44,6 +46,23 @@ def own_key(c: str) -> str | None:
 
 def values(runs: str, name: str) -> dict | None:
     return AN.final(runs, name)
+
+
+def gap(runs: str, name: str) -> bool:
+    """A GAP run (DEVIATION 1 (3): a second crash or cut): B9 as C9, E2's policy, "logged and the stage decides
+    without it". Its seed leaves the contrasts that use the run, as a diverged BASE seed does (k1 4 spends at 4/10)."""
+    return os.path.exists(os.path.join(runs, name, "GAP"))
+
+
+def complete(runs: str, vals: tuple, seeds) -> bool:
+    """Every run of the contrast at these seeds has ended: scored, diverged or a GAP (critique round 5, finding 1)."""
+    av, rv, an, rn = vals
+    return all((s in av or gap(runs, an[s])) and (s in rv or gap(runs, rn[s])) for s in seeds)
+
+
+def gap_seeds(runs: str, vals: tuple, seeds) -> list:
+    av, rv, an, rn = vals
+    return [s for s in seeds if gap(runs, an[s]) or gap(runs, rn[s])]
 
 
 OWN_BASE1 = {"S021 H1": ("m8", "s005_base")}   # contrast -> (the setting batch 1's run shares, its run prefix)
@@ -112,7 +131,7 @@ def look1(runs: str, runs1: str, g: dict, e3: dict, part3: dict, pool_record: di
     every = {**R.CONTRASTS, **R.REPORTED}
     allc = {c: v for c, v in every.items() if all(x == "BASE" or x in g for x in v[:2])}
     vals = {c: pair_values(runs, c, g, A2.LOOK_SEEDS[1]) for c in allc}
-    done = {c for c, (av, rv, _, _) in vals.items() if set(av) == set(rv) == set(A2.LOOK_SEEDS[1])}
+    done = {c for c in vals if complete(runs, vals[c], A2.LOOK_SEEDS[1])}
     out["waiting"] = {c: "look 1 not complete" for c in allc if c not in done}
     out["waiting"].update({c: "no pick: its arm has no code or no g-check yet" for c in every if c not in allc})
     out["own_base_checks"] = {}
@@ -142,7 +161,7 @@ def look1(runs: str, runs1: str, g: dict, e3: dict, part3: dict, pool_record: di
             continue
         av, rv, an, rn = vals[c]
         r = A2.read(av, rv, cls, noise, part3, u, 1, pooled if c in R.CONTRASTS else None)
-        r.update(arm_runs=an, ref_runs=rn, family=c in R.CONTRASTS)
+        r.update(arm_runs=an, ref_runs=rn, family=c in R.CONTRASTS, gap_seeds=gap_seeds(runs, vals[c], A2.LOOK_SEEDS[1]))
         if c in R.CONTRASTS and r.get("final") and own_key(c):
             r["own_size"] = A2.own_size(own_key(c), r["verdict"])
         out["contrasts"][c] = r
@@ -155,24 +174,54 @@ def look1(runs: str, runs1: str, g: dict, e3: dict, part3: dict, pool_record: di
     return out
 
 
-def replays_ok(runs: str, contrast: str, look1_rec: dict, e3: dict) -> tuple[bool, list]:
-    """LOOK-2 ENVIRONMENT and ARM REPLAYS: base2_s101 and this contrast's arm (and non-base2 reference) each have a
-    replay <run>_rp<n> (the last one) inside B1's bar at k 1 against its s101 run."""
-    g = look1_rec["picks"]
+def fp_key(runs: str, name: str):
+    fp = FP.load(os.path.join(runs, name))
+    return None if fp is None else FP.key(fp)
+
+
+def replays_ok(runs: str, contrast: str, look1_rec: dict, e3: dict, used=()) -> tuple[bool, list]:
+    """LOOK-2 ENVIRONMENT and ARM REPLAYS: base2_s101 and this contrast's arm (and non-base2 reference) each have
+    replays <run>_rp<n> read by B1's bar at k 1 against its s101 run. EVERY scored replay is read and listed (critique
+    round 5, finding 2: the last one alone hid an earlier FLAG): one outside the bar is a FLAG for the contrast until a
+    dated entry resolves it (look1_rec["replay_resolved"] {replay: entry}, filled in by a person), and each fingerprint
+    in used (the contrast's look-2 runs') needs a replay inside the bar, or resolved, at it. A GAP replay is listed only."""
+    g, resolved = look1_rec["picks"], look1_rec.get("replay_resolved") or {}
     a, r = R.runs_of(contrast, g, look1_rec["engine2"], 101)
     need = ["base2_s101", a] + ([r] if r != "base2_s101" else [])
     notes, ok = [], True
     for run in need:
         reps = sorted((int(x.rsplit("_rp", 1)[1]), x) for x in os.listdir(runs) if x.startswith(run + "_rp"))
-        rv = values(runs, reps[-1][1]) if reps else None
-        ov = values(runs, run)
-        if rv is None or ov is None:
+        ov, read, seen = values(runs, run), 0, set()
+        for _, name in reps:
+            if gap(runs, name):
+                notes.append({"run": run, "replay": name, "gap": True})
+                continue
+            rv = values(runs, name)
+            if rv is None or ov is None:
+                notes.append({"run": run, "replay": name, "why": "not scored"})
+                ok = False
+                continue
+            read += 1
+            gt = A2.replay_gate({101: rv}, {101: ov}, e3["replay"])
+            note = {"run": run, "replay": name, "gate": gt, "fingerprint": fp_key(runs, name)}
+            if gt["flag"]:
+                note["flag"] = "outside B1's bar (a FLAG for this contrast)"
+                if name in resolved:
+                    note["resolved_by"] = resolved[name]
+                else:
+                    ok = False
+                    notes.append(note)
+                    continue
+            seen.add(note["fingerprint"])
+            notes.append(note)
+        if not read:
             notes.append(f"{run}: no scored replay (LOOK-2 ENVIRONMENT / ARM REPLAYS)")
             ok = False
-            continue
-        gt = A2.replay_gate({101: rv}, {101: ov}, e3["replay"])
-        notes.append({"run": run, "replay": reps[-1][1], "gate": gt})
-        ok = ok and not gt["flag"]
+        lack = sorted((k for k in set(used) if k not in seen), key=str)
+        if read and lack:
+            notes.append({"run": run, "why": "no replay inside the bar at a fingerprint its look-2 runs used",
+                          "fingerprints": lack})
+            ok = False
     return ok, notes
 
 
@@ -182,14 +231,13 @@ def look2(runs: str, look1_rec: dict, e3: dict, part3: dict) -> dict:
     g, pooled = look1_rec["picks"], (look1_rec.get("pooled_sia_check") or {}).get("outcome")
     out = {"rule": "SCREENS2 B4 (5) SEQUENTIAL RULE, look 2", "contrasts": {}, "unread": {}}
     for c in look1_rec["extends"]:
-        ok, notes = replays_ok(runs, c, look1_rec, e3)
-        if not ok:
-            out["unread"][c] = {"why": "replay missing or outside B1's bar: a FLAG for this contrast", "replays": notes}
-            continue
         arm, ref, cls = R.CONTRASTS[c]
-        av, rv, pairs, bad = {}, {}, {}, []
+        av, rv, pairs, bad, gaps, used = {}, {}, {}, [], [], set()
         for s in A2.LOOK_SEEDS[2]:
             a, r = R.runs_of(c, g, look1_rec["engine2"], s)
+            if gap(runs, a):
+                gaps.append(s)
+                continue
             if s in R.SEEDS_L2:
                 alts = [r] + sorted((x for x in os.listdir(runs) if x.startswith(r + "_rr")), key=lambda x: int(x[len(r) + 3:]))
                 r = next((x for x in alts if FP.load(os.path.join(runs, x)) is not None and
@@ -198,23 +246,35 @@ def look2(runs: str, look1_rec: dict, e3: dict, part3: dict) -> dict:
                 if r is None:
                     bad.append(s)
                     continue
+                used.add(fp_key(runs, a))
+            if gap(runs, r):
+                gaps.append(s)
+                continue
             va, vr = values(runs, a), values(runs, r)
             if va is not None and vr is not None:
                 av[s], rv[s], pairs[s] = va, vr, (a, r)
-        if bad or set(av) != set(A2.LOOK_SEEDS[2]):
+        ok, notes = replays_ok(runs, c, look1_rec, e3, used)
+        if not ok:
+            out["unread"][c] = {"why": "replay missing or outside B1's bar: a FLAG for this contrast", "replays": notes}
+            continue
+        if bad or set(av) | set(gaps) != set(A2.LOOK_SEEDS[2]):
             out["unread"][c] = {"why": "look 2 incomplete, or a pair across fingerprints (rerun the reference at the "
                                        "arm's: screens2.py rerun)", "seeds_across_fingerprints": bad,
-                                "missing": sorted(set(A2.LOOK_SEEDS[2]) - set(av) - set(bad))}
+                                "missing": sorted(set(A2.LOOK_SEEDS[2]) - set(av) - set(bad) - set(gaps))}
             continue
         k1 = len(look1_rec["contrasts"][c]["seeds"])
         r_ = A2.read(av, rv, cls, noise, part3, u, 2, pooled if cls == "SIA" else None, k1)
-        out["contrasts"][c] = {**r_, "pairs": pairs, "replays": notes,
+        out["contrasts"][c] = {**r_, "pairs": pairs, "replays": notes, "gap_seeds": sorted(gaps),
                                **({"own_size": A2.own_size(own_key(c), r_["verdict"])} if own_key(c) else {})}
     final = {c: r for c, r in look1_rec["contrasts"].items() if r.get("family") and r.get("final") and r["readings"]}
-    final.update(out["contrasts"])
-    if not out["unread"] and set(final) >= set(R.CONTRASTS) - set(look1_rec.get("waiting", {})):
-        ps = {c: r["readings"]["CHAT"]["p_two_sided"] for c, r in final.items() if r["readings"]}
+    final.update({c: r for c, r in out["contrasts"].items() if r["readings"]})
+    short = sorted(set(R.CONTRASTS) - set(final))
+    if not out["unread"] and not short:     # B7: the whole family of 19 (critique round 5, finding 3)
+        ps = {c: r["readings"]["CHAT"]["p_two_sided"] for c, r in final.items()}
         out["holm"] = A2.holm19(ps, {c: 2 for c in out["contrasts"]})
+    else:
+        out["holm_withheld"] = {"why": "Holm runs once, over all 19 contrasts' final p (B7)", "not_final": short,
+                                "unread": sorted(out["unread"])}
     return out
 
 

@@ -241,3 +241,50 @@ def test_second_verify_entry():
     lib = " ".join(open(L2.__file__).read().replace("#", " ").split())
     assert "(SCREENS2 KIT RESULTS, SETTINGS AND HOURS): S021's eager smoke at m8 fit" in lib
     assert "2026-12-01 RUN" not in lib
+
+
+def test_round5_entry():
+    """CHANGES AFTER CRITIQUE (ROUND 5) (2026-12-03): its grades and per-finding verdicts, its counts against the mutant
+    lists, every test it names (in its file), and OPEN (c) left open while a NOT CONFIRMED fix awaits a re-check."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2e import MUTANTS_SCREENS2E
+    from mutants_screens2_seq import MUTANTS_SEQ
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    raw = txt[txt.index("CHANGES AFTER CRITIQUE (ROUND 5) (2026-12-03"):]
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    verdicts = {"N1": "NOT CONFIRMED", "N2": "NOT CONFIRMED", "N3": "CONFIRMED", "N4": "CONFIRMED",
+                "N5": "NOT CONFIRMED", "N6": "CONFIRMED", "N7": "CONFIRMED", "M1": "CONFIRMED", "M2": "CONFIRMED"}
+    for n, v in verdicts.items():
+        lead = [ln.strip() for ln in raw.splitlines() if ln.startswith(f"    {n} ")]
+        assert len(lead) == 1 and lead[0].startswith(f"{n} {v}"), (n, lead)
+    assert "M3 superseded by N1's rewrite" in sec
+    grades = re.findall(r"FINDING (\d) \((high|medium|low)\)", sec)
+    assert [g[0] for g in grades] == [str(i) for i in range(1, 8)]
+    nh, nm, nl = (sum(g[1] == x for g in grades) for x in ("high", "medium", "low"))
+    nn = sum(v == "NOT CONFIRMED" for v in verdicts.values())
+    assert f"Verdict: {nh} HIGH, {nm} MEDIUM, {nl} LOW, {nn} NOT CONFIRMED." in sec and (nh, nm, nl, nn) == (0, 2, 5, 3)
+    for i in (1, 2):
+        assert re.search(rf"FINDING {i} \(medium\) .*? (FIXED|ANSWERED AND FIXED)[:.]", sec), i
+    n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E)
+    assert f"mutation_screens2.py {n2} of {n2} killed" in sec, n2
+    assert f"tests/mutants_screens2e.py: {len(MUTANTS_SCREENS2E)} mutants" in sec
+    assert f"mutation_screens2_seq.py {len(MUTANTS_SEQ)} of {len(MUTANTS_SEQ)} killed, none INVALID" in sec
+    names = [m[0] for m in MUTANTS_SCREENS2E]
+    assert len(set(names)) == len(names) and {"r5_m3_look2_ignores_pool", "r5_n2_tier0_at_c1", "r5_n2_tier0_no_every_seed",
+                                              "r5_n5_arm_replay_skipped", "r5_n5_ref_replay_skipped"} <= set(names)
+    named = {"test_analyze2_io.py": ("test_gap_seed_is_read_without_it", "test_look2_gap_seed_is_read_without_it",
+                                     "test_every_replay_is_read", "test_a_replay_at_each_look2_fingerprint",
+                                     "test_arm_and_reference_replays_are_each_needed",
+                                     "test_look2_holds_the_pooled_outcome_and_holm_waits_for_19",
+                                     "test_look1_reads_pool_once_and_waits"),
+             "test_analyze2.py": ("test_tier0_is_c7s_single_look", "test_per_arm_check_at_look_2_uses_df_9",
+                                  "test_holm19_look2_note_only_when_it_does_not_hold")}
+    for f, ts in named.items():
+        src = open(os.path.join(HERE, f)).read()
+        for t in ts:
+            assert f"def {t}(" in src and t in sec, t
+    assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec and nn > 0

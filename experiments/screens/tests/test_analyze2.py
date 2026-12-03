@@ -161,6 +161,40 @@ def test_holm19_and_tier0():
     assert A2.combined(fin, "BETTER") == "NOMINATE-MARGIN" and A2.combined(rd({"CHAT": -0.01}), "WORSE") == "CONFLICT"
 
 
+@pytest.mark.parametrize("df", [4, 7])
+def test_tier0_is_c7s_single_look(df):
+    """TIER 0 UNDER TWO LOOKS (round 3, N2): C7's single-look t(0.975, df), never c1, with C7's every-seed clause."""
+    sd, se = 0.05, 0.05 / math.sqrt(5)
+    t975, c1 = A2.t_ppf(0.975, df), Q.bounds(df, 5, 10)["c1"]
+    assert c1 > t975
+    ref = {s: 0.4 for s in S5}
+    mid = {s: 0.4 + (t975 + c1) / 2 * se for s in S5}               # beyond C7's threshold, short of c1's
+    t = A2.tier0(mid, ref, sd, df)
+    assert t["label"] == "BETTER" and abs(t["thr"] - t975 * se) < 1e-15
+    low = {s: 0.4 - (t975 + c1) / 2 * se for s in S5}
+    assert A2.tier0(low, ref, sd, df)["label"] == "WORSE"
+    one = {s: 0.4 + (5 * se if s != 105 else -0.001) for s in S5}    # dbar beyond any threshold, one seed across
+    assert A2.tier0(one, ref, sd, df)["dbar"] > c1 * se and A2.tier0(one, ref, sd, df)["label"] == "UNRESOLVED"
+    one_w = {s: 0.4 - (5 * se if s != 105 else -0.001) for s in S5}
+    assert A2.tier0(one_w, ref, sd, df)["label"] == "UNRESOLVED"
+
+
+def test_per_arm_check_at_look_2_uses_df_9():
+    """N3: look 2 checks its ten d_s at df 9 (bound 1.371), not at look 1's df 4 (1.540)."""
+    ref = A2.ref_sd("new init", "CHAT", NOISE, P3, U)[0]
+    a = 1.45 * ref / math.sqrt(10 / 9)                                # SD 1.45 x the reference, between the bounds
+    r = rd({"CHAT": -0.008}, "new init", 2, per_key={"CHAT": [a, -a] * 5})
+    chk = r["noise_check"]["CHAT"]
+    assert chk["df"] == 9 and abs(chk["sd_rel"] / ref - 1.45) < 1e-9 and chk["ok"] is False
+    assert abs(chk["limit_rel"] - ref * A2.A.sd_bound(9)) < 1e-15 and A2.OWN in r["labels"]
+
+
+def test_holm19_look2_note_only_when_it_does_not_hold():
+    h = A2.holm19({"S009": 0.0001, "S010": 0.2}, {"S009": 2, "S010": 2})
+    assert h["S009"]["holds"] and "note" not in h["S009"]
+    assert not h["S010"]["holds"] and h["S010"]["note"] == A2.HOLM_LOOK2
+
+
 def test_own_size_rows():
     assert A2.own_size("S014", "REJECT") == A2.RUNS and A2.own_size("S011", "REJECT") == A2.NOTRUN
     assert A2.own_size("S012", "TIE") == A2.TIER0 and A2.own_size("S016", "TIE") == A2.NOTRUN
