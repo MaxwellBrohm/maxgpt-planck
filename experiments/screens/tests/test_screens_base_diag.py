@@ -14,6 +14,7 @@ from basediag_lib import DIAG_PLAN, DIAG_PLANS, END, RUNS, base_diag_configs, re
 from replay_lib import REPLAY_PLANS, replay_configs  # noqa: E402  (AMENDMENT BASE-REPLAY, later)
 from closed_lib import CLOSED_PLANS, closed_state  # noqa: E402  (BATCH 1 CLOSED, later)
 from robust_lib import ROBUST_PLANS, robust_configs  # noqa: E402  (AMENDMENT SEEDS-103-105, later)
+from robust_closed_lib import RCLOSED_PLANS, rclosed_state  # noqa: E402  (ROBUSTNESS CLOSED, later)
 sys.path.insert(0, L.E3D)
 from e3analyze import t_ppf  # noqa: E402
 from test_screens_configs import P  # noqa: E402
@@ -146,6 +147,7 @@ def test_plan_current_and_acceptance():
     later = REPLAY_PLANS if replay_configs() else []        # AMENDMENT BASE-REPLAY moved CURRENT on, later
     later = (CLOSED_PLANS if closed_state() else []) or later        # and BATCH 1 CLOSED after it
     later = (ROBUST_PLANS if robust_configs() else []) or later      # and AMENDMENT SEEDS-103-105 after it
+    later = (RCLOSED_PLANS if rclosed_state() else []) or later      # and ROBUSTNESS CLOSED after it
     assert cur == (later or DIAG_PLANS) and DIAG_PLANS == ["stage2_base_diag"] and base_diag_configs() == set(RUNS)
     assert "plans/CURRENT = stage2_base_diag (edited here" in FLAT and "Estimate 0.937 h." in FLAT
 

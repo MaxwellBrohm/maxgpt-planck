@@ -21,6 +21,7 @@ from basediag_lib import DIAG_PLANS, base_diag_configs  # noqa: E402
 from replay_lib import REPLAY_PLANS, replay_configs  # noqa: E402
 from closed_lib import CLOSED_PLANS, closed_state  # noqa: E402  (BATCH 1 CLOSED, later)
 from robust_lib import ROBUST_PLANS, robust_configs  # noqa: E402  (AMENDMENT SEEDS-103-105, later)
+from robust_closed_lib import RCLOSED_PLANS, rclosed_state  # noqa: E402  (ROBUSTNESS CLOSED, later)
 
 P = L.params()
 CONFIGS = L.all_configs()
@@ -280,6 +281,7 @@ def test_plans_follow_the_registered_order():
     later = later + (REPLAY_PLANS if replay_configs() else [])         # stage2_replay likewise (BASE-REPLAY)
     later = later + (CLOSED_PLANS if closed_state() else [])           # batch1_closed likewise (BATCH 1 CLOSED)
     later = later + (ROBUST_PLANS if robust_configs() else [])         # robustness_k5 likewise (SEEDS-103-105)
+    later = later + (RCLOSED_PLANS if rclosed_state() else [])        # robustness_closed likewise (ROBUSTNESS CLOSED)
     assert len(cur) == 1 and cur[0].strip() in PLAN_SEQUENCE + later    # ORDER's plans so far, in the order they run
     for r in plan_runs(cur[0].strip()):
         assert len(L.find(r)) == 1

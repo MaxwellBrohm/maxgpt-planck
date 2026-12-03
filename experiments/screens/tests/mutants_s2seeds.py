@@ -39,7 +39,7 @@ MUTANTS_S2SEEDS_STATE = [
      "{lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}", "{lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}", S2E),
     ("s2e_s005_seed_on_the_shared_engine", "experiments/S005_forget_gate/configs/s005_forget_g1_s101.yaml",
      "train: {doc_attn: mask, micro_batch: 8, grad_accum: 2}\n", "", S2E),
-    ("s2e_current_back_to_s006x", CUR, "# Seed plans come from screens.py seeds.\nrobustness_k5\n",
+    ("s2e_current_back_to_s006x", CUR, "# Seed plans come from screens.py seeds.\nrobustness_closed\n",
      "# Seed plans come from screens.py seeds.\nstage2_s006x\n", S2E),   # (stage2_seeds until AMENDMENT S006-REINSTATE,
     # then stage2_s006_seeds until AMENDMENT BASE-DIAG, then stage2_base_diag until AMENDMENT BASE-REPLAY,
     # then stage2_replay until BATCH 1 CLOSED)

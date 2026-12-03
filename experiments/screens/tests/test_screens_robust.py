@@ -14,6 +14,7 @@ sys.path[:0] = [os.path.dirname(HERE), HERE]
 import diag_runner as DR  # noqa: E402
 import privacy  # noqa: E402
 import robust_lib as RB  # noqa: E402
+import robust_closed_lib as RC  # noqa: E402  (ROBUSTNESS CLOSED moved CURRENT on, later)
 import screens  # noqa: E402
 import screens_hours as H  # noqa: E402
 import screens_lib as L  # noqa: E402
@@ -87,7 +88,7 @@ def test_the_generator_writes_exactly_these_files(capsys):
 def test_current_names_the_plan():
     txt = open(os.path.join(L.HERE, "plans", "CURRENT")).read()
     cur = [ln.strip() for ln in txt.splitlines() if not ln.startswith("#")]
-    assert cur == RB.ROBUST_PLANS
+    assert cur == ((RC.RCLOSED_PLANS if RC.rclosed_state() else []) or RB.ROBUST_PLANS)      # ROBUSTNESS CLOSED, later
     for phrase in ("SCREENS_BASE_REPLAY_DONE", "SCREENS_ROBUSTNESS_K5_DONE", "planck-kit/planck_robust.bundle",
                    "experiments/screens/robust_waiter.sh", "tests/test_screens_robust_code.py", "77ab43f"):
         assert phrase in txt, phrase

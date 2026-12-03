@@ -23,7 +23,7 @@ MUTANTS_ROBUST = [
      "train s007_smear_g1_s105\ntrain s004_canonac_g1_s105\n", R),
     ("rb_plan_drops_a_run", PL, "train s002_noqknorm_g1_s104\n", "", R),
     ("rb_plan_no_end_mark", PL, "mark SCREENS ROBUSTNESS K5 DONE\n", "", R),
-    ("rb_current_back_to_closed", CUR, "# Seed plans come from screens.py seeds.\nrobustness_k5\n",
+    ("rb_current_back_to_closed", CUR, "# Seed plans come from screens.py seeds.\nrobustness_closed\n",
      "# Seed plans come from screens.py seeds.\nbatch1_closed\n", R),
     ("rb_config_other_lr", "experiments/S007_smeared_key/configs/s007_smear_g1_s104.yaml", "optim: {lr: 0.003,",
      "optim: {lr: 0.006,", R),

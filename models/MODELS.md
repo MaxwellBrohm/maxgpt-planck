@@ -263,3 +263,18 @@ list (its sha256 is code.digest). Results are results_part1b.json's and results_
 The finals are kept on the PC in the run folders, which could not be reached when these lines were written, so
 `files[].bytes`, `files[].sha256` and `created` are null (notes say so); `registry.py verify --where pc --fill` on the
 PC fills the hashes. Location: the run folder only; add `pc:/mnt/d/planck-archive/E3/<run>` once a copy is hashed equal.
+
+## 15. SCREENS robustness registration (2026-12-02)
+
+33 lines, the runs of plan robustness_k5 (SCREENS.txt AMENDMENT SEEDS-103-105) at seeds 103, 104 and 105, with ids
+as section 10's (`SCREENS/S004_canonac/g1_s103/final`, `SCREENS/S005_base/s104/final`,
+`SCREENS/S003_adamw/e3_r2_s105/final`, ...): queued once from 198d0cd by `robust_waiter.sh` and done on 2026-10-12
+(MARK SCREENS ROBUSTNESS K5 DONE at 17:32:46). Every field but id, seed, config, code and times is the same run's at seed 101. Built on the Mac: the
+runs.jsonl start and end events (n_params, config_sha256, times) from the copy of the PC's runs.jsonl made on
+2026-11-23, the queue's code list (its sha256 is code.digest) and the finals' sha256 as the PC computed them on
+2026-11-30 (`final_sha256.txt`, pinned in SCREENS.txt ROBUSTNESS READING, THE READ; copy in
+`experiments/screens/robust_out/`). `files[].bytes` and `created` are null (notes say so): no record on the Mac gives a
+final's size or mtime. `registry.py verify --where pc --fill` on the PC fills a null size beside a recorded sha256 when
+the file hashes equal to it (regtools.verify, 2026-12-02), and never changes a hash. Results say "read 2026-11-30 in
+the robustness reading" and copy no value. Location: the run folder only; add `pc:/mnt/d/planck-archive/SCREENS/<run>`
+once a copy is hashed equal there. `experiments/screens/tests/test_registry_robust.py` checks the lines.

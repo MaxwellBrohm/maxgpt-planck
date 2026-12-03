@@ -16,6 +16,7 @@ from basediag_lib import DIAG_PLANS, base_diag_configs  # noqa: E402  (AMENDMENT
 from replay_lib import REPLAY_PLANS, replay_configs  # noqa: E402  (AMENDMENT BASE-REPLAY, later)
 from closed_lib import CLOSED_PLANS, closed_state  # noqa: E402  (BATCH 1 CLOSED, later)
 from robust_lib import ROBUST_PLANS, robust_configs  # noqa: E402  (AMENDMENT SEEDS-103-105, later)
+from robust_closed_lib import RCLOSED_PLANS, rclosed_state  # noqa: E402  (ROBUSTNESS CLOSED, later)
 from test_screens_s003_stage_c import section  # noqa: E402
 
 P = L.params()
@@ -231,6 +232,7 @@ def test_plan_waits_on_the_selection_mark_and_runs_only_the_extension(V):
     seq += REPLAY_PLANS if replay_configs() else []
     seq += CLOSED_PLANS if closed_state() else []
     seq += ROBUST_PLANS if robust_configs() else []
+    seq += RCLOSED_PLANS if rclosed_state() else []
     assert len(cur) == 1 and seq.index(cur[0]) >= seq.index("stage2_s006x")
     assert f"stage2_s006x.txt (sha256 {L.sha256(PLAN)[:16]}...; written by screens.plan), its 4 lines:" in FLAT
     assert " ".join(lines[0].split()) + " [one line in the file]" in FLAT

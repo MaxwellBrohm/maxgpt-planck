@@ -95,22 +95,27 @@ def test_position_now_is_the_queue_copy(tmp_path):
 
 RAN = ("stage1_select", "stage1_s003B", "stage1_s003C", "stage1_seeds", "stage2_select", "stage2_s006x", "stage2_seeds",
        "stage2_s006_seeds", "stage2_base_diag", "stage2_replay")   # every SCREENS plan that ran (to 2026-10-10 23:51:19)
+ROBUST_RAN = ("robustness_k5",)   # and after it (2026-10-12 00:57:33 to 17:32:46; registered 2026-12-02, ROBUSTNESS CLOSED)
 
 
 def test_every_queue_run_is_registered():
-    """models/registry.jsonl (2026-10-10; stage2_replay's 3 runs 2026-10-11): one saved line per run of every plan that
-    ran (its final checkpoint, in its run folder), the 33 stables of the 11 S003 trunks, the 18 runs of the last four
-    plans (BASE 101/102 aside, scored in stage 1) marked not read, and the 16 smokes not_saved."""
+    """models/registry.jsonl (2026-10-10; stage2_replay's 3 runs 2026-10-11; robustness_k5's 33 runs 2026-12-02): one
+    saved line per run of every plan that ran (its final checkpoint, in its run folder), the 33 stables of the 11 S003
+    trunks, the 18 runs of RAN's last four plans (BASE 101/102 aside, scored in stage 1) marked not read, robustness_k5's
+    33 (BASE lines skipped by the queue) marked read in the robustness reading, and the 16 smokes not_saved."""
     import json
     runs = {ln.split()[1] for p in RAN for ln in open(os.path.join(L.HERE, "plans", p + ".txt")) if ln.startswith("train ")}
+    rob = {ln.split()[1] for p in ROBUST_RAN for ln in open(os.path.join(L.HERE, "plans", p + ".txt"))
+           if ln.startswith("train ")} - runs
     reg = [json.loads(x) for x in open(os.path.join(L.ROOT, "models", "registry.jsonl")) if x.strip()]
     sc = [e for e in reg if e["experiment"] == "SCREENS"]
     fin = {e["locations"][0].rsplit("/", 1)[1]: e for e in sc if e["kind"] == "from_scratch" and e["status"] != "not_saved"}
-    assert set(fin) == runs and len(runs) == 99 and all(e["files"][0]["path"].startswith("final_") for e in fin.values())
+    assert set(fin) == runs | rob and len(runs) == 99 and len(rob) == 33 and all(e["files"][0]["path"].startswith("final_") for e in fin.values())
     st = [e for e in sc if e["kind"] == "checkpoint"]
     trunks = {r for r in runs if r.endswith("_trunk")}
     assert len(trunks) == 11 and len(st) == 33 and {e["parent"] for e in st} == {fin[t]["id"] for t in trunks}
     late = {ln.split()[1] for p in RAN[-4:] for ln in open(os.path.join(L.HERE, "plans", p + ".txt"))
             if ln.startswith("train ")} - {"base_s101", "base_s102"}
     assert len(late) == 18 and {r for r, e in fin.items() if e["result"].startswith("not read")} == late
-    assert sum(1 for e in sc if e["status"] == "not_saved" and e["role"] == "smoke") == 16 == len(sc) - 132
+    assert {r for r, e in fin.items() if e["result"].startswith("read 2026-11-30 in the robustness reading")} == rob
+    assert sum(1 for e in sc if e["status"] == "not_saved" and e["role"] == "smoke") == 16 == len(sc) - 132 - len(rob)

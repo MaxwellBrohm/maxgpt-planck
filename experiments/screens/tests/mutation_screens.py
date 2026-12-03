@@ -223,6 +223,8 @@ from mutants_rbverify import MUTANTS_RBVERIFY  # noqa: E402  (SEEDS-103-105 afte
 MUTANTS += MUTANTS_RBVERIFY
 from mutants_rbread import MUTANTS_RBREAD  # noqa: E402  (SEEDS-103-105's reading code, NEW-INIT-SD ANSWER)
 MUTANTS += MUTANTS_RBREAD
+from mutants_rclosed import MUTANTS_RCLOSED  # noqa: E402  (ROBUSTNESS CLOSED: CURRENT off robustness_k5, 33 lines)
+MUTANTS += MUTANTS_RCLOSED
 
 def copy_tree(dst: str) -> None:
     ign = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")

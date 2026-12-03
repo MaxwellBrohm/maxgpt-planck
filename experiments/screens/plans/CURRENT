@@ -30,5 +30,9 @@
 # 77ab43f's (tests/test_screens_robust_code.py), from its own bundle, planck-kit/planck_robust.bundle, started by
 # experiments/screens/robust_waiter.sh (after any running E3 or SCREENS queue has ended cleanly; chain_waiter.sh; a
 # relaunch after a 2 h gpu.lock wait; then the C6 runner's robust group from the same clone).
+# robustness_closed (SCREENS.txt ROBUSTNESS CLOSED, after robustness_k5 ended at its mark on 2026-10-12 17:32:46 and
+# the robustness reading was read): no plan of batch 1 is left; it waits on SCREENS_ROBUSTNESS_K5_DONE and stops. It
+# moves CURRENT off robustness_k5 so tests/test_screens_robust_code.py no longer pins harness/, data_prep/, tokenizer/,
+# corpus/ and the E2 run files at 77ab43f (that guard reads the code only while CURRENT names robustness_k5).
 # Seed plans come from screens.py seeds.
-robustness_k5
+robustness_closed

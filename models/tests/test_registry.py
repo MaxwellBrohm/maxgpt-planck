@@ -222,6 +222,23 @@ class Files(unittest.TestCase):
         self.assertEqual(T.verify([e2], "pc", repo=repo, out=seen.append), (0, 0))       # unmapped: NOT HERE
         self.assertEqual(seen[-1].split()[:2], ["NOT", "HERE"])
 
+    def test_verify_fills_only_the_size_of_a_file_hashed_elsewhere(self):
+        repo, w, hf = self.fake_run()
+        e = dict(T.from_run(w, repo=repo, hf_home=hf), id="E999/m/s1")
+        st = next(f for f in e["files"] if f["path"] == "model.safetensors")
+        known, size = st["sha256"], st["bytes"]
+        e["files"] = [{"path": "model.safetensors", "bytes": None, "sha256": known}]    # a sha256 from another record
+        seen = []
+        self.assertEqual(T.verify([e], "mac", repo=repo, out=seen.append), (0, 0))
+        self.assertEqual(seen[-1].split()[0], "UNSIZED")
+        self.assertIsNone(e["files"][0]["bytes"])
+        self.assertEqual(T.verify([e], "mac", repo=repo, fill=True, out=seen.append), (0, 1))
+        self.assertEqual(e["files"][0], {"path": "model.safetensors", "bytes": size, "sha256": known})
+        e["files"] = [{"path": "model.safetensors", "bytes": None, "sha256": "0" * 64}]     # the file does not match
+        self.assertEqual(T.verify([e], "mac", repo=repo, fill=True, out=seen.append), (1, 0))
+        self.assertEqual(seen[-1].split()[0], "MISMATCH")
+        self.assertEqual(e["files"][0], {"path": "model.safetensors", "bytes": None, "sha256": "0" * 64})
+
     def test_cli_add_list_validate(self):
         reg, src = os.path.join(self.d, "registry.jsonl"), os.path.join(self.d, "entry.json")
         put(src, json.dumps(good(), indent=1))

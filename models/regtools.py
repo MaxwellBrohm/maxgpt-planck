@@ -171,7 +171,8 @@ def resolve(loc, roots, repo=REPO):
 
 def verify(entries, where, roots=None, fill=False, idglob="*", repo=REPO, out=print):
     """Re-hash every file at each `where` location on this machine. -> (n_bad, filled). fill writes only null
-    sha256/bytes; a location this machine cannot reach is reported NOT HERE and not counted."""
+    sha256/bytes (a null bytes beside a recorded sha256 only when the file hashes equal to it); a location this machine
+    cannot reach is reported NOT HERE and not counted."""
     bad = filled = 0
     for e in entries:
         if not fnmatch.fnmatch(e["id"], idglob):
@@ -193,6 +194,11 @@ def verify(entries, where, roots=None, fill=False, idglob="*", repo=REPO, out=pr
                     out(f"FILLED   {e['id']}  {loc}/{f['path']}")
                 elif f["sha256"] is None:
                     out(f"UNHASHED {e['id']}  {loc}/{f['path']}  sha256 {digest}")
+                elif f["bytes"] is None and digest == f["sha256"] and fill:    # a hash recorded elsewhere, no size
+                    f["bytes"], filled = size, filled + 1
+                    out(f"FILLED   {e['id']}  {loc}/{f['path']}  (bytes)")
+                elif f["bytes"] is None and digest == f["sha256"]:
+                    out(f"UNSIZED  {e['id']}  {loc}/{f['path']}  bytes {size}")
                 elif (size, digest) != (f["bytes"], f["sha256"]):
                     out(f"MISMATCH {e['id']}  {loc}/{f['path']}")
                     bad += 1

@@ -3633,3 +3633,72 @@ no run, no model. Not committed when written.)
     reported with this beside it: "the nomination was not confirmed at k = 5 or at k = 3 (INCONCLUSIVE: CHAT better
     on the mean of five seeds, one seed flat); the confirmation is exploratory". Nothing else moves: S005.forget's
     confirmation stands as it stood, and flags (2) and (3) were report-only.
+
+ROBUSTNESS CLOSED (2026-12-02, Claude, step 1 of the launch prep for screens batch 2; Mac CPU, no model; the PC not
+reached by this step; written before the commit that holds it)
+  WHY: batch 2's harness (SCREENS2.txt) cannot land on main while plans/CURRENT names robustness_k5:
+    tests/test_screens_robust_code.py pins harness/, data_prep/, tokenizer/, corpus/ and the 5 E2 run files at 77ab43f
+    by git blob id and fails on any change there while CURRENT names that plan (AMENDMENT SEEDS-103-105, CODE PATH AND
+    C4's PAIRING). The guard did its job: the 33 runs launched from 198d0cd75103832dca1c61d975a3e6ff776691e0, whose
+    code paths ROBUSTNESS READING, THE READ step (4) checked ("check passed: commit 198d0cd..., runs 33, sessions 1,
+    lists compared 1, no-final runs 0 []").
+  EVIDENCE that the plan ended and was read, all in the record: the queue log ends "MARK SCREENS ROBUSTNESS K5 DONE"
+    and "plan finished: robustness_k5.txt" (2026-10-12 17:32:46) and robust_waiter.log ends "DONE: robustness_k5 ended
+    cleanly at its mark and the C6 robust group is done" (2026-10-12 17:38:46), both read on the PC on 2026-11-30 by
+    robust_copyback.sh records (THE READ, step (1)); the reading ran on all 33 runs with no run missing a final and
+    is recorded (ROBUSTNESS READING, THE READ, c64f227); Max answered its one flag with a consequence (MAX'S ANSWER TO
+    THE ROBUSTNESS READING'S FLAG (1), 00620d9). No plan of batch 1 is left and no run of it waits on a commit.
+  CLOSED: plans/CURRENT = robustness_closed (stop), after robustness_k5's mark SCREENS ROBUSTNESS K5 DONE
+  PLAN: plans/robustness_closed.txt, 3 lines: a comment, "wait_mark SCREENS SCREENS ROBUSTNESS K5 DONE", "stop".
+    Launched, it trains nothing and logs "plan says stop" (queue_screens.sh). boot.d/40_screens.sh resumes from the
+    queue log's last start line, never from plans/CURRENT, and robust_waiter.sh, the one waiter of the plan, ended at
+    17:38:46 on 2026-10-12, so nothing reads the new CURRENT on its own. This is BATCH 1 CLOSED's form (2026-10-11): a
+    closed state, never a new launch.
+  WHAT STANDS: every registered k = 2 verdict, Holm reading, onset, C6 and replay label and their consequences
+    (AMENDMENT SEEDS-103-105, WHAT STANDS); the robustness reading beside them as THE READ records it; S004.canonac's
+    20 to 30M confirmation stays queued and is reported as exploratory, as Max answered; S005.forget's stands as it
+    stood. Closing the plan changes no verdict and no reading.
+  PINS LET GO: tests/test_screens_robust_code.py's first test (code paths equal 77ab43f's) now skips, as designed,
+    because CURRENT does not name robustness_k5; its second test (the pinned digest is 77ab43f's by git) still runs.
+    tests/test_screens_replay_code.py's first test skipped already (CURRENT left stage2_replay at BATCH 1 CLOSED).
+    No other test pins the code paths, so harness/, data_prep/, tokenizer/ and corpus/ may change on main from here.
+    The tests that pin CURRENT's sequence accept this state only through tests/robust_closed_lib.py's rclosed_state():
+    the ROBUSTNESS state holds, the plan is exactly the 3 lines above, and this entry with its record line comes after
+    THE READ and MAX'S ANSWER entries.
+  REGISTRY (keep every model; AMENDMENT SEEDS-103-105, NOT YET BUILT: "The 33 runs' models/registry.jsonl lines are
+    written when their finals exist"; THE READ listed them as not done): 33 lines, one per run, at the run folder,
+    the same fields as the run at seed 101 of the same arm but id, seed, config, code and times (models/MODELS.md
+    section 15). files.sha256 is the PC's hash of each final from final_sha256.txt (sha256 63ed597a177be523..., as THE
+    READ pins it; a copy is experiments/screens/robust_out/final_sha256.txt); code is the queue's commit and the sha256
+    of its code list code_sha256_20261012_005733.txt; config_sha256, n_params and times are the runs.jsonl start and
+    end events (the copy of the PC's runs.jsonl made on 2026-11-23); config_sha256 equals train.py's hash of each
+    committed config. files.bytes and created are null with the reason in notes: no record on the Mac gives a final's
+    size or mtime. models/regtools.py verify now fills a null bytes beside a recorded sha256 when the file hashes equal
+    to it (before, it reported such a line MISMATCH and never filled it), so registry.py verify --where pc --fill on
+    the PC completes the 33 lines without changing a hash.
+  STILL OWED: the reading's JSON and table in the repo (no results writer); the 33 finals' bytes and created, and their
+    D: archive copies (the PC); S004.canonac's (exploratory) and S005.forget's 20 to 30M confirmations, as MAX'S
+    ANSWER leaves them (not this entry's to start).
+  TESTS: new tests/robust_closed_lib.py, tests/test_screens_robust_closed.py (the closed plan and CURRENT, the code
+    guards reading no code, the acceptance refusing 5 bad plans, a missing ROBUSTNESS state, a missing record line or
+    head, and a missing or later reading entry; this entry's statements, place and line widths), tests/
+    test_registry_robust.py (the copy is the file THE READ pins; one saved final per run with the PC's sha256 and the
+    seed 101 run's fields; train.py's config hash, the commit, the code list and times inside the queue's session in
+    the plan's order), tests/mutants_rclosed.py; models/tests/test_registry.py (verify fills only the size of a file
+    hashed elsewhere, and leaves a mismatched one unfilled). Changed: the 11 tests that pin CURRENT's sequence accept
+    this state through rclosed_state(); test_screens_saturday_text.py counts robustness_k5's 33 registered runs;
+    test_screens_integration.py counts the new mutant list; the 10 CURRENT mutants re-anchored on robustness_closed.
+  RUNS (2026-12-02, Mac CPU, ~/.venvs/planck): experiments/screens/tests at 00620d9 in a clean clone, 19:48:41 to
+    19:53:44: 1103 passed, 4 skipped (in this worktree, whose .git is a file, the two git-digest tests also skip: the
+    brief's 1101 passed, 6 skipped). This tree, 19:53:59 to 19:59:13: 1 failed (a phrase of this entry's own test,
+    fixed), 1111 passed, 7 skipped: the same 6 as before (3 need copies of the PC's files, 2 a git checkout whose .git
+    is a directory, test_screens_replay_code.py's first), plus test_screens_robust_code.py's first (CURRENT names
+    robustness_closed). mutation_screens.py on a frozen copy:
+    the 17 new mutants and the 10 re-anchored CURRENT mutants, 19:59:39 to 20:01:11, 27 of 27 killed; then every
+    mutant, 4 shards, 20:01:22 to 21:10:22, 1074 of 1074 killed, none INVALID. By hand on a copy: regtools.verify's
+    new branch, 3 breaks (no hash check on fill, no fill, no UNSIZED line), each fails models/tests; a robustness line
+    whose result says "not read" fails test_screens_saturday_text.py.
+  FINAL RUN (written after it): experiments/screens/tests on this tree, 21:12:27 to 21:17:37: 1112 passed, 7 skipped
+    (the 7 above); models/tests 22 passed; registry.py validate "OK: 482 entries, schema 1, unique ids"; every
+    mutation anchor occurs once (1074 mutants, 0 bad anchors); E3's test_part3_result.py and K's test_kconfig.py, which
+    read the registry or CURRENT, 14 passed. Nothing pushed; the PC not reached.

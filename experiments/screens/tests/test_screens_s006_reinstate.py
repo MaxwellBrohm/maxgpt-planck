@@ -16,6 +16,7 @@ from basediag_lib import DIAG_PLANS, base_diag_configs  # noqa: E402  (AMENDMENT
 from replay_lib import REPLAY_PLANS, replay_configs  # noqa: E402  (AMENDMENT BASE-REPLAY, later)
 from closed_lib import CLOSED_PLANS, closed_state  # noqa: E402  (BATCH 1 CLOSED, later)
 from robust_lib import ROBUST_PLANS, robust_configs  # noqa: E402  (AMENDMENT SEEDS-103-105, later)
+from robust_closed_lib import RCLOSED_PLANS, rclosed_state  # noqa: E402  (ROBUSTNESS CLOSED, later)
 from test_screens_configs import P, STAGE2_SEEDS, recorded_cuts  # noqa: E402
 from test_screens_refusals import scratch  # noqa: E402,F401  (the scratch config tree fixture)
 from test_screens_s003_stage_c import section  # noqa: E402
@@ -134,6 +135,7 @@ def test_plan_current_and_acceptance(V):
     later = (REPLAY_PLANS if replay_configs() else []) or later      # and AMENDMENT BASE-REPLAY after it
     later = (CLOSED_PLANS if closed_state() else []) or later        # and BATCH 1 CLOSED after it
     later = (ROBUST_PLANS if robust_configs() else []) or later      # and AMENDMENT SEEDS-103-105 after it
+    later = (RCLOSED_PLANS if rclosed_state() else []) or later      # and ROBUSTNESS CLOSED after it
     assert cur == (later or REINSTATED_PLANS) and REINSTATED_PLANS == ["stage2_s006_seeds"]
     assert s006_seed_configs() == set(RUNS)
     assert "plans/CURRENT = stage2_s006_seeds (edited here" in FLAT

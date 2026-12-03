@@ -14,6 +14,7 @@ import privacy, replay_lib as R, replay_record as RR, screens_lib as L  # noqa: 
 from test_chain_waiter_run import git, stubs  # noqa: E402
 from closed_lib import CLOSED_PLANS, closed_state  # noqa: E402  (BATCH 1 CLOSED, later)
 from robust_lib import ROBUST_PLANS, robust_configs  # noqa: E402  (AMENDMENT SEEDS-103-105, later)
+from robust_closed_lib import RCLOSED_PLANS, rclosed_state  # noqa: E402  (ROBUSTNESS CLOSED, later)
 
 RW, CW = os.path.join(L.HERE, "replay_waiter.sh"), os.path.join(L.HERE, "chain_waiter.sh")
 PLANS = os.path.join(L.HERE, "plans")
@@ -100,6 +101,7 @@ def test_its_arguments_are_the_entrys_and_the_repos():
     cur = [ln.strip() for ln in open(os.path.join(PLANS, "CURRENT")) if not ln.startswith("#")]
     later = CLOSED_PLANS if closed_state() else []          # BATCH 1 CLOSED moved CURRENT on, later
     later = (ROBUST_PLANS if robust_configs() else []) or later      # and AMENDMENT SEEDS-103-105 after it
+    later = (RCLOSED_PLANS if rclosed_state() else []) or later      # and ROBUSTNESS CLOSED after it
     assert diag[-1] == "mark " + a[3] and rep[1] == "wait_mark SCREENS " + a[3] and rep[-1] == R.END and cur == (later or [a[4]])
     assert a[0] == "replay" and a[5] == "planck_replay.bundle" and len(a) == 6
     assert re.search(r"^SHA=([0-9a-f]{64})$", txt, re.M)[1] == L.sha256(CW) and "MAXR=${CW_MAXR:-24}" in txt

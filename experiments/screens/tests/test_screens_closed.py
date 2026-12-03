@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.dirname(HERE), HERE]
 import closed_lib as C  # noqa: E402
 import robust_lib as RB  # noqa: E402  (AMENDMENT SEEDS-103-105 moved CURRENT on, later)
+import robust_closed_lib as RC  # noqa: E402  (ROBUSTNESS CLOSED after it)
 import privacy  # noqa: E402
 import replay_lib as R  # noqa: E402
 import screens_lib as L  # noqa: E402
@@ -24,6 +25,7 @@ def flat(s: str) -> str:
 
 def test_current_is_the_closed_plan_and_it_trains_nothing():
     later = RB.ROBUST_PLANS if RB.robust_configs() else []      # AMENDMENT SEEDS-103-105 moved CURRENT on, later
+    later = (RC.RCLOSED_PLANS if RC.rclosed_state() else []) or later      # and ROBUSTNESS CLOSED after it
     assert [current()] == (later or C.CLOSED_PLANS) and C.CLOSED_PLANS == ["batch1_closed"] and C.closed_state()
     lines = [ln.strip() for ln in open(C.CLOSED_PLAN) if ln.strip() and not ln.startswith("#")]
     assert lines == ["wait_mark SCREENS SCREENS BASE REPLAY DONE", "stop"]

@@ -20,6 +20,7 @@ from basediag_lib import DIAG_PLAN, DIAG_PLANS, base_diag_configs  # noqa: E402 
 from replay_lib import REPLAY_PLAN, REPLAY_PLANS, replay_configs  # noqa: E402  (AMENDMENT BASE-REPLAY)
 from closed_lib import CLOSED_PLAN, CLOSED_PLANS  # noqa: E402  (BATCH 1 CLOSED)
 from robust_lib import ROBUST_PLAN, ROBUST_PLANS, robust_configs  # noqa: E402  (AMENDMENT SEEDS-103-105)
+from robust_closed_lib import RCLOSED_PLAN, RCLOSED_PLANS  # noqa: E402  (ROBUSTNESS CLOSED)
 from test_screens_refusals import scratch  # noqa: E402,F401  (the scratch config tree fixture)
 from test_screens_s003_stage_c import section  # noqa: E402
 
@@ -165,11 +166,12 @@ def test_plan_is_the_generators_with_the_cut_and_current_names_it(V, scratch):
     assert lines[-1] == "mark SCREENS STAGE 2 SEEDS DONE" and len(lines) == 13
     assert stage2_seed_configs() == NEW_CFG and PLAN_SEQUENCE[-1] == "stage2_s006x" and LATER_PLANS == ["stage2_seeds"]
     cur = [ln.strip() for ln in open(os.path.join(L.HERE, "plans", "CURRENT")) if not ln.startswith("#")]
-    assert cur == (ROBUST_PLANS if os.path.exists(ROBUST_PLAN) else CLOSED_PLANS if os.path.exists(CLOSED_PLAN) else
+    assert cur == (RCLOSED_PLANS if os.path.exists(RCLOSED_PLAN) else ROBUST_PLANS if os.path.exists(ROBUST_PLAN) else
+                   CLOSED_PLANS if os.path.exists(CLOSED_PLAN) else
                    REPLAY_PLANS if os.path.exists(REPLAY_PLAN) else DIAG_PLANS if os.path.exists(DIAG_PLAN) else
                    REINSTATED_PLANS if os.path.exists(S006_PLAN) else ["stage2_seeds"])
     # later: AMENDMENT S006-REINSTATE's plan, then AMENDMENT BASE-DIAG's, then AMENDMENT BASE-REPLAY's, then BATCH 1 CLOSED's,
-    # then AMENDMENT SEEDS-103-105's
+    # then AMENDMENT SEEDS-103-105's, then ROBUSTNESS CLOSED's
     # (s006_seed_configs, base_diag_configs and replay_configs read the repo's configs: not in this scratch tree)
     v = V["fmt"]
     assert f"stage2_seeds.txt (sha256 {L.sha256(PLAN)[:16]}...; written by screens.py seeds), its 13 lines:" in FLAT
