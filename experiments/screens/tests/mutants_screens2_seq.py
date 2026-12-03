@@ -3,6 +3,12 @@ mutation_screens2_seq.py through batch 1's runner (name, file, old, new, test fi
 tests/test_screens2_seq.py fail."""
 SX = "experiments/screens/"
 Q, S, T = SX + "screens2_seq.py", SX + "screens2_seqsim.py", "test_screens2_seq.py"
+_RT = "    thr, delta = c * se, A.DELTA * base_mean\n"                        # reading()'s own line
+_GT = "    thr, delta = t_ppf(1 - ALPHA, df) * se, A.DELTA * base_mean\n"    # guard()'s own line
+_WO = "    worse = dbar > thr and sum(x > 0 for x in d) >= need\n"
+_WO_FINITE = "    worse = dbar > thr and sum(0 < x < A.INF for x in d) >= need\n"
+_EQ = "    equal = abs(dbar) + thr < delta\n"
+_BWE = "    better = -dbar > thr and sum(x < 0 for x in d) >= need\n" + _WO + _EQ
 MUTANTS_SEQ = [
     ("q_linear_spend", Q, "ALPHA * math.log(1 + (math.e - 1) * min(max(t, 0.0), 1.0))",
      "ALPHA * min(max(t, 0.0), 1.0)", T),
@@ -18,12 +24,15 @@ MUTANTS_SEQ = [
     ("q_look2_every_seed", Q, "b, need = bounds(df, k1, k), sign_min(k)", "b, need = bounds(df, k1, k), k", T),
     ("q_look2_no_sign_clause", Q, "b, need = bounds(df, k1, k), sign_min(k)", "b, need = bounds(df, k1, k), 0", T),
     ("q_sign_p_loose", Q, "SIGN_P = 1 / 32 ", "SIGN_P = 1 / 16 ", T),
-    ("q_equal_without_thr", Q, "    equal = abs(dbar) + thr < delta\n", "    equal = abs(dbar) < delta\n", T),
+    ("q_equal_without_thr", Q, _RT + _BWE, _RT + _BWE.replace(_EQ, "    equal = abs(dbar) < delta\n"), T),
     ("q_p_no_look1_spend", Q, 'return min(1.0, 2 * b["a1"] + 2 * inner)', "return min(1.0, 2 * inner)", T),
     ("q_p_one_sided", Q, 'return min(1.0, 2 * b["a1"] + 2 * inner)', 'return min(1.0, b["a1"] + inner)', T),
     ("q_extends_on_tie", Q, 'return verdict == "INCONCLUSIVE"', 'return verdict in ("INCONCLUSIVE", "TIE")', T),
-    ("q_inf_not_positive", Q, "    worse = dbar > thr and sum(x > 0 for x in d) >= need\n",
-     "    worse = dbar > thr and sum(0 < x < A.INF for x in d) >= need\n", T),
+    ("q_inf_not_positive", Q, _RT + _BWE, _RT + _BWE.replace(_WO, _WO_FINITE), T),
+    # guard()'s twins (2026-12-03, second verify, finding 1: reading() and guard() share the three lines, so each
+    # mutant is anchored on its own function's thr line)
+    ("g_equal_without_thr", Q, _GT + _BWE, _GT + _BWE.replace(_EQ, "    equal = abs(dbar) < delta\n"), T),
+    ("g_inf_not_positive", Q, _GT + _BWE, _GT + _BWE.replace(_WO, _WO_FINITE), T),
     ("s_checks_off", S, "    if checks:\n", "    if False:\n", T),
     ("s_reread_never_observed", S, "use_obs = fail & (obs > x[\"init\"])", "use_obs = fail & False", T),
     ("s_look2_every_seed", S, "Q.sign_min(10), True)", "10, True)", T),

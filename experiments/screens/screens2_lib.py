@@ -83,8 +83,9 @@ SETTINGS = {   # B4 (4): own-BASE settings; a screen enters ENGINE2 only by a lo
 # varlen micro 8 x accum 2 each fits (5.78 / 6.74 / 8.02 GiB). Every other arm fits at BASE's micro 16.
 # Logged 2026-11-29 from the 5070 smoke of 2026-11-23 (SCREENS2 BATCH 2 KIT FIXES, D): s019_acd at micro 16 was over
 # (peak reserved 11.88 GiB of 11.94), so both S019 arms go to v8 (its notes' ENGINE: one setting for E1).
-# Logged 2026-12-02 from the 5070 kit of 2026-12-01 (SCREENS2 KIT RESULTS (2026-12-01 RUN)): S021's eager smoke at m8
-# fit (mem_fit ok, peak reserved 6.71 GiB of 11.94; RESULT E setting m8), so S021 runs at m8 with own BASE base2m8.
+# Logged 2026-12-02 from the 5070 kit of 2026-12-01 (SCREENS2 KIT RESULTS, SETTINGS AND HOURS): S021's eager smoke
+# at m8 fit (mem_fit ok, peak reserved 6.71 GiB of 11.94; RESULT E setting m8), so S021 runs at m8 with own BASE
+# base2m8.
 ENGINE2: dict[str, str] = {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8", "S019.ac": "v8", "S019.acd": "v8",
                            "S021.path": "m8"}
 # S021 notes ENGINE: PaTH refuses varlen; its registered plan is m8 (S005's), m4 if the smoke's mem_fit is not ok there.

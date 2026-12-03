@@ -196,6 +196,16 @@ def test_registry_pins_the_notes():
     assert L2.ORDER2[:2] == ["S009", "S018"] and sorted(L2.ORDER2) == sorted(L2.SCREENS2)
 
 
+def test_committed_select_plan_is_builds_output(scratch):
+    """The committed plans2/screens2_select.txt (what the queue runs) is byte for byte what screens2.py build writes
+    from the committed registry and settings (2026-12-03, second verify, finding 2: a swap of two train lines in the
+    committed plan survived every test but the s021 lines)."""
+    tmp_path, s2 = scratch
+    committed = os.path.join(os.path.dirname(HERE), "plans2", "screens2_select.txt")
+    assert s2.main(["build"]) == 0
+    assert open(tmp_path / "plans2" / "screens2_select.txt", "rb").read() == open(committed, "rb").read()
+
+
 def test_committed_configs_pass_check(capsys):
     """screens2.py check on the COMMITTED configs (no scratch tree; 2026-11-30, review nit 2: deleting S019's v8 train
     block from s019_acd_g1_s1.yaml survived every other test here, as batch 1's test_screens_base_diag check test

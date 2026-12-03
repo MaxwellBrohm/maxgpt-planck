@@ -55,4 +55,18 @@ MUTANTS_SCREENS2D = [
     ("k3e_move_undated", S2T, "    its own dated entry and ENGINE2 edit first", "    nothing first", T),
     ("k3e_kit_header_m4_gone", SX + "pc2/s2cuda.sh", "if the arm's mem_fit is not ok at m8, the same at m4",
      "m8 only", T),
+    # 2026-12-03, the second verify, finding 2: the committed plan is build's output byte for byte
+    ("k3v2_plan_train_swap", SX + "plans2/screens2_select.txt",
+     "train s009_qkshare_g1_s1\ntrain s009_qkshare_g2_s1\n",
+     "train s009_qkshare_g2_s1\ntrain s009_qkshare_g1_s1\n", T2),
+    # its entry (SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN) and what it pins
+    ("k3v2_entry_seq_count", S2T, "22 of 22 killed, none INVALID", "20 of 20 killed, none INVALID", T),
+    ("k3v2_entry_s2_count", S2T, "mutation_screens2.py 173 of 173 killed",
+     "mutation_screens2.py 172 of 172 killed", T),
+    ("k3v2_seq_anchor_twice", SX + "tests/mutants_screens2_seq.py",
+     '("g_equal_without_thr", Q, _GT + _BWE, _GT + _BWE', '("g_equal_without_thr", Q, _BWE, _BWE', T),
+    ("k3v2_seq_twin_dropped", SX + "tests/mutants_screens2_seq.py",
+     '    ("g_inf_not_positive", Q, _GT + _BWE, _GT + _BWE.replace(_WO, _WO_FINITE), T),\n', "", T),
+    ("k3v2_engine2_comment_old_name", LIB2, "(SCREENS2 KIT RESULTS, SETTINGS AND HOURS): S021's",
+     "(SCREENS2 KIT RESULTS (2026-12-01 RUN)): S021's", T),
 ]

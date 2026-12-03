@@ -212,3 +212,32 @@ def test_step_e_m4_fallback_only_before_the_logged_edit():
     src = open(screens2.__file__).read()
     assert "a smoke at {setting!r} would contradict it" in src
     assert 'say "RESULT E $st configs refused"' in head
+
+
+def test_second_verify_entry():
+    """SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN (2026-12-03): its two mutation counts are the lists'
+    sizes, every anchor of mutants_screens2_seq.py occurs once in its file (two did not, so the runner printed
+    INVALID), the guard twins are listed, the two new tests exist, and the ENGINE2 comment names the real entry."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2_seq import MUTANTS_SEQ
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    sec = " ".join(txt[txt.index("SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN (2026-12-03"):].split())
+    names = [m[0] for m in MUTANTS_SEQ]
+    assert len(set(names)) == len(names) and {"g_equal_without_thr", "g_inf_not_positive"} <= set(names)
+    for name, rel, old, new, _ in MUTANTS_SEQ:
+        assert old != new and open(os.path.join(K.ROOT, rel)).read().count(old) == 1, name
+    n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D)
+    assert f"mutation_screens2.py {n2} of {n2} killed" in sec, n2
+    assert f"mutation_screens2_seq.py on a frozen copy: {len(names)} of {len(names)} killed, none INVALID" in sec
+    assert f"mutation_screens2_seq.py {len(names)} of {len(names)} killed" in sec
+    seq_tests = open(os.path.join(HERE, "test_screens2_seq.py")).read()
+    for t in ("test_guard_equal_needs_thr", "test_guard_diverged_seed_counts_on_the_worse_side"):
+        assert f"def {t}(" in seq_tests and t in sec, t
+    t = "test_committed_select_plan_is_builds_output"
+    assert f"def {t}(" in open(os.path.join(HERE, "test_screens2.py")).read() and t in sec
+    lib = " ".join(open(L2.__file__).read().replace("#", " ").split())
+    assert "(SCREENS2 KIT RESULTS, SETTINGS AND HOURS): S021's eager smoke at m8 fit" in lib
+    assert "2026-12-01 RUN" not in lib

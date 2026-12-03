@@ -1294,3 +1294,37 @@ was scored)
     its own dated entry and ENGINE2 edit first. Nothing here changes a setting, a config or the kit's verdict.
   TESTS  test_screens2_kit3.py also pins the KIT RESULTS entry's three setting headings and its count of the log's
     kept lines (verify finding 2), and this entry's fallback line; mutants in mutants_screens2d.py.
+
+SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN (2026-12-03, Claude, Mac only; the second independent verify
+of the batch 2 landing and of KIT RESULTS, SETTINGS AND HOURS, findings 1 and 2 and a nit; before any batch 2 value: no
+batch 2 run has been queued or run, the PC was not contacted, no model was scored)
+  FINDING 1  screens2_seq.py's reading() and guard() (round 2's PROSE GUARD code) share their better, worse and equal
+    lines, so two anchors of mutants_screens2_seq.py, q_equal_without_thr and q_inf_not_positive, occurred twice: the
+    runner printed INVALID for both, and SEQUENTIAL RULE's "20 of 20 killed" held only before guard() was written.
+    Re-aimed at guard(), both survived every test: F(PROSE)'s EQUAL with no thr, and a diverged (+inf) seed not
+    counted on the WORSE side at look 2, went undetected.
+  CHANGED  The two mutants are anchored on reading()'s own thr line, "thr, delta = c * se, A.DELTA * base_mean", and
+    their guard() twins, g_equal_without_thr and g_inf_not_positive, on guard()'s, "thr, delta = t_ppf(1 - ALPHA, df)
+    * se, A.DELTA * base_mean". test_screens2_seq.py gains test_guard_equal_needs_thr (looks 1 and 2 at df 4 and 7: a
+    |dbar| under delta but over delta - thr reads UNRESOLVED) and test_guard_diverged_seed_counts_on_the_worse_side
+    (look 2: +inf and 8 finite d_s > 0 read WORSE, +inf and 7 do not; look 1 the same with every seed). Each test
+    states the registered rule (SEQUENTIAL RULE, READING: "DIVERGENCE as C7 (+inf counts on the WORSE side)"; PROSE
+    GUARD: t(0.975, df) at each look, at least sign_min(k2) d_s > 0 at look 2; C7: EQUAL_m |dbar| + thr_m < delta_m),
+    and guard() already followed it in both cases: no launch code changed. mutation_screens2_seq.py on a frozen copy:
+    22 of 22 killed, none INVALID; each guard twin turned only its own new test red.
+  FINDING 2  The committed plans2/screens2_select.txt, the plan the queue runs, was tied to the generator only by its
+    count and its last lines: a swap of two train lines survived every test but the s021 lines. test_screens2.py gains
+    test_committed_select_plan_is_builds_output: screens2.py build in the scratch tree writes the committed plan byte
+    for byte. Its mutant k3v2_plan_train_swap (s009_qkshare g 1 and g 2 swapped) is killed by it.
+  NIT  screens2_lib.py's ENGINE2 comment named "SCREENS2 KIT RESULTS (2026-12-01 RUN)", which is no entry; it now
+    names KIT RESULTS, SETTINGS AND HOURS (a comment only; no mutant anchors on it).
+  RUNS  On frozen copies of this commit's tree: mutation_screens2.py 173 of 173 killed (the swap and this entry's 5
+    mutants among them); mutation_screens2_seq.py 22 of 22 killed. In a clone of the parent commit with this
+    commit's changes: the screens suite 1,267 passed and 5 skipped (1,260 and 5 at the parent, so the 7 new tests);
+    the 16 batch 2 screens files (test_analyze2*, boot2, diag_runner2, queue_screens2, s017_q2_sampler, s2cuda_dry,
+    s2cuda_kit, screens2*, smoke2) 176 passed. Batch 1's anchors: 1,074 mutants, 0 bad.
+  NOT CHANGED  harness/, data_prep/, tokenizer/ and corpus/ (byte equal to fe11516, the tree the kit ran on), any
+    config, plan, setting or registry line. OPEN (c) and the rest of the verify's owed list are not closed here.
+  TESTS  test_screens2_kit3.py pins this entry's two counts against the lists, each anchor of mutants_screens2_seq.py
+    occurring once in its file, the two guard twins, the two new tests and the ENGINE2 comment's entry name; mutants
+    in mutants_screens2d.py.

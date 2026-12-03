@@ -3,6 +3,7 @@
              law is right (an independent numpy Monte Carlo); the z case reproduces the published two-look values
   reading    look 1 at c1 (above C7's t(0.975)), every d_s; look 2 at c2 with 9 of 10 d_s; EQUAL at the look's c;
              a diverged seed; the stagewise p; only INCONCLUSIVE extends; diverged BASE seeds keep the spend at k1/10
+  guard      F(PROSE)'s guard at C7's t(0.975, df) at each look: EQUAL needs thr; a +inf seed counts on the WORSE side
   sim        the simulator's vectorised rule equals the stdlib rule replicate by replicate (B4 (3) included), its bare
              boundaries give 0.025, and the recorded screens2_seqsim.json keeps every error rate at or under 0.025
 """
@@ -117,6 +118,34 @@ def test_diverged_seed_at_look2():
     r8 = Q.reading([A.INF] + [0.01] * 8 + [-0.001], 0.003, 7, 1.15, 2, 5)  # 9 on the WORSE side only with the +inf
     assert r8["label"] == "WORSE"
     assert Q.reading([A.INF] + [-0.01] * 9, 0.003, 7, 1.15, 2, 5)["label"] == "UNRESOLVED"
+
+
+@pytest.mark.parametrize("look,k,df", [(1, 5, 4), (2, 10, 4), (1, 5, 7), (2, 10, 7)])
+def test_guard_equal_needs_thr(look, k, df):
+    """F(PROSE)'s guard (PROSE GUARD) at C7's t(0.975, df) at each look; EQUAL as C7: |dbar| + thr < delta, so a
+    |dbar| under delta but over delta - thr is UNRESOLVED (2026-12-03, second verify, finding 1)."""
+    sd, bm = 0.004 * 1.15, 1.15
+    thr = A.t_ppf(0.975, df) * sd / math.sqrt(k)
+    edge = bm * 0.01 - thr
+    assert 0 < edge < bm * 0.01
+    m = 1 if look == 1 else 2                                       # seeds below 0: never WORSE (needs k, or 9)
+    def ds(target):
+        return [(k * target + m * 0.001) / (k - m)] * (k - m) + [-0.001] * m
+    r = Q.guard(ds(edge * 0.99), sd, df, bm, look)
+    assert r["label"] == "EQUAL" and abs(r["thr"] - thr) < 1e-15
+    mid = Q.guard(ds((edge + bm * 0.01) / 2), sd, df, bm, look)    # |dbar| < delta, |dbar| + thr > delta
+    assert abs(mid["dbar"]) < bm * 0.01 and mid["label"] == "UNRESOLVED"
+
+
+def test_guard_diverged_seed_counts_on_the_worse_side():
+    """SEQUENTIAL RULE: "DIVERGENCE as C7 (+inf counts on the WORSE side)"; PROSE GUARD: look 2 needs sign_min(10) = 9
+    d_s > 0. With 8 finite d_s > 0 the +inf seed is the ninth (2026-12-03, second verify, finding 1)."""
+    sd, df, bm = 0.003, 7, 1.15
+    r = Q.guard([A.INF] + [0.01] * 8 + [-0.001], sd, df, bm, 2)
+    assert r["label"] == "WORSE" and r["need"] == 9 and r["p_two_sided"] == 0.0
+    assert Q.guard([A.INF] + [0.01] * 7 + [-0.001] * 2, sd, df, bm, 2)["label"] == "UNRESOLVED"
+    assert Q.guard([A.INF] + [0.01] * 4, sd, df, bm, 1)["label"] == "WORSE"
+    assert Q.guard([A.INF] + [0.01] * 3 + [-0.001], sd, df, bm, 1)["label"] == "UNRESOLVED"
 
 
 @pytest.mark.parametrize("df", DFS)
