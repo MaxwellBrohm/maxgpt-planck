@@ -214,6 +214,18 @@ def test_step_e_m4_fallback_only_before_the_logged_edit():
     assert 'say "RESULT E $st configs refused"' in head
 
 
+def entry_at(title: str) -> str:
+    """One entry of SCREENS2.txt: its header lines, then its indented body up to the next entry's first line (a later
+    entry naming the same tests or phrases must not satisfy this one's pins)."""
+    out, body = [], False
+    for ln in open(K.SCREENS2, encoding="utf-8").read().split(title, 1)[1].split("\n"):
+        if body and ln[:1].strip():
+            break
+        body = body or ln.startswith("  ")
+        out.append(ln)
+    return title + "\n".join(out)
+
+
 def test_second_verify_entry():
     """SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN (2026-12-03): its two mutation counts are the lists'
     sizes, every anchor of mutants_screens2_seq.py occurs once in its file (two did not, so the runner printed
@@ -224,7 +236,7 @@ def test_second_verify_entry():
     from mutants_screens2d import MUTANTS_SCREENS2D
     from mutants_screens2_seq import MUTANTS_SEQ
     txt = open(K.SCREENS2, encoding="utf-8").read()
-    sec = " ".join(txt[txt.index("SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN (2026-12-03"):].split())
+    sec = " ".join(entry_at("SECOND VERIFY: THE GUARD'S MUTANTS AND THE COMMITTED PLAN (2026-12-03").split())
     names = [m[0] for m in MUTANTS_SEQ]
     assert len(set(names)) == len(names) and {"g_equal_without_thr", "g_inf_not_positive"} <= set(names)
     for name, rel, old, new, _ in MUTANTS_SEQ:
@@ -253,7 +265,7 @@ def test_round5_entry():
     from mutants_screens2e import MUTANTS_SCREENS2E
     from mutants_screens2_seq import MUTANTS_SEQ
     txt = open(K.SCREENS2, encoding="utf-8").read()
-    raw = txt[txt.index("CHANGES AFTER CRITIQUE (ROUND 5) (2026-12-03"):]
+    raw = entry_at("CHANGES AFTER CRITIQUE (ROUND 5) (2026-12-03")
     sec = " ".join(raw.split())
     assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
     verdicts = {"N1": "NOT CONFIRMED", "N2": "NOT CONFIRMED", "N3": "CONFIRMED", "N4": "CONFIRMED",

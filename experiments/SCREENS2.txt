@@ -1425,3 +1425,194 @@ or answered each item below.)
     independent round re-checks them and the owed Monte Carlo is in the record.
   TESTS  test_screens2_kit3.py's test_round5_entry pins this entry's grades and verdicts, its counts against the mutant
     lists, the tests it names and OPEN (c)'s state; mutants in mutants_screens2e.py.
+
+THE RULE'S MONTE CARLO AND THE STILL OWED LISTS (2026-12-03, Claude, Mac only; before any batch 2 value: no batch 2 run
+has been queued or run, the PC was not contacted, no model was scored. Mac CPU, numpy. Every input is a reference value
+this file already names (E3's SD_d and u, E3 PART 3's sigma_init); nothing was tuned on batch 1's or E3's outcomes)
+  WHY  OPEN (c) waits on two things (ROUND 5's entry): the rule's own Monte Carlo, owed since round 2 (STILL OWED; WHY
+    THE ERROR CONTROL STILL HOLDS, "the owed Monte Carlo checks it"; BATCH 2 KIT FIXES, D, "Not recomputed"), and an
+    independent re-check of round 5's fixes. This entry does the first and checks every STILL OWED item against the
+    tree. The second is not done here, so OPEN (c) stays open.
+  STILL OWED, ITEM BY ITEM (the blocks in ORDER 0 and STILL OWED (2026-10-12), and the STILL OWED lines of the round 2,
+    round 3, round 4 and kit entries). DONE names the code, a test and a mutant killed by mutation_screens2.py (or,
+    for harness code, the harness's mutation_check.py group, whose last count is in ROUND 4 AND THE PORT and BATCH 2
+    KIT FIXES); OWED is either not code or not this step's.
+    SEQUENTIAL RULE in analyze2 (look 1 at c1, the extension, look 2, holm19, OWN-SIZE, I/O): DONE.
+      analyze2_lib.read, holm19, own_size; analyze2.py; test_look1_final_and_extension,
+      test_look2_sign_clause_and_final; a_extends_always, a_look2_extends, a2_holm_any_name,
+      a2_own_size_default_runs, z_entry_filled.
+    PROSE GUARD at t(0.975, df) at each look (round 2, M2): DONE. screens2_seq.guard, its docstring's reference list
+      with s020_raw; test_prose_guard_is_c7s_test_at_look_1, test_look2_guard_needs_nine; g_guard_raised (the guard at
+      c1), g_guard_look2_all_ten, g_equal_without_thr, g_inf_not_positive.
+    POOLED SIA CHECK ACROSS LOOKS as rewritten in round 3 (N1): DONE. analyze2.look1 (one reading of the complete
+      pool), analyze2_pool (the Monte Carlo bound, df_eff), analyze2_lib.floor_sd;
+      test_look1_reads_pool_once_and_waits, test_registered_pool_numbers, test_pooled_failure_floor_and_df_eff and
+      test_look2_holds_the_pooled_outcome_and_holm_waits_for_19. Its listed mutants: an interim check (z_pool_interim),
+      a verdict before the pool (z_sia_before_pool), C4's chi-square bound (p_chi2_bound), the naive df
+      (p_df_eff_naive, a_pool_naive_df), a re-read below the class reference (a_floor_new_init_only), a threshold
+      below it (a_threshold_floor_off), look-2 residuals (p_look2_seeds), a reported-only contrast
+      (z_reported_pooled). Two had no registered mutant and are added now: a closed pool reopened
+      (rs_closed_pool_reopened, killed by the new test_a_closed_pool_record_is_read_and_never_reopened; --pool-record
+      had no test) and a look-2 re-read at look 1's boundary (rs_look2_reread_at_look1, killed by the new
+      test_look2_reread_reads_at_c2_at_the_df_in_use).
+    The rule's Monte Carlo (round 2 and round 3; WHY THE ERROR CONTROL STILL HOLDS; KIT FIXES D's sensitivity and
+      power): DONE NOW, below.
+    LOOK-2 ENVIRONMENT (L5): DONE. fingerprint2.py, queue_screens2.sh's gate, screens2_reg's replay names,
+      analyze2.replays_ok; test_fingerprint_gate, test_look2_run_needs_its_replays, test_every_replay_is_read;
+      q_no_fingerprint, q_gate_off, fp_gate_any_fingerprint, z_fingerprint_ignored (a pair across fingerprints read),
+      z_look2_replays_skipped (the replay skipped).
+    Round 3: the FLOOR (above); the per-arm check afresh (a_look1_failure_carried, r5_n3_bound_df4); Tier 0 once on
+      101-105 and with the final verdict only (a_tier0_k10, a_combined_any, r5_n2_tier0_at_c1); holm19's look-2 label
+      (a_holm_no_note, r5_holm_note_always); the ARM REPLAYS (r5_n5_arm_replay_skipped, r_no_base2_replay): DONE. The
+      arm names (N7 (a)): DONE, NAME2_RE; its mutant (an underscore inside an arm), added now as
+      rs_name2_underscore_arm, is killed by test_screens2.py. S017 as SIA (N6): DONE, r_s017_new_init and the harness's
+      test_span_flag_draws_nothing; its named mutant "a draw in the split path" was run by hand by round 5 (killed)
+      and is not registered: registering it is a harness/ edit, which this step may not make (harness/ stays equal to
+      fe11516, the kit's tree). OWED, for whoever next changes harness/.
+    screens2.py's prereg text (the SEQUENTIAL RULE, 19 contrasts): DONE. test_prereg_reads_the_sequential_rule;
+      t_old_family. screens2_lib (S019, S020, ORDER2, NAME2_RE, SEEDS2 106-110 only for look 2, plans2 for look 2):
+      DONE. test_seed_106_refused_without_a_recorded_extension; r_seed106_free, r_replay_any, g_replays_after.
+    Harness S019 site D and S020's smear site and value, diag_runner's flag checks, their smokes: DONE. Groups
+      b2_canond and b2_smear2 (harness/mutants_forms.py); test_flag_check with d_flag_check_off; KIT RESULTS.
+    S021's list (REGISTERED CHECKS, path.py, ENGINE2 m8, holm19, OWN-SIZE row, base2m8's check, base2m8_s106..110, the
+      prereg's 19): DONE. ROUND 4 AND THE PORT, KIT RESULTS; test_screens2_s021.py; z_own_base_ignored,
+      l_setting_first_off, a_s021_runs.
+    ORDER 0's queue in batch 2 mode with look-2 seed sets, S017's sampler, the CUDA checks of VERIFY FINDINGS N1: DONE.
+      test_queue_screens2.py (q_check_skipped, w_again_any_end), test_s017_q2_sampler.py (s_nothing_own), KIT RESULTS'
+      RESULT A and S017's smoke. The batch 2 boot resume: the draft boot2/45_screens2.sh is DONE (boot_draft_drift);
+      installing it in boot.d is the pc/ owner's (PC PLAN step 4): OWED, not this step's.
+    PC PLAN steps 1 to 3 and the kit entry's STILL OWED (the smoke lines, the ENGINE2 edit, build, check, HOURS): DONE
+      (KIT RESULTS, SETTINGS AND HOURS). Step 4 (Max's sight of S021 and the hours, the freeze, the FIXED log, harness/
+      on main, START MARK (3)'s verify, the mark) and step 5 (launch): OWED, not this step's (they wait on Max).
+    OPEN (c): OWED. An independent round re-checks round 5's fixes and this entry.
+  THE MONTE CARLO
+    COMMAND  python experiments/screens/screens2_rulesim.py (numpy seed 20261203; 1,000,000 batches in every row; 113
+      rule rows and 11 pooled-check rows; chunks of 25,000; 4 workers). Each row's generator is seeded by (seed, row),
+      so no number depends on the workers. Output: experiments/screens/screens2_rulesim.json, beside
+      screens2_seqsim.json. A test recomputes its "repro" block, and screens2_rulesim.figures prints every number here.
+    MODEL  A batch is one draw of every run of a block at seeds 101-110: independent normal noise per run, one variance
+      per metric, F(CHAT) and F(PROSE) correlated rho (0, and 0.8 as a sensitivity). So each d_s has the true SD, and
+      two contrasts that share a run at a seed correlate 1/2 (the pool's own null). Blocks: SIA, the 12 pooled family
+      contrasts with their v8 pairing; NI, the 7 new-init contrasts (base2 shared by five). The references are draws,
+      once per batch, shared by every contrast and both looks: SD_d at df 7 and sigma_init at df 4, per metric. Truth:
+      "SIA" (true SD SD_d), "SIA at u" (the class reference), "SIA x1.5"; "new init" and "new init x1.5". Each batch
+      is read as analyze2 reads it: the reading, the guard, each look's own check, the ONE pooled check at its bound
+      (1.2266 at df_eff 26.18, from analyze2_pool.mc_bound of the actual pairing), the FLOOR re-read, C7's verdict
+      (the PROSE sources carry PROSE's values). "Without the pool" reads the same batches with the pool passing.
+    CROSSCHECK  250 batches (50 of each of 5 kinds) were also read by analyze2.look1 and look2 themselves,
+      with and without the pool: 9,500 look-1 readings and every look-2 one, 0 disagreements. Paths
+      exercised: CHAT's pool failed 110, PROSE's 115, an own check 1,858,
+      extensions 882, CCCC-ONLY 9, UNSTABLE 50.
+    ERROR  Every rate is a share of 1,000,000 batches: its Monte Carlo SE is sqrt(p (1 - p) / 10^6), at most 0.00050
+      anywhere. A per-contrast figure is the mean over the block's contrasts (its largest in brackets); its SE is at
+      most the largest per-contrast SE, printed where it matters.
+    POOLED CHECK (F(CHAT))  Known reference, true SD 1, 1.25 and 1.5 x the class reference: fails 0.0502, 0.5041,
+      0.9084 (EXPECTED NUMBERS at the round 3 pool: 0.0500, 0.47, 0.89). Known reference, reference share p 0, 0.25,
+      0.75, 1: 0.0278, 0.0300, 0.0801, 0.1119 (EXPECTED NUMBERS: 0.0227, 0.0268, 0.0826, 0.1153). DRAWN reference
+      (df 7), true SD SD_d, u x SD_d, 1.25 and 1.5 x that: 0.0843, 0.3003, 0.5702, 0.7892. In the full rule: CHAT
+      0.0842, 0.3000, 0.7888; either metric 0.1614, 0.5091, 0.9554 (0.1404, 0.4260, 0.8855 at rho 0.8). The share
+      of SIA family readings with a failed check (labelled underpowered), with against without the pool: 0.1851 against
+      0.0866 at SIA, 0.5434 against 0.2763 at u, 0.9616 against 0.6870 at x1.5.
+    F(CHAT), PER CONTRAST, WITH THE POOL AGAINST WITHOUT IT (mu 0)
+      SIA       false BETTER 0.0010 (0.0011) against 0.0017 (0.0018), paired difference -0.0006 (SE 0.00003);
+                false WORSE 0.0011 against 0.0017; any of the 12 BETTER 0.0108 against 0.0172 (SE 0.00010)
+      SIA at u  false BETTER 0.0029 (0.0030, SE 0.00005) against 0.0050 (0.0052), difference -0.0021 (SE 0.00005);
+                false WORSE 0.0030 against 0.0050; any of the 12 BETTER 0.0301 against 0.0508 (SE 0.00017)
+      SIA x1.5  false BETTER 0.0069 (0.0073) against 0.0123 (0.0126), difference -0.0054 (SE 0.00008);
+                false WORSE 0.0071 against 0.0124; any of the 12 BETTER 0.0694 against 0.1214 (SE 0.00025)
+      new init  false BETTER 0.0037 (0.0038), WORSE 0.0037, any of the 7 0.0227; x1.5 0.0093 (0.0094), 0.0093, 0.0567
+      At rho 0.8 false BETTER reads 0.0010, 0.0029, 0.0070 with the pool, 0.0017, 0.0050, 0.0129 without; new init
+      0.0037, 0.0092. The 19 contrasts' family (union bound of the two blocks): 0.0528 at the class references,
+      0.1261 at x1.5. False EQUAL at mu -1% (the border), with against without: SIA 0.0000 against 0.0000, at u 0.0002
+      against 0.0002, x1.5 0.0059 (0.0060) against 0.0059; new init 0.0000, x1.5 0.0016 (0.0017).
+      Power (final BETTER at mu -0.25, -0.5, -0.75, -1%), with against without:
+        SIA at u   0.1103, 0.6469, 0.9750, 0.9997 against 0.1313, 0.6627, 0.9753, 0.9997
+        SIA        0.1203, 0.7711, 0.9969, 1.0000 against 0.1353, 0.7810, 0.9969, 1.0000
+        SIA x1.5   0.0929, 0.4463, 0.8449, 0.9812 against 0.1160, 0.4710, 0.8502, 0.9812
+        new init   0.1279, 0.7142, 0.9910, 1.0000; x1.5 0.1202, 0.5492, 0.9201, 0.9952
+      Extension at mu 0, with against without: 0.0147 against 0.0135 at u, 0.2278 against 0.2362 at x1.5; final
+      INCONCLUSIVE at -0.5%: 0.0043 against 0.0027 at u, 0.0686 against 0.0676 at x1.5.
+    WHAT IT SAYS  The record's claim holds: every per-contrast false BETTER, false WORSE and border EQUAL in every row
+      is far under 0.025 (false BETTER at most 0.0094 in any row with the pool and 0.0130 without, border EQUAL at
+      most 0.0060). No HIGH. With a drawn reference the pooled check fails far more often than its 0.05 (0.3003 at the
+      class reference, 0.0843 at SD_d), and that only lowers F(CHAT)'s false rates (no paired difference is
+      positive) and costs power at small effects (at u, -0.25%: 0.1103 against 0.1313). WHY THE ERROR CONTROL STILL
+      HOLDS is borne out, but one step of its argument ("can only remove a crossing") is loose: a re-read can turn a
+      look-1 EQUAL into an extension that reads BETTER at look 2. At u, mu 0, 1,245 of 12,000,000 readings were BETTER
+      only with the pool, against 26,208 only without it; the net rates above include that path.
+    AGAINST ROUND 5 AND THE SIMULATION  Pool failures 0.3003, 0.0843, 0.7892 reproduce round 5's 0.30, 0.085, 0.79.
+      Without the pool, false BETTER 0.0050, 0.0017, 0.0123 against round 5's 0.0054, 0.0018, 0.0139 and the
+      SIMULATION's 0.0053, 0.0017, 0.0142; with it 0.0029, 0.0010, 0.0069 against round 5's 0.0032, 0.0011, 0.0071. The
+      difference is F(PROSE): here its own and pooled checks also trigger a re-read, which reads F(CHAT) at the larger
+      of its class reference and the drawn new-init SD (RE-READ). Neither earlier simulation modelled PROSE. With only
+      F(CHAT)'s checks (a scratch run of this code, 1,000,000 batches, not committed) the rates were 0.0054, 0.0017
+      and 0.0141 without the pool and 0.0032, 0.0011 and 0.0071 with it: round 5's numbers.
+    PROSE GUARD  Its two thresholds (x sqrt(k), at the committed values): at the class reference t(0.975, 7) x u x SD_d
+      = 0.4673%; after another check's failure t(0.975, 4) x sqrt(2) sigma_init = 0.5836% (round 5 printed 0.584%).
+      False WORSE_PROSE per contrast at the final reading, with against without the pool: 0.0020 against 0.0030 at SIA,
+      0.0045 against 0.0075 at u, 0.0079 against 0.0131 at x1.5; new init 0.0065, x1.5 0.0125: under the record's 0.025
+      per look. False GUARD-FAIL (CHAT and PROSE at mu 0): the rule, PROSE always at the class reference (A), PROSE
+      always at the re-read (B): 0.0045, 0.0087, 0.0034 at u; 0.0020, 0.0032, 0.0008 at SIA; 0.0078, 0.0169, 0.0107
+      at x1.5; new init 0.0065, 0.0074, 0.0074. Miss (NOMINATE or TIE when PROSE truly costs 1, 1.5, 2 SDs of its d,
+      CHAT mu 0):
+        SIA at u   rule 0.7608, 0.4395, 0.1723; A 0.6917, 0.3580, 0.1243; B 0.7984, 0.4878, 0.1992
+        SIA        rule 0.8456, 0.5608, 0.2540; A 0.8178, 0.5154, 0.2125; B 0.9180, 0.7126, 0.4127
+        SIA x1.5   rule 0.6416, 0.3116, 0.1090; A 0.5733, 0.2617, 0.0886; B 0.6169, 0.2865, 0.0947
+        new init   rule 0.7614, 0.4544, 0.1829; A 0.7460, 0.4353, 0.1712 (B is A: the class is the new-init SD)
+      So the re-read threshold misses more prose costs than the class one, most where the reference is right or high
+      (SIA: 0.7126 against 0.5154 at 1.5 SDs), as decision 5 discloses below.
+    FOUND HERE (LOW, disclosed, not changed): after F(PROSE)'s own pool fails, PROSE is re-read at the pooled SD at
+      df_eff 26 while its three sources are re-read at the new-init SD at df 4 (RE-READ gives the pooled candidate to
+      the failed metric only). The pooled threshold can be the lower (from t(0.975, 26) x 1.2266 x u x SD_d, 0.4983%,
+      against 0.5836%), so a PROSE WORSE can come with no source WORSE and read CCCC-ONLY, which keeps a NOMINATE
+      (C5). Here, where the sources are PROSE itself, that happened in at most 0.0049 of SIA family readings at u and
+      0.0088 at x1.5 (a prose cost of 1 SD, rho 0.8). A rule change (the largest threshold, not the largest SD) is
+      for the next round and Max.
+    UNSTABLE (decision 6; S011's arm diverged at seed 103, SIA at u, mu 0): look 1 REJECT 0.0623 (every other d_s
+      positive, 1/16), extended 0.9377, REJECT at look 2 0.0078, final INCONCLUSIVE 0.9299; never BETTER or EQUAL
+      (0 of 1,000,000 at mu 0, at -0.5% and at x1.5). At a true -0.5% it extends 1.0000 and ends INCONCLUSIVE 1.0000.
+      The pool without it (1.2258, df_eff 26.16) fails 0.3004; the other 11 read false BETTER 0.0029.
+  DECISIONS 4 TO 6 OF ROUND 5 (decided 2026-12-03 by Claude, the parent session of this workflow, under Max's standing
+    delegation of 2026-11-23, verbatim "whatever you think makes the best final model."; ROBUSTNESS READING CHOICES
+    DECIDED in SCREENS.txt is the precedent. Max may overrule any of them before the freeze.) In each, THE REGISTERED
+    RULE STAYS AND THE RECORD DISCLOSES THE BEHAVIOUR.
+    4  The pooled check keeps its registered bound. Why: it only ever makes a reading more conservative (a failed
+       check re-reads at a larger SD), so failing more often than 0.05 costs power, never error control; a missed win
+       reads INCONCLUSIVE or underpowered and is recoverable by the registered extension and by later seeds on an
+       uncapped GPU, while a false win would propagate into the final model. Disclosed: the failure rates, false BETTER
+       and power above, with the pool and without it, the reference drawn at its registered df. A bound that allows
+       for the reference's own estimation error is a candidate for a later batch, not adopted.
+    5  The PROSE guard keeps the registered re-read after any failed check (the new-init SD at df 4). Why: a failed
+       check is evidence that this batch's noise exceeds the reference for the same runs PROSE is read from, so
+       reading PROSE at the smaller class reference would raise false GUARD-FAILs; one noise estimate for one set of
+       runs. Disclosed: the two thresholds, 0.4673% and 0.5836%, the guard's rates at each above, and that WHY THE
+       ERROR CONTROL STILL HOLDS argues F(CHAT) only.
+    6  An UNSTABLE contrast (a diverged arm seed) keeps extending to look 2 and keeps its place in Holm. Why: C7's
+       "+inf counts on the WORSE side, never dropped" is the registered reading; its p of 0 is a real rejection (the
+       arm is worse), which Holm's step-down treats as any rejection; the extension costs GPU hours only, and no
+       hours are capped. Disclosed: such a contrast can no longer read BETTER or EQUAL (UNSTABLE above).
+  TESTS AND MUTANTS  tests/test_screens2_rulesim.py: the crosscheck against analyze2.look1 and look2 (each path
+    exercised), the JSON against this code (inputs, rows, bound, the repro block), the record's claims against the
+    JSON, and every number of THE MONTE CARLO against screens2_rulesim.figures. test_analyze2_io.py:
+    test_a_closed_pool_record_is_read_and_never_reopened; test_analyze2.py:
+    test_look2_reread_reads_at_c2_at_the_df_in_use. tests/mutants_screens2f.py: 18 mutants, read by
+    mutation_screens2.py, so its list is now 215 (197 before).
+  RUNS  On frozen copies of this step's tree (no .git, sealed/ or private/), scratch inside a sparse clone of 3e5d0cd
+    holding this step's files. First run: the seq sweep (mutation_screens2_seq.py) all 22 killed (07:26 to 07:29);
+    mutation_screens2.py 214 of 215 (07:29 to 08:09): r5e_entry_test_renamed survived, because ROUND 5's pin
+    (test_round5_entry) read SCREENS2.txt from its entry to the end of the file, and this entry names the same test.
+    test_round5_entry and test_second_verify_entry now read their own entry only (test_screens2_kit3.entry_at).
+    Second run, after that fix: the screens suite 1,286 passed and 5 skipped (1,278 and 5 at 3e5d0cd, so the 8 new
+    tests; 08:10 to 08:19); the 17 batch 2 screens files 195 passed; the seq sweep all 22 killed; mutation_screens2.py
+    214 of 215 (08:25 to 09:05): r5e_entry_test_renamed killed, and k3v2_entry_seq_count INVALID, because this RUNS
+    block repeated its anchor. The block is reworded. screens2_rulesim.py, rerun from a frozen copy with 3 workers
+    (07:06 to 07:20), wrote a JSON byte equal to the committed one. Batch 1's anchors: 1,074 mutants, 0 bad. Third,
+    on the reworded file: the 34 mutants anchored in SCREENS2.txt all killed, none INVALID (09:06 to 09:09), and
+    test_screens2_kit3.py with test_screens2_rulesim.py 17 passed; every anchor of the 215 and of the seq list's 22
+    occurs once. Only this sentence was written after that run.
+  NOT CHANGED  harness/, data_prep/, tokenizer/ and corpus/ (byte equal to fe11516, the tree the kit ran on); every
+    config, plan, setting and registry line; screens2_seq.py, analyze2.py, analyze2_lib.py and analyze2_pool.py; the
+    SEQUENTIAL RULE's boundaries, spending and SIMULATION numbers. The freeze, the FIXED log and the start mark are not
+    written here.
+  OPEN (c): STILL OPEN. The owed Monte Carlo is in the record now; round 5's fixes and this entry await an independent
+    re-check.

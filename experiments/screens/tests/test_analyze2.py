@@ -231,3 +231,14 @@ def test_replay_gate():
     one = A2.replay_gate({101: {k: v * (1 + 6 * sd) for k, v in BASE.items()}}, {101: dict(BASE)}, rep)
     assert one["flag"] is True and one["seeds"] == [101]                 # LOOK-2 ENVIRONMENT's k 1 replay
     assert A2.replay_gate({}, base1, rep)["flag"] is True
+
+
+def test_look2_reread_reads_at_c2_at_the_df_in_use():
+    """A look-2 re-read reads at look 2's c2 at the df in use, never at look 1's boundary (STILL OWED's mutant "a
+    look-2 re-read at c1"; SCREENS2.txt THE RULE'S MONTE CARLO): here the failed pool's SD at df_eff 26."""
+    pooled = {"CHAT": {"ok": False, "sd_rel": 0.004, "df_eff": 26}, "PROSE": {"ok": True, "sd_rel": 0.0, "df_eff": 26}}
+    arm, ref = runs({"CHAT": -0.006}, seeds=S10)
+    r = A2.read(arm, ref, "SIA", NOISE, P3, U, 2, pooled, 5)
+    c = r["readings"]["CHAT"]
+    assert A2.POOLED in r["labels"] and c["look"] == 2 and c["df"] == 26 and c["sd_rel"] == 0.004
+    assert c["c"] == Q.bounds(26, 5, 10)["c2"] != Q.bounds(26, 5, 10)["c1"]

@@ -245,3 +245,17 @@ def test_rc12_refuses(tmp_path):
     open(os.path.join(runs, "s011_mult_g1_s103", "rc12_eval.jsonl"), "w").close()
     with pytest.raises(AN.Refused):
         Z.look1(runs, runs1, G, E3, P3)
+
+
+def test_a_closed_pool_record_is_read_and_never_reopened(tmp_path, monkeypatch):
+    """POOLED SIA CHECK ACROSS LOOKS: a pool closed by a dated entry (--pool-record) is read as recorded even once every
+    SIA family look 1 is complete; no new pooled check runs, so a contrast finishing later never reopens it (STILL
+    OWED's mutant "a contrast finishing after the pool closed reopening it"; SCREENS2.txt THE RULE'S MONTE CARLO)."""
+    runs, runs1 = tree(tmp_path, {"s011_mult_g1": -0.006})
+    called = []
+    monkeypatch.setattr(Z.PL, "mc_bound", lambda *a, **k: called.append(1) or {})
+    fail = {"CHAT": {"ok": False, "sd_rel": 0.004, "df_eff": 24}, "PROSE": {"ok": True, "sd_rel": 0.0, "df_eff": 24}}
+    out = Z.look1(runs, runs1, G, E3, P3, {"outcome": fail, "entry": "a dated entry"})
+    assert called == [] and out["pooled_sia_check"]["from_record"] and out["pooled_sia_check"]["outcome"] == fail
+    c = out["contrasts"]["S011"]
+    assert Z.A2.POOLED in c["labels"] and c["readings"]["CHAT"]["sd_rel"] == 0.004
