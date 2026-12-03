@@ -45,6 +45,7 @@ def test_copies_are_the_pc_files():
     import hashlib
     assert hashlib.sha256(K.log_text()).hexdigest() == K.LOG_SHA
     assert len(LOG) == 24 and K.WARN not in LOG and f"sha256 is {K.LOG_SHA[:16]}" in FLAT
+    assert f"the log's {len(LOG)} lines other than tar's" in FLAT                       # 2026-12-03, verify finding 2
 
 
 def test_result_lines():
@@ -98,6 +99,9 @@ def test_settings_by_their_rules():
     assert result("E setting").split()[0] == L2.ENGINE2["S021.path"] == "m8" and L2.has_code("S021", "path")
     assert 'LOGGED ENGINE2 EDIT (screens2_lib.py): "S021.path": "m8"' in FLAT
     assert "No ENGINE2 edit for S019" in FLAT and "S020 has no ENGINE2 entry" in FLAT
+    for phrase in (f"S019 {st[s19[0]]}, both arms", f"S020 {st[s20[0]]} (BASE's varlen micro 16)",   # 2026-12-03,
+                   f"S021 {st['s021_path_g1_s1']}: its notes' ENGINE"):                              # verify finding 2
+        assert phrase in FLAT, phrase
     for run, gib in (("s019_acd_g1_s1", "6.07 GiB"), ("s019_ac_g1_s1", "5.04 GiB"), ("s021_path_g1_s1", "6.71 GiB")):
         assert repr(JS[run]["peak_reserved_gib"]) + " GiB" == gib and gib in FLAT
 
@@ -189,3 +193,22 @@ def test_every_number_in_the_entry_is_pinned():
     nums = re.findall(r"(?<![\w.])(\d[\d,]*\d(?:\.\d+)?|\d\.\d+)(?![\w])", text)
     big = {n for n in nums if "." in n or "," in n or len(n) >= 3}
     assert len(big) > 80 and big <= numbers(), sorted(big - numbers())
+
+
+def test_step_e_m4_fallback_only_before_the_logged_edit():
+    """KIT STEP E AFTER THE LOGGED EDIT (2026-12-03, verify finding 4): the kit's m4 path is dated, never live."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    sec = " ".join(txt[txt.index("KIT STEP E AFTER THE LOGGED EDIT (2026-12-03"):].split())
+    head = open(os.path.join(L.HERE, "pc2", "s2cuda.sh")).read()
+    assert "if the arm's mem_fit is not ok at m8, the same at m4" in " ".join(head.replace("#", " ").split())
+    assert L2.ENGINE2["S021.path"] == "m8" and "m4" in L2.SETTING_FIRST["S021.path"]
+    for phrase in ("applies only to a kit built from a commit before the logged ENGINE2 edit \"S021.path\": \"m8\"",
+                   "\"a smoke at 'm4' would contradict it\"",
+                   "\"RESULT E m4 configs refused\" and then \"setting none\"",
+                   "a FLAG for S021", "--setting m4 exits 1 with that line, --setting m8 exits 0",
+                   "A move to m4 now needs its own dated entry and ENGINE2 edit first"):
+        assert phrase in sec, phrase
+    import screens2
+    src = open(screens2.__file__).read()
+    assert "a smoke at {setting!r} would contradict it" in src
+    assert 'say "RESULT E $st configs refused"' in head

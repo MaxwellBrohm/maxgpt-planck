@@ -44,4 +44,15 @@ MUTANTS_SCREENS2D = [
     ("k3_smoke_note_always", GEN2, 'note = ": B3 g-check" if logged else f": eager smoke at {setting} (never read)"',
      'note = f": eager smoke at {setting} (never read)"', T21),
     ("k3_smoke_contradiction_ok", GEN2, "    if logged is not None and logged != setting:", "    if False:", T21),
+    # 2026-12-03, an independent verify of the entry: finding 2's three survivors (its w_ mutants) and finding 4's line
+    ("k3_entry_setting_s021_m4", S2T, "    S021 m8: its notes' ENGINE", "    S021 m4: its notes' ENGINE", T),
+    ("k3_entry_setting_s020_v8", S2T, "    S020 v16 (BASE's varlen", "    S020 v8 (BASE's varlen", T),
+    ("k3_entry_setting_s019_v4", S2T, "    S019 v8, both arms", "    S019 v4, both arms", T),
+    ("k3_entry_log_lines_23", S2T, "the log's 24 lines other", "the log's 23 lines other", T),
+    ("k3e_fallback_always", S2T, "applies only to a kit built from a commit before the",
+     "applies to a kit built from any commit, before or after the", T),
+    ("k3e_no_flag", S2T, 'and then "setting none", a FLAG', 'and then "setting m4", a FLAG', T),
+    ("k3e_move_undated", S2T, "    its own dated entry and ENGINE2 edit first", "    nothing first", T),
+    ("k3e_kit_header_m4_gone", SX + "pc2/s2cuda.sh", "if the arm's mem_fit is not ok at m8, the same at m4",
+     "m8 only", T),
 ]

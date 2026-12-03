@@ -1280,3 +1280,17 @@ are labelled smoke and never read)
     setting gate tested on an unlogged copy, the smoke after the edit). mutants_screens2d.py (the entry, the copies,
     the record, ENGINE2, the plan, the configs, the method and the smoke), each killed by mutation_screens2.py on a
     frozen copy of the tree.
+
+KIT STEP E AFTER THE LOGGED EDIT (2026-12-03, Claude, Mac only; an independent verify of KIT RESULTS, SETTINGS AND
+HOURS, finding 4; before any batch 2 value: no batch 2 run has been queued or run, the PC was not contacted, no model
+was scored)
+  The m4 fallback of pc2/s2cuda.sh step E (its header, "if the arm's mem_fit is not ok at m8, the same at m4", and
+    test_s2cuda_dry.py's m4 case, which runs a fake screens2.py) applies only to a kit built from a commit before the
+    logged ENGINE2 edit "S021.path": "m8" (KIT RESULTS, SETTINGS AND HOURS). In a kit built at or after that edit the
+    real "screens2.py smoke S021.path --setting m4" refuses (logged at m8, "a smoke at 'm4' would contradict it"), so
+    an arm over the card at m8 would read "RESULT E m4 configs refused" and then "setting none", a FLAG for S021: the
+    safe outcome for a logged setting, never a silent switch. On an export of this branch at the edit: --setting m4
+    exits 1 with that line, --setting m8 exits 0 and writes s021_path_g1_s1 and base2m8_s101. A move to m4 now needs
+    its own dated entry and ENGINE2 edit first. Nothing here changes a setting, a config or the kit's verdict.
+  TESTS  test_screens2_kit3.py also pins the KIT RESULTS entry's three setting headings and its count of the log's
+    kept lines (verify finding 2), and this entry's fallback line; mutants in mutants_screens2d.py.
