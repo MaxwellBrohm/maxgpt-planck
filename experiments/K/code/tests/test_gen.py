@@ -381,6 +381,44 @@ def test_check_fails_on_a_skill_token_in_fact_qa_and_k5(tmp_path):
             "fact FH: skill_or_heldout_token 1", "fact L100: skill_or_heldout_token 1"] if planted else [])
 
 
+def test_check_runs_the_gate_on_one_thread_and_repeats_its_bytes(root, tmp_path, monkeypatch):
+    """K round 2 (2026-12-04; round 1's OPEN (a)): at 4 torch threads the cue gate's numbers moved in their last digits
+    from run to run (the CPU backward of an index, index_put_ with accumulate under the set learner's mx[qid] and
+    mean[qid], adds in a varying order there; equal at one thread), so a check.json made as the PC plan runs it was
+    not reproducible. check_k.run now runs the gate on one torch thread and gives the caller's count back: two checks
+    of root (through links, so the check.json lands here) with torch at 4 threads write the same bytes, the gate saw
+    1 thread both times, and check.json names the eval files it read, the manifest's. Mutants:
+    kr2_check_threads_unpinned, kr2_check_threads_not_restored, kr2_check_evals_sha_off."""
+    import check_k
+    import cuegate as G
+    import torch
+    seen, real = [], G.run
+
+    def spy(*a, **kw):
+        seen.append(torch.get_num_threads())
+        return real(*a, **kw)
+    monkeypatch.setattr(G, "run", spy)
+    before = torch.get_num_threads()
+    try:
+        torch.set_num_threads(4)
+        outs = []
+        for i in range(2):
+            d = tmp_path / str(i)
+            d.mkdir()
+            for x in os.listdir(root):
+                if os.path.isdir(os.path.join(root, x)):
+                    os.symlink(os.path.join(root, x), d / x)
+            check_k.run(str(d))
+            assert torch.get_num_threads() == 4
+            outs.append(open(d / "check.json", "rb").read())
+    finally:
+        torch.set_num_threads(before)
+    assert seen == [1, 1] and outs[0] == outs[1]
+    man = json.load(open(os.path.join(root, "evals", "manifest.json")))["sets"]
+    assert json.loads(outs[0])["evals_sha256"] == {f"{n}.jsonl": s["sha256"] for n, s in man.items()}
+    assert check_k.evals_fails(root, json.loads(outs[0])["evals_sha256"]) == []
+
+
 def test_check_code_names_every_module_the_check_runs():
     """K3 round 16 (2026-11-22, REVIEW 17b; mutant r17_check_code_no_purity survived): check.json's code_sha256
     (REVIEW 16b N-1) covers check_k.CHECK_CODE, which must be every K module the check imports, read from the source:

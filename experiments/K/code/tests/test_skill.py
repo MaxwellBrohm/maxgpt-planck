@@ -122,6 +122,95 @@ def test_block_flags_are_exact():
             abs(sum(f["rank"] == i for f in ks) - len(ks) / k) < 1 for i in range(k))
 
 
+def _stable_counts(n, shares, r, carry=None):
+    """skill.balanced's split before K round 2: largest remainder, every tie to the first listed category (a stable
+    sort), no draw."""
+    raw = [n * f for f in shares]
+    cnt = [int(x) for x in raw]
+    for i in sorted(range(len(shares)), key=lambda i: -(raw[i] - cnt[i]))[:n - sum(cnt)]:
+        cnt[i] += 1
+    return cnt
+
+
+def test_split_extras_favour_no_category():
+    """K round 2 (2026-12-04): skill.counts gives each category floor(n f) or one more, n in all (every split exact or
+    within one per block, as SPEC 4 and 5 register), and draws which take the extra: category i with probability
+    p_i = n f_i - floor(n f_i) whatever its place in the list, a tied set of extras as a uniform subset. Before, a
+    stable sort gave every tied extra to the first listed category (B's 43-item k 3 cell asked intro rank 0 at 15/43
+    in every training block, 3.2 SE on the full stream: the PC's failed check). Bounds: over N = 6,000 independent
+    draws a category's extras are Binomial(N, p_i) and a pair's Binomial(N, 1/6) (4 tied, 2 extras), each held to
+    4 SE (a two-sided normal tail of 6e-5); the stable tie-break puts N or 0 there. Mutants: kr2_stable_tie_break,
+    kr2_u_fixed (the draw's start fixed: unequal remainders split 1/2), kr2_extras_fixed_order (the categories in list
+    order: each p_i holds, but 4 tied categories with 2 extras only take pairs 0-2 and 1-3)."""
+    import math
+    from collections import Counter
+    from fractions import Fraction
+    r = np.random.default_rng(1204)
+    N = 6000
+    for n, sh in ((43, [1 / 3] * 3), (21, [.375, .625]), (77, [.5, .25, .25]), (42, [.25] * 4), (6, [.25] * 4)):
+        q = [Fraction(f).limit_denominator(1000) for f in sh]
+        lo = np.array([math.floor(n * x) for x in q])
+        got = np.array([S.counts(n, sh, r) for _ in range(N)])
+        assert (got.sum(1) == n).all() and ((got >= lo) & (got <= lo + 1)).all(), (n, sh)
+        for i, x in enumerate(q):
+            p, k = float(n * x - lo[i]), int((got[:, i] - lo[i]).sum())
+            assert abs(k - N * p) <= 4 * math.sqrt(N * p * (1 - p)), (n, sh, i, k, N * p)
+    pairs = Counter(tuple(np.flatnonzero(np.array(S.counts(6, [.25] * 4, r)) == 2).tolist()) for _ in range(N))
+    assert len(pairs) == 6 and all(abs(c - N / 6) <= 4 * math.sqrt(N * 5 / 36) for c in pairs.values()), pairs
+
+
+def test_block_cells_favour_no_category_over_blocks():
+    """K round 2: SPEC 5 pools each family's (k, intro rank) cells over every block and holds them to 1/k within 3 SE,
+    so a split that favours one category by part of an item per block fails at full size. Over 300 training blocks
+    of each of R, U, B, F and P (skill.block_flags, each block its own r), every k cell (B: of the small items), every
+    (k, rank) cell and U's (k, foil rank) and (k, rank pair) cells are within 4 SE of their expected counts, the SE
+    from the draw itself: a block's cell of m items holds floor(m f) or one more, the extra with probability
+    p = m f - floor(m f), so the pooled excess has variance sum p (1 - p) (0 where every block divides exactly: B's
+    k 8 ranks). Before K round 2, B's k 3 rank 0 sat 200 items over on 300 blocks (bound 33) and R's k 4 ranks 0 and
+    1 150 over (bound 35). Mutants:
+    kr2_stable_tie_break, kr2_rank_pairs_first_shift."""
+    import math
+    from collections import defaultdict
+    for fam in "RUBFP":
+        ex, var = defaultdict(float), defaultdict(float)
+        for b in range(300):
+            fl = S.block_flags(fam, 512, np.random.default_rng([K.W, 99, ord(fam), b]))
+            small = [f for f in fl if fam != "B" or not f["struct"]]
+            cells = [(("k", k), len(small), 1 / 3, sum(f["k"] == k for f in small))
+                     for k in ((3, 4, 5) if fam == "P" else (2, 3, 4))]
+            for k in sorted({f["k"] for f in fl}):
+                Fk = [f for f in fl if f["k"] == k]
+                for x in ("rank", "frank") if fam == "U" else ("rank",):
+                    cells += [((x, k, j), len(Fk), 1 / k, sum(f[x] == j for f in Fk)) for j in range(k)]
+                if fam == "U":          # the (key, foil) rank pairs (skill.rank_pairs), each at 1 / (k (k - 1))
+                    cells += [(("pair", k, i, j), len(Fk), 1 / (k * (k - 1)),
+                               sum((f["rank"], f["frank"]) == (i, j) for f in Fk))
+                              for i in range(k) for j in range(k) if i != j]
+            for key, m, f, c in cells:
+                p = max(0.0, m * f - math.floor(m * f + 1e-9))
+                ex[key] += c - m * f
+                var[key] += p * (1 - p)
+        for key in ex:
+            assert abs(ex[key]) <= 4 * math.sqrt(var[key]) + 1e-6, (fam, key, ex[key], var[key])
+
+
+def test_spec5_rank_rule_catches_the_stable_tie_break(monkeypatch):
+    """K round 2: the PC's full-size check failed "B: k 3 intro rank 0 asked at 0.349 (1/k 0.333, n 9288)", the
+    stable tie-break's 15/43 in every B block (inside 3 SE at the Mac's 1/10 scale). Reproduced at fixture scale: 48
+    training B blocks of 80 items (60 cube, 20 small; k cells 7, 7, 6, so the k 3 cell of 7 splits 3, 2, 2 under the
+    stable tie-break) fail SPEC 5's pooled rank rule just so ("B: k 3 intro rank 0 asked at 0.429 (1/k 0.333, n
+    336)"), while the drawn extras pass every rule. Mutant kr2_stable_tie_break."""
+    g = S.Gen(pools(), "train")
+
+    def recs():
+        return [I.render(it, f"B.b{b}.i{i}") for b in range(48)
+                for i, it in enumerate(S.block(g, "B", 80, (4491, ord("B"), b)))]
+    assert U.accept(recs(), pools(), "train", lex(), block=80)["fails"] == []
+    monkeypatch.setattr(S, "counts", _stable_counts)
+    fails = U.accept(recs(), pools(), "train", lex(), block=80)["fails"]
+    assert "B: k 3 intro rank 0 asked at 0.429 (1/k 0.333, n 336)" in fails, fails
+
+
 def test_reference_family_rules():
     n = 0
     for it, rec in blocks("train", 128):
@@ -691,7 +780,8 @@ def test_dfar_ood_column_keeps_the_component_rule(monkeypatch):
     """G-2 (REVIEW 12b T-4): gen.py's own OOD-DFAR U column (write_evals' call, 128 items) holds no item whose earlier
     question names an entity of the final key's component, and accept with rules off (gen.py check's OOD read) checks
     SPEC 4's per-item rules there. With the pre-G-2 pad the same call gives the records of K3 rounds 8 to 13, whose
-    U.b0.i87 breaks the rule and fails the OOD read (mutants g2_pad_redraw_off, g2_ood_item_rules_off)."""
+    U.b0.i87 breaks the rule and fails the OOD read (mutants g2_pad_redraw_off, g2_ood_item_rules_off); since K
+    round 2's draws (2026-12-04) the item that breaks it is U.b0.i17."""
     import evalsets as E
     import oldfams
 
@@ -703,7 +793,7 @@ def test_dfar_ood_column_keeps_the_component_rule(monkeypatch):
     assert U.accept(new, pools(), "eval", lex(), rules=False)["fails"] == []
     monkeypatch.setattr(S, "_pad", oldfams.pad_r13)
     old = column()
-    assert [r["id"] for r in old if U.item_facts(r, lex())["early_comp"]] == ["U.b0.i87"]
+    assert [r["id"] for r in old if U.item_facts(r, lex())["early_comp"]] == ["U.b0.i17"]    # K round 2: was i87
     assert U.accept(old, pools(), "eval", lex(), rules=False)["fails"] == [
         "1 items: an earlier question names an entity of the final key's component"]
 
@@ -887,9 +977,11 @@ def test_r_and_p_keys_are_exchangeable(monkeypatch):
     fails = U.accept(_fam_blocks("R", 8, 5301) + _fam_blocks("P", 8, 5302), pools(), "train", lex())["fails"]
     assert any(x.startswith("R.exch_intro") for x in fails) and any(x.startswith("P.exch_intro") for x in fails), fails
     oldfams.use(monkeypatch, "RP")
-    monkeypatch.setattr(Fm, "fam_R", _r4_fam_r)
-    fails = U.accept(_fam_blocks("R", 8, 5301) + _fam_blocks("P", 8, 5302), pools(), "train", lex())["fails"]
+    monkeypatch.setattr(Fm, "fam_R", _r4_fam_r)     # P on 24 blocks (K round 2, 2026-12-04: on 8, P.exch_rank read
+    fails = U.accept(_fam_blocks("R", 8, 5301) + _fam_blocks("P", 24, 5302), pools(), "train", lex())["fails"]
     assert any(x.startswith("R.exch_rank") for x in fails) and any(x.startswith("P.exch_rank") for x in fails), fails
+    # 102.3 to 184.0 against limits of 120 to 151 on four seeds, under them on three; on 24, 548.7 to 613.5 on 206 df
+    # against 289.8 on three seeds)
 
 
 def test_round5_designs_fail_the_attribute_blind_bars(monkeypatch):

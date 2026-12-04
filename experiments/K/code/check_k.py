@@ -140,6 +140,26 @@ class Stream:
         return out
 
 
+def evals_fails(root: str, checked: dict | None = None) -> list[str]:
+    """K round 2 (2026-12-04): every eval, dev and probe file of root/evals is the file evals/manifest.json names
+    (sha256), every set the manifest names is there and no other file is; with `checked` (check.json's evals_sha256),
+    the files gen.py check read are these too. kpreflight.py refuses a run on any line (gen.py evals writes the
+    manifest; until now no gate compared a file with it)."""
+    d = os.path.join(root, "evals")
+    mp = os.path.join(d, "manifest.json")
+    if not os.path.isfile(mp):
+        return [f"evals: no {mp}"]
+    want = {f"{n}.jsonl": s["sha256"] for n, s in json.load(open(mp)).get("sets", {}).items()}
+    have = {os.path.basename(p): K.sha256_file(p) for p in sorted(glob.glob(os.path.join(d, "*.jsonl")))}
+    bad = [f"evals: {f} is not in the data root" for f in sorted(set(want) - set(have))]
+    bad += [f"evals: {f} is not in evals/manifest.json" for f in sorted(set(have) - set(want))]
+    bad += [f"evals: {f} sha256 {h[:16]} is not the manifest's {want[f][:16]}" for f, h in sorted(have.items())
+            if f in want and h != want[f]]
+    if checked is not None and checked != have:
+        bad.append("evals: check.json's eval files (evals_sha256) are not the data root's")
+    return bad
+
+
 def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> dict:
     pl = P.get()
     lex = P.Lex(pl)
@@ -167,7 +187,11 @@ def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> di
         evsets[name] = recs
     if len(skill) and cues:          # the fitted cue model (K3): training fit, every eval set scored with it
         import cuegate as G
-        out["cue_gate"] = G.run(skill, evsets, lex)
+        import torch
+        nt = torch.get_num_threads()        # K round 2 (2026-12-04): the gate on one torch thread, so check.json is
+        torch.set_num_threads(1)            # the same bytes on every run (with 4, the CPU backward of an index,
+        out["cue_gate"] = G.run(skill, evsets, lex)     # index_put_ with accumulate under the set learner's
+        torch.set_num_threads(nt)           # mx[qid] and mean[qid], adds its terms in a varying order)
         out["fails"] += [f"cue_gate: {x}" for x in out["cue_gate"]["fails"]]
         out["ceilings"] = ceilings(out)         # K3 round 7 (REVIEW 8a G-1): SPEC 9's ceiling per family and set
     p = os.path.join(root, "evals", "k_eval_ood.jsonl")
@@ -181,6 +205,8 @@ def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> di
     out["fact_purity"] = fact_purity(os.path.join(root), pl)
     out["fails"] += [f"fact {arm}: {k} {v}" for arm, b in out["fact_purity"].items() for k, v in b.items() if v]
     out["pass"] = not out["fails"]
+    out["evals_sha256"] = {os.path.basename(p): K.sha256_file(p)      # K round 2: the eval files it read
+                           for p in sorted(glob.glob(os.path.join(root, "evals", "*.jsonl")))}
     out["code_sha256"] = {c: K.sha256_file(os.path.join(K.HERE, c)) for c in CHECK_CODE}
     K.write_json(os.path.join(root, "check.json"), out)
     return out

@@ -12,7 +12,9 @@ is INVALID. The unmutated copy runs first and must be green.
   T-1 to T-5 survivors, its killed one and two of the round's own). G-2: 243 (5 new: the DFAR pad, the OOD read
   of SPEC 4's per-item rules and osize). K3 round 14: 251 (8 new: REVIEW 15b's T-1, T-7 and T-8 survivors and
   three of the round's own). K3 round 15: 271 (20 new: REVIEW 16b's T-1 to T-5 survivors of these files, its
-  r16_lang_share_unnormalized, and four of the round's own).
+  r16_lang_share_unnormalized, and four of the round's own). K round 2 (2026-12-04): 302 (8 new kr2_, the round's
+  split draw and the gate's one thread; f_kind_tie_not_flipped retired for kr2_nested_carry_off; nested_inner_not_exact
+  retargeted).
   K3 round 9 (REVIEW 10b R-1: a full run stopped when the Mac slept): --log FILE appends each mutant's verdict line as
   it finishes (flushed and synced) and, on a restart with the same FILE, skips every mutant the file already holds as
   killed or SURVIVED (an INVALID one, a timeout among them, runs again). Run it under caffeinate -i.
@@ -102,8 +104,9 @@ M = [
      "return True", [RF], "stale named statements sit between the reference statements (forms leak ownership)"),
     ("f_last_not_thinned", "fams.py", "LAST_KEEP = 0.35", "LAST_KEEP = 1.0", [RF],
      "the key's latest is the item's last statement above chance"),
-    ("nested_inner_not_exact", "skill.py", "for i, c in zip(idx, balanced(len(idx), inner(v), r)):",
-     "for i, c in zip(idx, balanced(n, inner(v), r)):", [RF], "F's inner flags are not exact within a group"),
+    ("nested_inner_not_exact", "skill.py", "got = balanced(len(idx), cats, r, [ahead.get(c, 0) for c, _ in cats])",
+     "got = balanced(n, cats, r, [ahead.get(c, 0) for c, _ in cats])", [RF],          # 2026-12-04 retarget
+     "F's inner flags are not exact within a group"),
     ("o12_blind_to_refs", "oracles.py", 'out["O12"] = _last(S, lambda s: s["attr"] == a and (ref(s) or s["name"] ==',
      'out["O12"] = _last(S, lambda s: s["attr"] == a and (False or s["name"] ==', [RF], "O12 becomes O4"),
     ("o13_resolves_both", "oracles.py", 's["name"] == nm or s["kind"] == blind or', 's["name"] == nm or False or',
@@ -124,8 +127,10 @@ M = [
     # BD-14 (2026-09-27, second pass): one reference kind per item; SURFe and SURFa (one kind resolved)
     ("f_kinds_independent", "skill.py", "follow=bool(w), fref=x, fstale", "follow=bool(w), fref=kinds[int("
      "r.integers(0, 2))][0], fstale", [RF], "the foil's kind drawn apart from the key's: elimination (SURFe 0.90)"),
-    ("f_kind_tie_not_flipped", "skill.py", "lambda v: kinds if v else kinds[::-1]", "lambda v: kinds", [RF],
-     "the key's reference kind is off by one in odd follow groups"),
+    # 2026-12-04 (K round 2): f_kind_tie_not_flipped retired (the flipped tie order it removed is gone: nested's
+    # carry keeps the kind exact, and kr2_nested_carry_off takes its place)
+    ("kr2_nested_carry_off", "skill.py", "got = balanced(len(idx), cats, r, [ahead.get(c, 0) for c, _ in cats])",
+     "got = balanced(len(idx), cats, r)", [RF], "the key's reference kind is off by one in odd follow groups"),
     ("surfe_view_unresolved", "oracles.py", 'FORM[s["kind"]].lower() if s["kind"] == res and s["ent"] == q["name"] '
      'else', 'FORM[s["kind"]].lower() if False else', [RF], "SURFe and SURFa resolve nothing (they equal SURF)"),
     ("surfe_bar_loose", "oracles.py", '"SURFe": ("F", .85)', '"SURFe": ("F", .99)', [RF], "SURFe's bar never binds"),
@@ -788,6 +793,27 @@ M = [
     ("r17c_bits_one_order", "probes.py", "ce = np.mean([np.mean(v) for v in per.values()])",
      "ce = np.mean([v[0] for v in per.values()])", [PR], "stored bits read one BIO order, not the mean of 2"),
     ("r17c_b_slots", "kcommon.py", "B_SLOTS = 7_630 * 32_768", "B_SLOTS = 7_630 * 32_000", [GE], "B under 250M"),
+    # 2026-12-04 (K round 2): a split's extras drawn, never by list position; the gate on one torch thread
+    ("kr2_stable_tie_break", "skill.py",
+     "    u, lo = int(r.integers(0, d)), 0\n    for i in r.permutation(len(q)).tolist():          # points u, u + d, "
+     "...: one in each extra's span\n        cnt[i] += (u - lo) // d - (u - lo - w[i]) // d\n        lo += w[i]\n",
+     "    for i in sorted(range(len(q)), key=lambda i: -w[i])[:need]:\n        cnt[i] += 1\n", [SK],
+     "the old largest remainder: every tied extra to the first listed category (B's k 3 rank 0 at 15/43)"),
+    ("kr2_u_fixed", "skill.py", "    u, lo = int(r.integers(0, d)), 0\n", "    u, lo = 0, 0\n", [SK],
+     "the draw's start fixed: an extra goes to the first category of the random order, whatever its remainder"),
+    ("kr2_extras_fixed_order", "skill.py", "    for i in r.permutation(len(q)).tolist():", "    for i in range(len(q)):",
+     [SK], "the categories in list order: tied extras only ever in fixed pairs"),
+    ("kr2_rank_pairs_first_shift", "skill.py", "    shifts = [int(s) for s in r.permutation(np.arange(1, k))]",
+     "    shifts = list(range(1, k))", [SK], "U's partial rank-pair shifts always the first ones"),
+    ("kr2_counts_carry_ignored", "skill.py", "        rem = adj if sum(adj) == need else rem\n",
+     "        rem = rem\n", [RF], "nested's carry read nowhere: F's kind off by one over odd follow groups"),
+    ("kr2_check_threads_unpinned", "check_k.py", "        torch.set_num_threads(1) ", "        torch.set_num_threads(nt) ",
+     [GE], "the cue gate at the caller's torch thread count (4 on the PC plan: its numbers move run to run)"),
+    ("kr2_check_threads_not_restored", "check_k.py", "        torch.set_num_threads(nt) ", "        pass ", [GE],
+     "the check leaves its caller on one thread"),
+    ("kr2_check_evals_sha_off", "check_k.py", 'out["evals_sha256"] = {os.path.basename(p): K.sha256_file(p)',
+     'out["evals_sha256"] = {os.path.basename(p): K.sha256_file(p)[:16]', [GE],
+     "check.json does not name the eval files it read"),
 ]
 
 

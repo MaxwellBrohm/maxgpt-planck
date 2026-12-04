@@ -10,7 +10,8 @@ import gen
 import kcommon as K
 import kpreflight as KP
 
-PROBE_SHA = "ab" * 32
+PROBE = b'{"id": "K-PROBE.0"}\n'
+PROBE_SHA = K.sha256_bytes(PROBE)
 LANG = [(n, k) for n, k, _ in gen.LANG]
 
 
@@ -22,18 +23,20 @@ def roots(tmp_path, passed=True, code_sha=None, probe_sha=PROBE_SHA):
            "paths": [f"{n}/{n}-*.{'bin' if k == 'tokens' else 'jsonl'}"]} for n, k in LANG]
     (sm / "manifest.json").write_text(json.dumps({"harness_data": {"sources": hd}}))
     (data / "evals").mkdir(parents=True)
+    (data / "evals" / "k_probe.jsonl").write_bytes(PROBE)       # K round 2: the file the manifest names
     (data / "evals" / "manifest.json").write_text(json.dumps({"sets": {"k_probe": {"sha256": probe_sha}}}))
     mine = {f: K.sha256_file(os.path.join(K.HERE, f)) for f in check_k.CHECK_CODE}
     (data / "check.json").write_text(json.dumps({"pass": passed, "fails": [] if passed else ["x"],
-                                                 "code_sha256": code_sha or mine}))
+                                                 "code_sha256": code_sha or mine,
+                                                 "evals_sha256": {"k_probe.jsonl": PROBE_SHA}}))
     return str(code), str(data)
 
 
-def cfg(arm="FH", probe=True):
+def cfg(arm="FH", probe=True, pin=PROBE_SHA):
     c = {"provenance": {"shard_manifest": "data/shards/starter_v0_8k/manifest.json"},
          "data": {"sources": gen.data_block(arm)["sources"]}}
     if probe:
-        c["k"] = {"probe": {"every": 153, "files": [{"file": "x", "sha256": PROBE_SHA}]}}
+        c["k"] = {"probe": {"every": 153, "files": [{"file": "x", "sha256": pin}]}}
     return c
 
 
@@ -66,7 +69,39 @@ def test_the_data_roots_check_must_have_passed_with_this_code(tmp_path):
     code, data = roots(tmp_path / "n")
     os.unlink(os.path.join(data, "check.json"))
     assert any("no " in x and "check.json" in x for x in KP.k_rules(cfg(), code, data))
-    assert KP.k_rules(cfg(probe=False), *roots(tmp_path / "p", probe_sha="cd" * 32)) == []   # no probe, no pin
+    assert any("K-PROBE sha256" in x for x in KP.k_rules(cfg(pin="cd" * 32), *roots(tmp_path / "q")))
+    assert KP.k_rules(cfg(probe=False, pin="cd" * 32), *roots(tmp_path / "p")) == []   # no probe, no pin
+
+
+def test_eval_files_must_be_their_manifests_and_the_checks(tmp_path):
+    """K round 2 (2026-12-04; round 1's verifier: gen.py check never read evals/manifest.json, so with the manifest's
+    k_probe sha256 broken the check passed). Before, kpreflight compared the config's pin with the manifest (probe)
+    and kprobe.py the K-PROBE file with the pin at a run's start; no gate compared an eval file with the manifest, and
+    nothing tied check.json to the eval files it read. Now (check_k.evals_fails): an eval file edited after gen.py
+    evals, one the manifest names that is missing, one it does not name, a manifest entry broken (the verifier's
+    case, refused by probe too) and a check.json that read other eval files are each refused. Mutants:
+    kr2_pf_evals_off, kr2_evals_sha_skipped, kr2_evals_missing_ok, kr2_evals_extra_ok, kr2_evals_checked_ignored."""
+    def rules(edit=None, **kw):
+        code, data = roots(tmp_path / str(len(os.listdir(tmp_path))), **kw)
+        if edit:
+            edit(data)
+        return [x for x in KP.k_rules(cfg(), code, data) if not x.startswith("lang")]
+
+    def other_check(data):
+        c = json.load(open(os.path.join(data, "check.json")))
+        c["evals_sha256"] = {"k_probe.jsonl": "ef" * 32}
+        open(os.path.join(data, "check.json"), "w").write(json.dumps(c))
+    probe = lambda data: os.path.join(data, "evals", "k_probe.jsonl")     # noqa: E731
+    assert rules() == []
+    edited = rules(lambda d: open(probe(d), "ab").write(b"\n"))
+    assert any("k_probe.jsonl sha256" in x and "not the manifest's" in x for x in edited), edited
+    missing = rules(lambda d: os.unlink(probe(d)))
+    assert any("k_probe.jsonl is not in the data root" in x for x in missing), missing
+    extra = rules(lambda d: open(os.path.join(d, "evals", "k_dev.jsonl"), "wb").write(PROBE))
+    assert any("k_dev.jsonl is not in evals/manifest.json" in x for x in extra), extra
+    broken = rules(probe_sha="cd" * 32)
+    assert any("k_probe.jsonl sha256" in x for x in broken) and any("K-PROBE sha256" in x for x in broken), broken
+    assert rules(other_check) == ["evals: check.json's eval files (evals_sha256) are not the data root's"]
 
 
 def test_only_e2s_whole_list_data_rule_is_dropped(tmp_path, monkeypatch):

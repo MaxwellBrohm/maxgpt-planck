@@ -113,15 +113,17 @@ the data: blocks point at)
   for a in F0 FL FH CAP; do python gen.py fact $D --arm $a; done
   for a in L0 L50 L100; do python gen.py k5 $D --arm $a; done
   python gen.py evals $D
-  python gen.py check $D          # exit 0 only if SPEC 5 acceptance passes (the K3 cue gate included; set
-                                  # torch threads to 4 or fewer on a shared machine); report in $D/check.json
+  python gen.py check $D          # exit 0 only if SPEC 5 acceptance passes (the K3 cue gate included, on one
+                                  # torch thread since 2026-12-04); report in $D/check.json
   python gen.py data $D --arm FH  # the data: block (also F0 FL CAP L0 L50 L100 CONT); LANG = E2's pinned shares
   python probes.py --ckpt RUN/final.pt --items $D/evals/k_eval_id.jsonl $D/evals/fb_probe.jsonl --out S.jsonl \
       --device cuda
   Measured on the Mac (load average about 77 from other work): gen.py fact --arm FH at full scale 45 s wall,
   204 MB of .bin and 225 MB of .jsonl, every FB entity 100 bio exposures; a 1/10-scale skill stream (163,840
   items, 12.3M tokens) 26 s with 8 workers and its check 48 s, pass. Full-scale skill, K5 and check times were
-  not measured.
+  not measured. [2026-12-04, K FIX 2026-12-04: measured on the PC, CPU, nice 10, 8 workers: skill 0:51, max RSS
+  5.0 GB (every record is held until the shards are written); fact 0:09-0:20; K5 0:38-0:44, up to 3.6 GB; evals
+  0:09; check 15:01, 3.2 GB.]
 
 BUILD DEVIATIONS (numbered; each is a generator or check rule, never an item by hand; for the FIXED log)
   BD-1 B's statement order is uniform, so its follow rate is chance (1 - 1/k), not section 4's 1/2. Measured on one
@@ -5484,20 +5486,23 @@ K OPEN 2026-11-22 (after K3 round 16; replaces K OPEN 2026-10-11's lists). Nothi
                                                                           8 passed, 0 skipped
         flock ~/planck/locks/gpu.lock python tests/mutation_kcuda.py --baseline, then --why
                                                                           4 killed (on the Mac 2 killed, 2 survive)
-    3 Data (PC CPU, nice -n 10, at most 8 workers; not measured at full size: the 1/10 skill stream took 26 s with
-      8 workers and its check 48 s on the Mac, gen.py fact FH 45 s, so tens of minutes; about 3 GB, keep 40 GB free;
-      each command holds ~/planck/locks/pc_heavy.lock, the PC's shared heavy-CPU lock, as corpus and tokenizer
-      jobs do [2026-11-23, K review minor item]):
+    3 Data (PC CPU, nice -n 10, at most 8 workers; measured at full size on the PC 2026-12-04, K FIX 2026-12-04:
+      skill 0:51 (parent max RSS 5.0 GB), each fact arm 0:09-0:20 (1.3 GB), each K5 arm 0:38-0:44 (up to 3.6 GB),
+      evals 0:09, check 15:01 (3.2 GB); 5.7 GB on disk, keep 40 GB free; each command holds
+      ~/planck/locks/pc_heavy.lock, the PC's shared heavy-CPU lock, as corpus and tokenizer jobs do [2026-11-23, K
+      review minor item]; [2026-12-04] the 2026-11-30 root fails the check and its eval files differ: move it aside
+      or delete it first, so no file of it survives into the new root):
         D=../../../planck_root/data/k; H="flock $HOME/planck/locks/pc_heavy.lock nice -n 10"
         $H python gen.py skill $D --workers 8
         for a in F0 FL FH CAP; do $H python gen.py fact $D --arm $a; done
         for a in L0 L50 L100; do $H python gen.py k5 $D --arm $a; done
         $H python gen.py evals $D
-        OMP_NUM_THREADS=4 $H python gen.py check $D                         exit 0
+        $H python gen.py check $D          exit 0 (the cue gate runs on one torch thread whatever OMP_NUM_THREADS)
       Verify: ~/planck/data/k/check.json "pass" true, "fails" []; evals/manifest.json sets.k_probe.sha256 is
-      f13852aac8e5df17c7acc295403f76e7d46f57850e4730fc644a55e6fa6e6bfc (the K0 configs' pin; the Mac's gen.py evals
-      wrote it at this code). If it differs, stop: on the Mac delete configs/k0*.yaml, run kconfig.py k0 --evals on a
-      copy of the PC's evals/manifest.json, commit, ship again. An interrupted step is rerun whole.
+      a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467 (the K0 configs' pin since 2026-12-04, K FIX
+      2026-12-04; f13852aac8e5... before; the Mac's gen.py evals and two full PC roots wrote it at this code). If it
+      differs, stop: on the Mac delete configs/k0*.yaml, run kconfig.py k0 --evals on a copy of the PC's
+      evals/manifest.json, commit, ship again. An interrupted step is rerun whole.
     4 Launch K0 (Mac): pcdetach.sh experiments/K/code/launch_k.sh (plans/CURRENT names k0). The queue checks every
       config (kconfig check, kpreflight) before the GPU lock, then trains k0_smoke_s200, k0_smoke_off_s200 and
       k0_smoke_rep_s200 (306 steps each, minutes) and waits at "wait_mark K K0-smoke passed" without the lock.
@@ -5654,3 +5659,145 @@ but for the one GPU part under gpu.lock):
      to the changed lines: cue_gate_off_in_check, fam_alone_from_pooled_draw); mutation_k16.py's 48 on queue_k.sh,
      check_k.py, purity.py and cuegate.py 48 killed (the 14 kf_ new among them); mutation_kcuda as above.
   OPEN: the B k 3 rank rounding (above) blocks PC PLAN step 3; the cue gate's 4-thread run-to-run drift.
+
+K FIX 2026-12-04 (round 2: the split behind the failed full-size check, the check's thread drift and the eval files'
+gate; Mac and PC, no K run; the PC only in ~/planck/dev/kfix6_* scratch, every K command under systemd-run
+MemoryMax=6G MemorySwapMax=0, CPU only (CUDA_VISIBLE_DEVICES empty), nice 10; ~/planck/data/k read only):
+  CAUSE. skill.balanced split a count by largest remainder and broke ties between equal remainders with a stable
+     sort, so the first listed category took every tied extra, in every block. Every training B block's small
+     quarter (128) split 43, 43, 42 over k 2, 3, 4, and its 43-item k 3 cell 15, 14, 14 over intro ranks 0, 1, 2:
+     intro rank 0 asked at 15/43 = 0.3488 in all 216 B blocks (3.17 SE at n 9,288; SPEC 5's pooled rank rule, the
+     PC's failed check). The same split sits under nested, ranks and every block flag, in training blocks, eval sets
+     and probes; SPEC 5's 3 SE caught one cell at full size. A model can learn such a share and an eval drawn by
+     the same code rewards it, so it is fixed in the data, not the check.
+  AUDIT (every place in code/ that splits a count among categories or picks among equals, in the generators of
+     training blocks, eval, dev and probe sets, facts and K5; full design flags recomputed from each block's own
+     seed as skill.block draws them first, the same counts the records give: all 124 training cells of purity's
+     item_facts on the Mac's 1/10 root and on the PC's full root ~/planck/data/k (3:06 wall, 0.5 GB) equal the
+     recomputation; the round's scratch audit.py, not committed):
+     site (41cbdd3 line)              blocks of 512: tie?     favoured before (full stream, share vs target, SE)
+     qform balanced (skill.py:116)    no remainder            none (0.5000)
+     R, P k thirds (:118)             2 extras of 3, tied     R k 2, 3 over k 4 (0.3320, -1.19); P k 3, 4 over 5
+                                                              (-0.75)
+     R, P ranks per k (:119, :108)    k 2 171, R k 4 170,     R k 4 ranks 0, 1 (0.2529, +1.68), k 2 rank 0 (+1.45);
+                                      P k 4 171: tied         P k 4 ranks 0-2 over 3 (-1.59)
+     U var, sub nested (:122)         no remainder            none (0.2500, 0.5000)
+     U k thirds (:128)                tied                    k 4 short (0.3320, -1.19)
+     U rank_pairs (:132)              shifts and leftover     none: drawn by r (key rank -0.13, foil rank +0.10,
+                                      ranks drawn             pairs -0.16)
+     B cube share nested (:138)       384 exact; small        k 4 short (42 of 128: 0.3281, -1.84)
+                                      thirds tied
+     B ranks per k (:143)             k 2 43, k 3 43, k 4     k 3 rank 0 (0.3488, +3.17), k 4 ranks 0, 1 (0.2619,
+                                      42 tied; k 8 exact      +2.62), k 2 rank 0 (0.5116, +2.24)
+     B frames in cube, small (:150)   eval only, both even    none (n a multiple of 32: 3n/16 and n/4 even)
+     F follow and kind nested (:154)  exact at 512; odd       at 154, 77, 42 the flipped order gave the follow
+                                      groups at n = 2 mod 4   group's extra kind to alias (K-PROBE, K-DEV F:
+                                                              follow-alias 39 of 154)
+     F late, stale (:155, :156)       exact at 512            none at 512; in eval blocks the first category
+     F k thirds, ranks (:157, :158)   tied                    k 4 short (-0.92), k 4 ranks 0, 1 (+1.30)
+     A lure, context nested (:161)    exact at 512            none at 512; K-DEV and K-PROBE A (102): ent over
+                                                              attr (25.5 each, tied), R context 19 of 51 (19.125:
+                                                              nearest, now drawn too)
+     every eval, dev, probe block     sizes 512, 256, 224,    the same first-category preference in every set
+       (evalsets.skill_set, mix_set)  154, 128, 112, 102,     (pooled over the sets |z| at most 0.76: one draw a
+                                      77, 51, 42, 21          set, but the same direction in each)
+     evalsets.mix_set family counts   int(round(n s)): 153.6, nearest rounding, no tie (B, F 154; A, P 102;
+                                      102.4, no .5            1,020 of 1,024): left as is
+     OOD n(256) // len(fams)          a truncation            no category chosen: left as is
+     skill.block ncube = 3n // 16     n a multiple of 32      exact
+     world.py qa split, pools pairs   even ranges; a          none
+                                      permutation's tail
+     picks among equals               fams B seen[rank] of a uniform order; A's miss and free, skill's skip
+                                      (sorted then r.choice); _questions' turn ends; arrange, F's 600-try and
+                                      block's 2000-try loops (rejection sampling: a uniform draw kept only if it
+                                      meets the flags): no list position decides any of them
+     So the systematic preferences were the largest remainder ties (and, between groups, F's flipped kind order).
+     Pooled after the fix (the same recomputation, new code): every training cell within 0.23 SE, every eval
+     cell within 0.65 SE (B k 3 rank 0 0.3327 at n 9,219, -0.13).
+  FIX. skill.counts (skill.py, called by balanced): each category floor(n f) or one more, n in all, by exact
+     fractions; the extras by a systematic draw over a random order of the categories (r.permutation of the
+     categories, then r.integers for the start), so category i takes one with probability n f_i - floor(n f_i):
+     its expected count is n f_i in every block, whatever its place in the list, and a tied set of extras is a
+     uniform subset, a fresh one in every block, so no category and no pattern repeats across blocks. nested
+     carries each inner category's lead over its target from group to group (counts' carry) where that keeps the
+     extras' total, so F's kind stays exact over both follow groups (the flipped list did that before by giving
+     alias the follow group's extra every time). Every per-block exactness SPEC 4 and 5 register still holds:
+     exact at 512, within one elsewhere (tests below). DRAWS: counts draws only when something is left over (r's
+     permutation of the categories, then one integer), before balanced's item order; at 512 the k thirds always
+     leave 2, so every block's later draws shift and every SKILL item and every skill eval, dev and probe file is
+     new; FB-PROBE, CONFLICT, the K5 sets and every FACT and K5 stream are byte for byte the round-1 files (61 of
+     61 fact and K5 files, three eval sets).
+  OPEN (a) FIXED. The thread count enters through torch's intra-op OpenMP threads (OMP_NUM_THREADS, torch's
+     get_num_threads): at 4 threads the CPU backward of an index (index_put_ with accumulate, under the set learner's
+     mx[qid] and mean[qid] in cuegate.Choice) adds its terms in a varying order (a probe in the round's scratch: 1 or
+     2 of 30 repeats differ at 4 threads, 0 at 1, 0 at 4 with deterministic algorithms; linear, index_add, scatter
+     amax and the loss are bitwise stable). check_k.run now runs the cue gate on one torch thread and gives the
+     caller's count back. Measured: two gen.py check runs of the new 1/10 root at OMP_NUM_THREADS=4 wrote the same
+     check.json bytes (319.1 s and 272.9 s); test_check_runs_the_gate_on_one_thread_and_repeats_its_bytes.
+  OPEN (b) FIXED. Before: kpreflight's probe rule compared the config's K-PROBE pin with evals/manifest.json, and
+     kprobe.py compared the K-PROBE file with the pin when a run starts; no gate compared any eval file with the
+     manifest (K-DEV, which K0-g is scored on, was unchecked), gen.py check never read the manifest, and nothing
+     tied check.json to the eval files it read. Now check.json records evals_sha256 (every evals/*.jsonl it saw)
+     and kpreflight's evals rule (check_k.evals_fails) refuses a run when a file is not the manifest's, a set the
+     manifest names is missing, a file is not in the manifest, or check.json read other files; with probe and
+     kprobe the K-PROBE file, the manifest, the check and the configs' pin are one chain, checked before every run
+     (queue_k.sh stops on a refusal). On the PC's new full root, kpreflight's check, evals and probe rules pass
+     every K0 config.
+  MEASURED ON THE PC, full size (CPU, nice 10, 8 workers, under the cap; wall, max RSS, cgroup peak with page
+     cache): skill 0:50 / 0:51, 5.0 GB, 5.68 GB (every record is held until the shards are written: 0.3 GB under
+     the cap, no cap in the PC plan); fact F0, FL, FH 0:09-0:10, 1.3 GB; CAP 0:20; K5 L0 0:44, L50 0:43, L100 0:39,
+     up to 3.6 GB; evals 0:09; check (OMP_NUM_THREADS=4, the gate on one thread) 15:01, 3.2 GB: pass true, fails
+     [], skill_train 737,280 items, cue gate fails [], fact purity all 0. DETERMINISM: the full root generated
+     twice (~/planck/dev/kfix6_new/droot and kfix6_det/droot) holds the same 83 file sha256s in its manifests and
+     the same 10 eval sets; the Mac's 1/10 root's 10 eval sets and 61 fact and K5 files equal the PC's.
+     Mac 1/10 root (skill --slots 25000000 --workers 4: 81,920 items; facts, K5, evals full): skill 10.5 s, 0.6 GB;
+     check 319.1 s, 3.0 GB, pass true, fails [].
+  PINS. evals/manifest.json sets (old 41cbdd3 data, then new): k_probe
+     f13852aac8e5df17c7acc295403f76e7d46f57850e4730fc644a55e6fa6e6bfc
+     -> a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467 (the K0 configs' pin: configs/k0_smoke_s200
+     and the six k0g configs, rewritten by kconfig.py k0 --evals, only that line changed); k_eval_id
+     b13e8ace8c99... -> a44ddff4795a9e81d099e399460d03e247249048922e5401478e729f25ea4ba5; k_eval_s 745bc509759f... ->
+     5fc7ebe4b23c70e099f0fe34ca29ea5e6414ee0d94911c10d14243fae2ede43f; k_eval_ood 738eab1b4167... ->
+     b193cf97bf9ada6cd88e756ecbbfd414a513c9be515fe0a18ada92a0125720b7; k_dev 325aeda8d276... ->
+     f2ed1bd6f9b56f662bfbfc880c32e1a0160011dadd9f9a04ffaa78c26d862563; k2_a 5bca5f0600c7... ->
+     07fb672f72e4cd0f4bfaa47ca929b0fadc8fb3f53611ddd9dfdb105270fa824f; k2_b 8af749d8988c... ->
+     4372c6eee6c39c4c2c54ad581b8fe5123c9b02f47fb5d06206d05cda68a72a99; unchanged: fb_probe 340ebfa0bc62...,
+     conflict b765a7c8becd..., k5 83007207b839.... SPEC.txt registers no file hash (its K fix note records the
+     pin). Test pins moved by the new draws: test_skill's DFAR item U.b0.i87 -> U.b0.i17; test_cues' column
+     liveness seed 6 -> 10 (y_xg10); the round-4 R and P order on 24 P blocks, not 8 (P.exch_rank read 102.3 to
+     184.0 against limits of 120 to 151 on four seeds of 8 blocks, 548.7 to 613.5 against 289.8 on three of 24).
+  TESTS. test_skill: test_split_extras_favour_no_category (6,000 draws per split, Binomial bounds at 4 SE, every draw
+     within one; a tied pair set uniform), test_block_cells_favour_no_category_over_blocks (300 blocks per family:
+     every k, (k, rank), U (k, foil rank) and (k, rank pair) cell within 4 SE of its draw-derived variance; before,
+     B's k 3 rank 0 was 200 over against a bound of 33), test_spec5_rank_rule_catches_the_stable_tie_break (48 B
+     blocks of 80: the drawn split passes every rule; the old split fails "B: k 3 intro rank 0 asked at 0.429 (1/k
+     0.333, n 336)", the PC's failure at fixture scale); test_reference.test_f_flags_nested_exact over 40 seeds at
+     512, 154, 64, 42, 6 and 2; test_gen.test_check_runs_the_gate_on_one_thread_and_repeats_its_bytes;
+     test_kpreflight.test_eval_files_must_be_their_manifests_and_the_checks. Mutants (watched each killed on its own
+     assertion, each run against its one test): mutation_k.py kr2_stable_tie_break (the old split, restored: killed
+     by all three skill tests), kr2_u_fixed, kr2_extras_fixed_order, kr2_rank_pairs_first_shift, kr2_nested_carry_off
+     (for f_kind_tie_not_flipped, retired: its flipped order is gone), kr2_counts_carry_ignored,
+     kr2_check_threads_unpinned, kr2_check_threads_not_restored, kr2_check_evals_sha_off; nested_inner_not_exact
+     retargeted; mutation_k16.py kr2_pf_evals_off, kr2_evals_sha_skipped, kr2_evals_missing_ok, kr2_evals_extra_ok,
+     kr2_evals_checked_ignored.
+  RESULTS: mutation_k.py and mutation_k16.py, every mutant of skill.py, check_k.py and kpreflight.py (59 and 18) and
+     the 11 cues.py mutants test_every_cue_column_is_live holds (its seed moved): 88 killed, 0 SURVIVED, 0 INVALID (4
+     lanes, 02:25 to 02:59); every anchor occurs once. Mac K suite (final tree): 309 passed, 4 skipped (CUDA only),
+     13:21. PC K suite (CPU, CUDA hidden, capped, final tree): 309 passed, 4 skipped (CUDA only), 14:04, max RSS 1.9
+     GB. A first Mac suite run before the test_cues seed moved: 1 failed (test_every_cue_column_is_live: y_xg10
+     dead), 308 passed.
+  PC scratch: ~/planck/dev/kfix5_old, kfix5_vfy, kfix5_vold and round 1's two pytest folders under /tmp (pytest-10,
+     pytest-11) deleted (OPEN (c)); kfix6_det's root deleted after the comparison, its manifests kept;
+     ~/planck/dev/kfix6_new (the export, droot with check.json, m/ with every command's time and peak, audit/) and
+     kfix5_new (round 1's failing check) left for the verifier.
+  NEXT ON THE PC (the PC plan, at this round's commit once it is on main): 0 experiments/K committed with the suite
+     green on an export of the index (this round is on k-fix; main needs it). 1 Ship k.bundle. 2 the
+     checks. 3 Data: move ~/planck/data/k (the 2026-11-30 root at 3ab1a12, which fails the check) aside or delete
+     it, then the five generators and gen.py check as PC PLAN step 3 above (OMP_NUM_THREADS no longer matters);
+     verify pass true, fails [], and evals/manifest.json's k_probe sha256
+     a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467, the configs' new pin; every eval sha256 should
+     equal PINS above (the same bytes on the Mac and on two PC roots). 4 to 7 unchanged. kpreflight.py now also
+     refuses a run whose eval files are not the manifest's or the check's.
+  OPEN: gen.py skill holds every record until the shards are written (5.0 GB RSS at full size; its cgroup's peak,
+     page cache included, 5.68 GB, 0.3 GB under the 6 GB cap; fine in WSL's 16 GB, where the PC plan runs it
+     uncapped); a streaming writer is not built.

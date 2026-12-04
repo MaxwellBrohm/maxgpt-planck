@@ -2,7 +2,8 @@
 plans), k0read.py (K0-g's K-DEV objective and pick) k0smoke.py (K0-smoke's checks) kpreflight.py (K's preflight) and queue_k.sh (the K queue), on mutation_k.py's runner (scratch copies of
 experiments/K/code, the named test files only, KILLED = pytest exit 1, a target not occurring exactly once INVALID).
 2026-11-23: plus the K review's FIX 4 mutants (k0smoke's K-D1 fields, queue_k.sh's own safety paths and disk floor,
-and the teeth of test_kconfig's committed-tree check).
+and the teeth of test_kconfig's committed-tree check). 2026-12-04 (K round 2): plus 5 kr2_ mutants of the eval files'
+gate (kpreflight's evals rule, check_k.evals_fails).
   python tests/mutation_k16.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -294,6 +295,19 @@ M = [
     ("kr_kc_current_any", "tests/test_kconfig.py",
      '    if len(cur) != 1 or cur[0] not in PLAN_NAMES or cur[0] + ".txt" not in plans:', "    if not cur:", [KC],
      "CURRENT naming no plan kconfig wrote, or two, passes"),
+    # 2026-12-04 (K round 2, round 1's OPEN (b)): the eval files are their manifest's and the check's
+    ("kr2_pf_evals_off", "kpreflight.py", '        bad += check_k.evals_fails(data, c.get("evals_sha256", {}))',
+     "        bad += []", [KP], "kpreflight never compares the eval files with the manifest or check.json"),
+    ("kr2_evals_sha_skipped", "check_k.py", "if f in want and h != want[f]]", "if f in want and False]", [KP],
+     "an eval file edited after gen.py evals passes"),
+    ("kr2_evals_missing_ok", "check_k.py",
+     'bad = [f"evals: {f} is not in the data root" for f in sorted(set(want) - set(have))]', "bad = []", [KP],
+     "a set the manifest names may be missing"),
+    ("kr2_evals_extra_ok", "check_k.py",
+     'bad += [f"evals: {f} is not in evals/manifest.json" for f in sorted(set(have) - set(want))]', "bad += []", [KP],
+     "an eval file the manifest does not name passes"),
+    ("kr2_evals_checked_ignored", "check_k.py", "    if checked is not None and checked != have:",
+     "    if False:", [KP], "check.json may have read other eval files"),
 ]
 
 def main(argv=None) -> int:
