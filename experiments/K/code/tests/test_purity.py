@@ -384,6 +384,12 @@ def test_last_rate_is_reported_per_k_without_a_bar():
     rep2, fails2 = C._balance_by_k(G, 512)
     assert fails2 == fails and rep2["F.last"] == rep["F.last"] and set(rep2) == set(rep), (fails2, rep2["F.last"])
     assert rep2["F.last_k2"][0] - rep2["F.last_k2"][1] > 0.05 and rep2["F.last_k4"][0] == 0.0, rep2
+    H = [dict(f, is_last=False) if f["k"] > 2 else dict(f) for f in F]      # third pass, second round (its verifier's
+    rep3, fails3 = C._balance_by_k(H, 512)          # v8 survived: every fail of purity.balance reaches check.json only
+    assert fails3 == U.balance(H, 512)[1] != [] and any(x.startswith("F: last-statement rate") for x in fails3), (
+        fails3)                                     # through this wrapper): k 3 and 4 never end with the key's latest,
+    assert set(rep3) == set(rep) and rep3["F.last_k3"][0] == rep3["F.last_k4"][0] == 0.0    # F.last off chance: the
+                                                    # fail passes through as purity's. Mutant kr3_last_k_fails_dropped.
 
 
 def test_an_answer_that_is_not_a_value_token_fails():

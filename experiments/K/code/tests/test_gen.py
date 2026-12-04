@@ -477,17 +477,25 @@ def test_check_compares_streams_with_manifests_and_reads_each_file_once(root, tm
     assert out["evals_sha256"] == before and not out["pass"]
 
 
-def test_check_compares_eval_files_with_their_manifest(root, tmp_path):
+def test_check_compares_eval_files_with_their_manifest(root, tmp_path, monkeypatch):
     """K round 2, third pass (2026-12-04; round 2's verifier, LOW: gen.py check called streams_fails but never
     evals_fails, so with evals/manifest.json's k_probe sha256 broken, and then k_probe.jsonl edited too, the check
     read "pass True fails []" both times; kpreflight refused both before a run). check_k.run now compares the eval
     files with the manifest from the hashes it took before reading them: on a copy of root's eval files, the copy as
     written has no evals line, and a broken manifest entry and an edited k_probe.jsonl each fail the check with one
-    line naming the file, first among its fails. Mutant kr3_check_evals_unread."""
+    line naming the file, first among its fails. Mutant kr3_check_evals_unread. Third pass, second round (its
+    verifier's nit, v2_rehash survived): the check hashes each eval file twice, before it reads and after (the
+    changed-under-it rule), never a third time for the manifest's comparison. Mutant kr3_evals_rehashed."""
     import shutil
     import check_k
     shutil.copytree(os.path.join(root, "evals"), tmp_path / "a" / "evals")
+    seen = []
+    sha = K.sha256_file
+    monkeypatch.setattr(K, "sha256_file", lambda p: seen.append(os.path.relpath(str(p), tmp_path)) or sha(p))
     base = check_k.run(str(tmp_path / "a"), cues=False)["fails"]
+    monkeypatch.setattr(K, "sha256_file", sha)
+    ev = sorted(f for f in os.listdir(tmp_path / "a" / "evals") if f.endswith(".jsonl"))
+    assert ev and {f: seen.count(os.path.join("a", "evals", f)) for f in ev} == {f: 2 for f in ev}, seen
     assert not [x for x in base if x.startswith("evals:")], base
     want = json.load(open(os.path.join(root, "evals", "manifest.json")))["sets"]["k_probe"]["sha256"]
     shutil.copytree(tmp_path / "a", tmp_path / "b")

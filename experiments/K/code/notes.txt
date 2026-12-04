@@ -5930,9 +5930,14 @@ the PC untouched; no generator line changed and no data byte moved):
      4,101 = 0.2987 against 0.2542 (z +6.5), k 3 681 / 4,091 = 0.1665 against 0.1821 (z -2.6), k 4 458 / 4,096 =
      0.1118 against 0.1416 (z -5.5), pooled 0.1924 against 0.1927 (the verifier's full root: +24, -7.6, -17).
      (ii) SPEC 5's registered rule is pooled per family, 0.05: F 0.192 against 0.192 passes.
+     [2026-12-04, THIRD PASS, SECOND ROUND (its verifier, KV3 finding 2): the rule is section 4's sentence ("at the
+     rate expected by chance for its number of statements, +-0.05"), checked in section 5's acceptance; "pooled per
+     family" is purity.balance's reading of it, not the SPEC's words. Read per number of statements F leaves 0.05;
+     see the SECOND ROUND block below]
      (iii) What a reader gains: the last statement's value answers F at k 2 0.2987, k 3 0.1665, k 4 0.1118 (1/10
      root; the verifier's full root 0.308 at k 2), at most about 0.045 to 0.055 over chance at k 2 and below it at
-     k 4, about 0.31 absolute at best, far under F's 0.65. The gate's columns that see "last statement" with k: the
+     k 4, about 0.31 absolute at best, far under F's 0.65. [SECOND ROUND: per k only; per number of statements the
+     largest cell is 6 statements, 0.348 against 0.245 (+0.104), see below; still far under 0.65] The gate's columns that see "last statement" with k: the
      name-blind model's is_last, is_pen, rel and rev0-7 per candidate with its item columns k0-k5 (the item's names)
      and nst0-4; the F model's is_last, rev and a_rev with k0-k4 and nst; the TA model's item_last and x_last_stmt
      with k. The conditional logit cannot combine them (an item column is the same for every candidate of the item
@@ -5960,7 +5965,8 @@ the PC untouched; no generator line changed and no data byte moved):
      and 0.535, by follow 0.543 and 0.539; fam_F at fixture scale 0.518 (keep 1.0) and 0.514 (0.35), n 2,297 (z +1.7,
      +1.4). Its source: the asked entity's intro rank is drawn exact per k (section 4), the foil's is natural and
      early (training F, foil ranks k 3 1,629 / 1,583 / 879, k 4 1,233 / 1,247 / 1,075 / 541), so the foil is
-     introduced first in 0.561 of k 3 and 0.568 of k 4 items (0.501 at k 2), and a holder states the attribute
+     introduced first in 0.561 of k 3 and 0.568 of k 4 items (0.501 at k 2) [SECOND ROUND: read "introduced before
+     the asked entity"; the foil at intro rank 0 is 0.501, 0.398, 0.301 at k 2, 3, 4], and a holder states the attribute
      mostly in intro order (in the cell the asked entity is second in 0.812 where the foil was introduced first,
      0.196 where it was). The late cell (1.000) and the attribute-place skew follow the design: among an entity's 3
      keys the asked attribute's place reads 0 in 748 and 729 of the stale cells' items (338, 371 at 1; 60, 72 at 2:
@@ -6005,3 +6011,72 @@ the PC untouched; no generator line changed and no data byte moved):
   OPEN: D2's cell (0, 1, 1) and F's natural foil intro rank (above): for the parent. F's last-statement rate by k
      (D1) stands until its trigger. OOD-DFAR's pads (D3) stay. The full-size F ceiling at this commit is read when
      gen.py check runs there.
+
+K FIX 2026-12-04, THIRD PASS, SECOND ROUND (the third pass's independent verifier, "KV3: FIX 2": two LOW findings,
+three nits; everything else reproduced. This round fixes the two, answers the nits; no K run; the Mac only, the PC
+untouched; no generator line changed and no data byte moved):
+  FINDING 1 FIXED (LOW: every purity.balance fail reaches check.json only through check_k._balance_by_k, and its
+     mutant v8, that return's fails replaced by [], survived test_purity, test_gen and test_kpreflight: the third
+     pass tested "no existing fail string changes" on passing facts only). test_purity.
+     test_last_rate_is_reported_per_k_without_a_bar now also reads a failing list: the same 1,024 F items with every
+     k 3 and k 4 item's is_last False (F.last off chance): the wrapper's fails equal purity.balance's, not empty, one
+     "F: last-statement rate ..." among them, the report's keys unchanged and both cells 0. Mutant
+     kr3_last_k_fails_dropped (the verifier's v8): killed on that assertion (test_purity.py:389).
+  NIT "nothing hashed twice" PINNED (its verifier's v2, hashes=h0 replaced by None in run, survived): test_gen.
+     test_check_compares_eval_files_with_their_manifest counts K.sha256_file's calls in gen.py check on the copied
+     eval files: each eval file hashed exactly twice (before the check reads, and after, the changed-under-it rule),
+     never a third time for the manifest's comparison. Mutant kr3_evals_rehashed: killed on that assertion (3, not 2).
+  FINDING 2 RECORDED (LOW, for the parent): D1 (ii) called the registered rule "SPEC 5's ... pooled per family".
+     The rule is section 4's sentence: the key's latest is the item's last statement "at the rate expected by chance
+     for its number of statements, +-0.05", checked by section 5's acceptance; "pooled per family" is
+     purity.balance's reading of it (the family's mean rate against the family's mean chance), not the SPEC's words.
+     Read per number of statements (this round's parse of the 1/10 root's training stream, purity.item_facts, scratch
+     nst.py; the verifier's table digit for digit):
+       statements   n      rate     chance   difference   z
+       5            433    0.1894   0.2665   -0.0771      -3.6
+       6            1,665  0.3483   0.2445   +0.1038      +9.9
+       7            1,817  0.2774   0.2488   +0.0286      +2.8
+       11           1,562  0.1152   0.1467   -0.0315      -3.5
+       12           1,266  0.1003   0.1420   -0.0417      -4.3
+       13           569    0.0861   0.1457   -0.0596      -4.0
+     F leaves 0.05 in three cells with n of at least 150 (5, 6 and 13 statements); R, U and B stay within 0.033 in
+     every such cell (largest: R 0.006 at 4, U 0.028 at 6, B 0.033 at 6). So D1 (iii)'s "at most about 0.045 to 0.055
+     over chance" holds per k only; per number of statements the largest gain is +0.104 at 6 statements, 0.348
+     absolute, still far under F's 0.65. The gate's nst column is binned (4 to 7 together), which blurs the 6
+     statement cell to about +0.048 (the verifier's figure). The mechanism and D1's decision stand: the cell pattern is
+     the same one keep rate (fewer statements, thinned least), and the empirical bound is still F's fitted ceiling,
+     0.6273 against 0.65 at 1/10 scale (full size read when gen.py check runs on the PC). Under a strict per-count
+     reading of section 4's sentence F's training stream would fail; that reading was never the check's (purity.balance
+     has read it pooled since K3), and changing it is a generator change, so it goes with D1's candidate fix: the
+     later data version's keep rate per k (or per statement count) is tuned so each count meets its own chance, and
+     section 4's rule is then read per count. TRIGGER unchanged, plus: an F reading whose gap by statement count follows
+     the last statement. D1 (ii) and (iii) carry dated brackets above; SPEC.txt's (e) carries a one-line dated
+     bracket; no rule or number changed. last_by_k is not extended per statement count (optional in the finding):
+     about 40 more keys per set, and the per-k keys already show D1's direction; this table is the record.
+  NITS: "introduced first in 0.561 of k 3 and 0.568 of k 4" (D2) reads "introduced before the asked entity" (dated
+     bracket there; the foil at intro rank 0 is 0.501, 0.398, 0.301 at k 2, 3, 4). The NEXT line names the PC's data
+     root as every PC step in this file does (the verifier counted 31 "~/planck" at 01d2e4a); "kfix7/" is a scratch folder's name,
+     as kfix6 is in the third pass's LEFTOVER 1, not a machine path.
+  D1, D2, D3 AS THE THIRD PASS LEFT THEM: D1 the parent session's decision under Max's delegation of 2026-11-23,
+     open to his overruling, its evidence now with the table above; D2 NOT RECORDED, its cell (0, 1, 1) 0.541 and F's
+     natural foil intro rank still OPEN for the parent (the verifier's own cell table matched); D3 recorded, no reader
+     takes k, a rank or U's cell from a DFAR record's meta (the verifier's wider grep matched).
+  TESTS AND MUTANTS: mutation_k.py 318 (2 new: kr3_last_k_fails_dropped, kr3_evals_rehashed). Each watched against
+     its own test alone, an unmutated copy passing it first: both killed on the new assertions (08:46 to 08:47).
+     Every anchor of mutation_k, k14, k16 and kcuda occurs once (567), no duplicate name.
+  RESULTS (Mac, this tree): K suite 314 passed, 4 skipped (CUDA only), 14:18 (08:48 to 09:03). Every mutant that
+     targets check_k.py (mutation_k 42, mutation_k16 18; none in k14 or kcuda; this round changed no code file, only
+     the tests that kill them), 4 lanes, 09:03 to 09:40: 58 killed, 0 SURVIVED, 2 INVALID (the runner's 600 s limit
+     under load, the same two as the third pass: kf_check_stream_held, kf_k5_whole_shard); those two rerun alone
+     09:40 to 09:56: killed (454 s, 471 s). 60 of 60 killed, kr3_last_k_fails_dropped on test_purity.py:389.
+  NO DATA BYTE MOVED: no generator, oracle, purity or kcommon line changed in this round (only tests, notes and
+     SPEC.txt). gen.py evals from this tree at full size on the Mac (10.2 s, 0.36 GB): the 10 eval sha256 of PINS
+     (k_probe a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467, the K0 configs' pin), evals/
+     manifest.json byte for byte the 1/10 root's, and its 11 code_sha256 equal this tree's files and the 1/10 root's
+     skill manifest's. No pin moved.
+  NEXT ON THE PC: K0 runs from 01d2e4a and is not affected. Before any K run FROM this commit: gen.py check again on
+     ~/planck/data/k (check.json records the check code's sha256 and kpreflight refuses another; about 15 minutes of
+     CPU, OMP_NUM_THREADS=4), only after K0 has ended; then kpreflight as before. No data regeneration. check_k.py is
+     the third pass's bytes, so a check.json written at the third pass's commit would also serve this one.
+  OPEN: D2's cell (0, 1, 1) and F's natural foil intro rank (for the parent); F's last-statement rate by k and by
+     number of statements (D1, until its trigger); OOD-DFAR's pads (D3); the full-size F ceiling at this commit.

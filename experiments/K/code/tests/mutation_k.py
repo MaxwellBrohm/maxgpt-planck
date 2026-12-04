@@ -17,7 +17,8 @@ is INVALID. The unmutated copy runs first and must be green.
   retargeted). K round 2, second pass (2026-12-04): 308 (6 new kr2b_: check.json tied to the stream files, the
   gate's try/finally, the carry's clamp; kr2_check_threads_not_restored and kr2_check_evals_sha_off retargeted).
   K round 2, third pass (2026-12-04): 316 (8 new kr3_: gen.py check reads the eval files' manifest; the per-k
-  last-statement rates reported in check.json, never barred; m12_eval_surf_self_fit retargeted).
+  last-statement rates reported in check.json, never barred; m12_eval_surf_self_fit retargeted). Its second round
+  (2026-12-04): 318 (2 new: its verifier's v8 and v2 survivors, kr3_last_k_fails_dropped and kr3_evals_rehashed).
   K3 round 9 (REVIEW 10b R-1: a full run stopped when the Mac slept): --log FILE appends each mutant's verdict line as
   it finishes (flushed and synced) and, on a restart with the same FILE, skips every mutant the file already holds as
   killed or SURVIVED (an INVALID one, a timeout among them, runs again). Run it under caffeinate -i.
@@ -860,6 +861,13 @@ M = [
      "check.json's training balance report without the per-k pairs"),
     ("kr3_last_k_not_restored", "check_k.py", "    finally:\n        U.balance = _BALANCE\n",
      "    finally:\n        pass\n", [GE], "gen.py check leaves purity.balance replaced for its caller"),
+    # 2026-12-04 (K round 2, third pass, second round): its verifier's v8 and v2 survivors
+    ("kr3_last_k_fails_dropped", "check_k.py", '    return {**rep, **last_by_k(facts)}, fails\n',
+     '    return {**rep, **last_by_k(facts)}, []\n', [PU],
+     "the balance wrapper drops every purity.balance fail (its verifier's v8)"),
+    ("kr3_evals_rehashed", "check_k.py", "evals_fails(root, strict=False, hashes=h0)",
+     "evals_fails(root, strict=False, hashes=None)", [GE],
+     "gen.py check hashes the eval files a third time (its verifier's v2)"),
 ]
 
 
