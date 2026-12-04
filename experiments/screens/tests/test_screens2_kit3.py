@@ -374,3 +374,66 @@ def test_round6_entry():
         assert d in sec, d
     assert "REPLAY ANCHOR (registered here, 2026-12-03, before any batch 2 value;" in sec
     assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec
+
+
+def test_round7_entry():
+    """CHANGES AFTER CRITIQUE (ROUND 7) (2026-12-04): its grades, per-fix verdicts (the one equivalent survivor named as
+    such) and dispositions, its counts against the mutant lists (round 7's two survivors in list H under their names),
+    every test it names (in its file), the parent session's decisions as Max may overrule them, and OPEN (c) left open
+    while this step's analyzer fix awaits an independent re-check."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2e import MUTANTS_SCREENS2E
+    from mutants_screens2f import MUTANTS_SCREENS2F
+    from mutants_screens2g import MUTANTS_SCREENS2G
+    from mutants_screens2h import MUTANTS_SCREENS2H
+    raw = entry_at("CHANGES AFTER CRITIQUE (ROUND 7) (2026-12-04")
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    grades = re.findall(r"^    (HIGH|MEDIUM|LOW)-(\d) ", raw, re.M)
+    nh, nm, nl = (sum(g[0] == x for g in grades) for x in ("HIGH", "MEDIUM", "LOW"))
+    assert [g[1] for g in grades] == ["1", "1", "2", "3", "4"] and (nh, nm, nl) == (0, 1, 4)
+    assert f"Its verdict: {nh} HIGH, {nm} MEDIUM, {nl} LOW, 0 NOT CONFIRMED." in sec
+    for lead in ('REPLAY ANCHOR in analyze2 (anchor(), "replay_anchors", replays_ok) CONFIRMED.',
+                 "screens2_reg (replay_runs, replay_targets, allowed_seed, load_look2) CONFIRMED:",
+                 "The queue's look-2 gate CONFIRMED:", "F1's test CONFIRMED (", "Round 6's LOW-1 CONFIRMED (",
+                 "The round 6 entry CONFIRMED:"):
+        assert sum(ln.strip().startswith(lead) for ln in raw.splitlines()) == 1, lead
+    assert "F2's test CONFIRMED (" in sec and "its LOW-2 CONFIRMED" in sec and "its LOW-4 CONFIRMED" in sec
+    assert "NOT CONFIRMED" not in sec.replace("0 NOT CONFIRMED.", "")
+    assert "r7_anchor_look2_seeds (the anchor searched at seeds 106 to 110) survives every batch 2 file and is " \
+           "EQUIVALENT:" in sec
+    disp = {"MEDIUM-1": "FIXED: the report", "LOW-1": "ANSWERED, NOT CHANGED: a disclosed limitation",
+            "LOW-2": "FIXED: test_a_look2_nominate", "LOW-3": "CORRECTED HERE:",
+            "LOW-4": "ANSWERED, NOT CHANGED: correct as coded"}
+    for g, d in disp.items():
+        body = " ".join(re.split(r"\n    (?:HIGH|MEDIUM|LOW)-\d |\n  [A-Z]", raw.split(f"\n    {g} ", 1)[1])[0].split())
+        assert d in body, (g, d)
+    n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
+             MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H)
+    assert f"mutation_screens2.py {n2} of {n2} killed, none INVALID" in sec
+    assert f"its list is now {n2} ({n2 - len(MUTANTS_SCREENS2H)} before)" in sec
+    assert f"tests/mutants_screens2h.py: {len(MUTANTS_SCREENS2H)} mutants" in sec
+    names = [m[0] for m in MUTANTS_SCREENS2H]
+    assert len(set(names)) == len(names)
+    assert all(n in names and n in sec for n in ("r7_holm_note_every_contrast", "r7_holm_note_text"))
+    named = {"test_screens2_s021.py": ("test_a_diverged_base_seed_in_the_own_base_check",),
+             "test_analyze2_io.py": ("test_a_look2_nominate_is_labelled_while_holm_waits",
+                                     "test_a_diverged_gap_run_reads_as_diverged",
+                                     "test_a_replay_is_read_against_its_anchor"),
+             "test_screens2_look2.py": ("test_replay_anchors_in_the_record",),
+             "test_s017_q2_sampler.py": ("test_fingerprint_gate_reads_the_replay_anchor",),
+             "test_screens2_kit3.py": ("test_round7_entry",)}
+    for f, ts in named.items():
+        src = open(os.path.join(HERE, f)).read()
+        for t in ts:
+            assert f"def {t}(" in src and t in sec, t
+    for d in ('2026-11-23, verbatim "whatever you think makes the best final model."; Max may overrule any of them '
+              "before the freeze)", "Decisions 4, 5 and 6 of round 5 stand as recorded",
+              "Round 6's LOW-5 (alternative F, re-read PROSE only after its own check fails): NOT ADOPTED, decision 5 "
+              "stands.", "0.7405 and 0.4130 against 0.7605 and 0.4396", "(0.0051 against 0.0045)",
+              "at most 0.0050 of readings at SIA at u and 0.0088 at SIA x1.5): KEPT AND DISCLOSED."):
+        assert d in sec, d
+    assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec

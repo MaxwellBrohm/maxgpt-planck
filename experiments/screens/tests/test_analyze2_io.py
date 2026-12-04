@@ -370,6 +370,13 @@ def test_a_diverged_gap_run_reads_as_diverged(tmp_path):
     diverged_run(runs, "s010_relu2_g1_s107", "c2", gap_too=True)
     _, c = s010_read(runs, rec)
     assert c["gap_seeds"] == [] and 107 in c["seeds"] and "UNSTABLE" in c["labels"] and c["verdict"] != "NOMINATE"
+    # critique round 7, LOW-3: a DIVERGED+GAP replay is a diverged replay, a FLAG until a dated entry resolves it (a
+    # GAP replay alone is listed only)
+    runs, rec = ext_tree(tmp_path / "c")
+    diverged_run(runs, "base2_s101_rp2", "c2", gap_too=True)
+    u = Z.look2(runs, rec, E3, P3)["unread"]["S010"]
+    assert [n["gate"]["seeds"] for n in u["replays"] if isinstance(n, dict) and n.get("flag")] == [[]]
+    s010_read(runs, rec, replay_resolved={"base2_s101_rp2": "A DATED ENTRY"})
 
 def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path):
     """Critique round 6, LOW-4: while Holm is withheld (a family contrast not final), a look-2 NOMINATE still carries
@@ -380,3 +387,9 @@ def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path):
     o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
     assert "holm" not in o and o["holm_withheld"]["not_final"] == ["S009"]
     assert o["holm_withheld"]["look2_notes"] == {"S010": Z.HOLM_WITHHELD} and "at least 0.031" in Z.HOLM_WITHHELD
+    # critique round 7, LOW-2: the label's whole clause, and a look-2 TIE carries no label (a NOMINATE only)
+    assert Z.HOLM_WITHHELD.endswith("holds under Holm only if every other contrast is rejected first (B7)")
+    for i, s in enumerate(R.SEEDS_L2):
+        put(runs, f"s010_relu2_g1_s{s}", 0.0, i + 8, "c2")
+    o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
+    assert o["contrasts"]["S010"]["verdict"] == "TIE" and o["holm_withheld"]["look2_notes"] == {}

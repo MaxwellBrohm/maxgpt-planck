@@ -121,6 +121,23 @@ def test_own_base_check(tmp_path, engine, shift, s005, setting, read, applies):
     assert set(ob["minus_base2"]) == {101, 102, 103, 104, 105}
 
 
+@pytest.mark.parametrize("lost,h1_seeds,s010_seeds", [
+    ("base2_s103", [101, 102, 103, 104, 105], [101, 102, 104, 105]),
+    ("base2m8_s103", [101, 102, 104, 105], [101, 102, 103, 104, 105])], ids=["base2", "base2m8"])
+def test_a_diverged_base_seed_in_the_own_base_check(tmp_path, engine, lost, h1_seeds, s010_seeds):
+    """Critique round 7, MEDIUM: one diverged base2 or base2m8 seed at 101-105 crashed look 1 (KeyError in the OWN BASE
+    CHECK's base2m8 - base2 report), so no look-1 record was written. C9 drops a diverged BASE seed: look 1 reads, the
+    report and the bar leave the seed out, and the contrasts paired with that BASE drop it."""
+    rs, rs1, g = own_tree(tmp_path)
+    for f in os.listdir(os.path.join(rs, lost)):
+        os.remove(os.path.join(rs, lost, f))
+    open(os.path.join(rs, lost, "DIVERGED"), "w").close()
+    out = Z.look1(rs, rs1, g, E3, P3)
+    ob = out["own_base_checks"]["S021 H1"]
+    assert ob["applies"] and not ob["flag"] and set(ob["minus_base2"]) == {101, 102, 104, 105}
+    assert out["contrasts"]["S021 H1"]["seeds"] == h1_seeds and out["contrasts"]["S010"]["seeds"] == s010_seeds
+
+
 def test_c6_jobs_and_path2(scratch, engine):
     tmp_path, s2 = scratch
     engine["S021.path"] = "m8"

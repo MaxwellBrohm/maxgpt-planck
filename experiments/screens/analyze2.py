@@ -90,14 +90,16 @@ def own_base_check(runs: str, runs1: str, contrast: str, replay: dict) -> dict:
     """S021 notes OWN BASE CHECK: each base2<setting>_s<seed> beside batch 1's s005_base_s<seed> (mask engine, micro 8 x
     accum 2) wherever that run exists, by B1's REPLAY GATE bar; outside the bar is a FLAG for the contrast (its verdict
     is not read). At a setting batch 1 never ran (m4) the check does not apply. base2<setting> - base2 per seed is
-    reported, no rule."""
+    reported, no rule, at the seeds where neither run DIVERGED (C7; the bar drops a diverged seed too; critique round
+    7, MEDIUM: a diverged base2 or base2m8 seed crashed look 1 here)."""
     st, pre = OWN_BASE1[contrast]
     setting = L2.ENGINE2.get(R.CONTRASTS[contrast][0])
     seeds = A2.LOOK_SEEDS[1]
     mine = {s: v for s in seeds if (v := values(runs, f"base2{setting}_s{s}")) is not None}
     b2 = {s: v for s in seeds if (v := values(runs, f"base2_s{s}")) is not None}
+    both = [s for s in mine if s in b2 and not mine[s].get("diverged") and not b2[s].get("diverged")]
     out = {"setting": setting, "minus_base2": {s: {k: mine[s][k] - b2[s][k] for k in ("CHAT", "PROSE")}
-                                               for s in mine if s in b2}}
+                                               for s in both}}
     if setting != st:
         return {**out, "applies": False, "why": f"batch 1 has no run at setting {setting}", "flag": False}
     old = {s: v for s in seeds if (v := values(runs1, f"{pre}_s{s}")) is not None}
