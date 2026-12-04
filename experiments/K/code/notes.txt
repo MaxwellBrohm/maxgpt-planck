@@ -6148,13 +6148,21 @@ K0 ON THE PC, 2026-12-04 (the parent session; PC PLAN steps 1 to 6; the first K 
      g 0.5 seed 200, climbs slowly to 0.57); at g 2 seed 199 holds 0.80 and seed 200 peaks at 0.80 and ends at
      0.67; at g 4 both rise and hold (0.84 at step 1,989, 0.92 and 0.93 at the end) and FB recall still reaches
      0.98 at step 7,497. So the early fall is a low-LR effect in this arm, not a capacity limit shown.
-     (c) NOT EXPLAINED YET: in every run FB recall drops between the probe at step 7,497 and the final step 7,630
-     (g 0.5 and 1: about 0.01; g 2: 0.993 to 0.906 and 0.990 to 0.959; g 4: 0.984 to 0.855 and 0.986 to 0.882), at
-     an LR already under a tenth of its peak, and it is over half of the g 4 objective (FB 0.47 and 0.54). The
-     stream's
-     FB region ends before the run does (k0smoke's fact_draw: region end 101.8M bio tokens, projected draw 104.7M),
-     so the last steps draw fact text past the region. Whether that is the cause, and whether it bears on LOADED(FH)
-     and K1's FB readings, is OPEN and is read before K1's readers are built.
+     (c) In every run FB recall (greedy) drops between the probe at step 7,497 and the final step 7,630 (g 0.5 and
+     1: about 0.01; g 2: 0.993 to 0.906 and 0.990 to 0.959; g 4: 0.984 to 0.855 and 0.986 to 0.882), and FB is over
+     half of the g 4 objective (0.47 and 0.54 nats). CAUSE, read from the runs' logs the same day: the FH stream's
+     FB region ends before the run does (SPEC 7: the stream is written 1.03 x its draw with the FB exposures in its
+     first 95%, "filler only in the 5% tail slack"; k0smoke's fact_draw: region end 101.82M bio tokens, draw
+     103.82M), and the logged loss steps up exactly there in every run (g 4 seed 199: 1.84 at step 7,480 with 101.83M
+     bio tokens drawn, 3.89 at step 7,490, 3.5 to 3.9 to the end; g 1 seed 199 the same steps), so the last 145
+     steps draw filler fact text at an LR factor under 0.10. The candidate ranking does not move (K-PROBE bio "lik"
+     0.995 to 1.000 at the final step in every run); the full-vocabulary answer does (greedy, ce_full), more at a
+     higher g. So it is the registered tail slack read at the final step, not a fault of a run. What it costs:
+     stored bits are N x 6 x (11 - ce_full / ln 2) (probes.stored_bits), so 0.54 nats is 0.78 of 11 bits a value,
+     about 7% of FH's expressed bits at g 4; LOADED(FH)'s 0.50 bits/param against a nominal 0.82 is not put at risk
+     by it alone. It lowers every FACT arm's final FB reading and K0-g's objective at a high g (g 4 still won).
+     OPEN for K1's readers: say beside each FB reading that the final step sits 145 steps past the FB region, and
+     report FB at the late checkpoints kept (steps 7,344 and 7,497) next to the final one.
   THE MODELS: 11 runs on the PC under ~/planck/runs/K (3 smoke, 8 K0-g; each final_00007630.pt and two late
      checkpoints kept). Their lines in models/registry.jsonl and the archive copy are owed with K1's build.
   NEXT: gen.py check again on ~/planck/data/k at this commit (check_k.py changed in the third pass; kpreflight
