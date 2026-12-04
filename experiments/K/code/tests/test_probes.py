@@ -277,8 +277,8 @@ def test_name_rows_refusals():
 
 @pytest.fixture(scope="module")
 def scored(tmp_path_factory):
-    """A tiny checkpoint and five item files: K-EVAL-ID, K-EVAL-S, OOD-ENTS, FB-PROBE (6 entities) and a K-DEV file
-    holding skill and bio records."""
+    """A tiny checkpoint and six item files: K-EVAL-ID, K-EVAL-S, OOD-ENTS with OOD-PLONG, FB-PROBE (6 entities),
+    FB-PROBE-CAP (4 others) and a K-DEV file holding skill and bio records."""
     import skill as S
     d = tmp_path_factory.mktemp("scored")
     m = tiny_model(vocab=VOCAB, seq_len=512)
@@ -289,8 +289,11 @@ def scored(tmp_path_factory):
     sets = {"k_eval_id": items(),
             "k_eval_s": E.skill_set(pl, lx, "evals", K.SEEDS["evals"], 8, tag="K-EVAL-S"),
             "k_eval_ood": E.skill_set(pl, lx, "eval", K.SEEDS["ood"], 6, fams=S.OOD_FAMS["ENTS"], ood="ENTS",
-                                      groups=False, tag="OOD-ENTS"),
+                                      groups=False, tag="OOD-ENTS")
+                          + E.skill_set(pl, lx, "eval", K.SEEDS["ood"], 4, fams=S.OOD_FAMS["PLONG"], ood="PLONG",
+                                        groups=False, tag="OOD-PLONG"),
             "fb_probe": [r for r in fp if r["ent"] < 6],
+            "fb_probe_cap": E.bio_prompts(w, pl, list(range(20, 24)), K.SEEDS["eval"], "FB-PROBE-CAP", csize=8),
             "k_dev": (E.mix_set(pl, lx, K.SEEDS["dev"], 12, "K-DEV")
                       + E.bio_prompts(w, pl, list(range(6, 12)), K.SEEDS["dev"], "K-DEV", orders=1, csize=8, qa=False))}
     paths = {}
@@ -315,27 +318,47 @@ def test_name_rows_change_no_other_row(scored):
     assert open(plain, "rb").read() == open(named, "rb").read()
     assert open(plain + ".summary.json", "rb").read() == open(named + ".summary.json", "rb").read()
     rows = K.read_jsonl(nout)
-    assert [(r["set"], r["ent"]) for r in rows] == [("FB-PROBE", e) for e in range(6)]
-    assert all(r["item_sha256"] == K.sha256_file(paths["fb_probe"]) for r in rows)
-    assert len({r["weights_sha256"] for r in rows}) == 1
+    want = ([("FB-PROBE", e, "fb_probe") for e in range(6)]
+            + [("FB-PROBE-CAP", e, "fb_probe_cap") for e in range(20, 24)])
+    assert [(r["set"], r["ent"]) for r in rows] == [w[:2] for w in want]
+    wsha = {r["weights_sha256"] for r in K.read_jsonl(named)}
+    assert len(wsha) == 1 and None not in wsha
+    for r, (s, e, k) in zip(rows, want):
+        assert r["id"] == f"{s}.name.{e}" and r["fam"] == "name", r["id"]
+        assert r["item_sha256"] == K.sha256_file(paths[k]) and {r["weights_sha256"]} == wsha, r["id"]
     assert not any(r.get("fam") == "name" for r in K.read_jsonl(named))
     assert any(r.get("kind") == "bio" for r in sets["k_dev"])
 
 
-def test_outputs_must_differ(scored):
+def test_outputs_must_differ(scored, capsys):
     d, ck, _, paths = scored
     out = str(d / "same.jsonl")
-    for flag in ("--names-out", "--splits-out"):
+    before = {p: K.sha256_file(p) for p in paths.values()}
+    bad = [(["--names-out", out], out, "different files"), (["--splits-out", out], out, "different files"),
+           (["--names-out", out + ".summary.json"], out, "different files"),
+           (["--splits-out", out + ".summary.json"], out, "different files"),
+           (["--names-out", paths["fb_probe"]], out, "one of the --items"),
+           (["--splits-out", paths["k_eval_id"]], out, "one of the --items"),
+           ([], paths["k_eval_s"], "one of the --items")]
+    for extra, o, msg in bad:
         with pytest.raises(SystemExit):
-            PR.main(["--ckpt", ck, flag, out, "--out", out, "--items", paths["fb_probe"]])
-    assert not (d / "same.jsonl").exists()
+            PR.main(["--ckpt", ck, *extra, "--out", o, "--items", *paths.values()])
+        assert msg in capsys.readouterr().err, (extra, o)
+    assert not list(d.glob("same.jsonl*"))
+    assert {p: K.sha256_file(p) for p in paths.values()} == before
 
 
-def test_kprobe_reading_never_calls_names_or_splits(monkeypatch):
-    """K-PROBE's in-training reading is score's alone: name and split rows never enter it."""
+def test_kprobe_reading_unchanged_by_names(monkeypatch):
+    """K-PROBE's in-training reading, on records built as gen.py builds K-PROBE's (a family mix and one bio prompt per
+    entity), is score's alone: name and split rows never enter it."""
     import kprobe
-    _, fp = facts()
-    recs = items()[:16] + fp[:36]
+    w, _ = facts()
+    pl, seed = pools(), K.SEEDS["probe"]
+    recs = (E.mix_set(pl, lex(), seed, 16, "K-PROBE")
+            + E.one_per_entity(E.bio_prompts(w, pl, list(range(12)), seed, "K-PROBE", orders=1, csize=8, qa=False),
+                               seed))
+    assert {r["set"] for r in recs} == {"K-PROBE"} and any("qs" in r for r in recs)
+    assert any(r.get("kind") == "bio" for r in recs)
     m = tiny_model(vocab=VOCAB, seq_len=512)
     want = PR.score(kprobe.logits_fn(m, "cpu"), recs, pools()["V"])
     calls = []
@@ -405,11 +428,19 @@ def test_split_rows_change_no_other_row(scored):
     assert open(plain, "rb").read() == open(split, "rb").read()
     assert open(plain + ".summary.json", "rb").read() == open(split + ".summary.json", "rb").read()
     rows = K.read_jsonl(sout)
-    want = {s: sum(len(r["qs"]) for r in sets[k]) for k, s in (("k_eval_id", "K-EVAL-ID"), ("k_eval_s", "K-EVAL-S"),
-                                                               ("k_eval_ood", "OOD-ENTS"))}
+    want, files = {}, {}
+    for k in ("k_eval_id", "k_eval_s", "k_eval_ood"):
+        for r in sets[k]:
+            want[r["set"]] = want.get(r["set"], 0) + len(r["qs"])
+            files[r["set"]] = k
+    assert set(want) == {"K-EVAL-ID", "K-EVAL-S", "OOD-ENTS", "OOD-PLONG"}
     got = {}
     for r in rows:
         got[r["set"]] = got.get(r["set"], 0) + 1
     assert got == want
+    wsha = {r["weights_sha256"] for r in K.read_jsonl(split)}
+    assert len(wsha) == 1 and None not in wsha
+    for r in rows:
+        assert r["item_sha256"] == K.sha256_file(paths[files[r["set"]]]) and {r["weights_sha256"]} == wsha, r["id"]
     assert any("qs" in r for r in sets["k_dev"])
     assert not any("qi" in r for r in K.read_jsonl(split))

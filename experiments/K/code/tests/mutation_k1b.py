@@ -16,6 +16,8 @@ NAMES = "            names += nr\n"
 SPL = "            spl += sr\n"
 KPR = "res = PR.score(logits_fn(model, device), recs, vpool, batch)"
 SPLIT_SET = 'return s in SPLIT_SETS or s.startswith("OOD-")'
+NR_UPD = "            for o in nr:\n                o.update(item_sha256=isha, weights_sha256=wsha)\n"
+SR_UPD = "            for o in sr:\n                o.update(item_sha256=isha, weights_sha256=wsha)\n"
 M = [
     # WP2: name rows
     ("m2_name_prefix_long", "probes.py", "(names[k][:1], names[k][:2])", "(names[k][:1], names[k][:3])", [PR],
@@ -44,6 +46,25 @@ M = [
      "        if names.setdefault(key, nm) is None:\n", [PR], "an entity with two names passes"),
     ("m2_same_out_ok", "probes.py", "    if len(set(outs)) != len(outs):\n", "    if False:\n", [PR],
      "--names-out or --splits-out equal to --out passes"),
+    # lane B fix round 1: the verifier's survivors and the wider output guard
+    ("v1_cap_dropped", "probes.py", 'NAME_SETS = ("FB-PROBE", "FB-PROBE-CAP")', 'NAME_SETS = ("FB-PROBE",)', [PR],
+     "FB-PROBE-CAP's entities get no name rows"),
+    ("v2_id_set_fixed", "probes.py", '"id": f"{s}.name.{e}"', '"id": f"FB-PROBE.name.{e}"', [PR],
+     "every name row's id says FB-PROBE"),
+    ("v3_names_sha_off", "probes.py", NR_UPD, NR_UPD.replace("item_sha256=isha", "item_sha256=None"), [PR],
+     "name rows carry no item_sha256"),
+    ("v11_names_weights_off", "probes.py", NR_UPD, NR_UPD.replace("weights_sha256=wsha", "weights_sha256=None"),
+     [PR], "name rows carry no weights_sha256"),
+    ("v4_splits_sha_off", "probes.py", SR_UPD, SR_UPD.replace("item_sha256=isha", "item_sha256=None"), [PR],
+     "split rows carry no item_sha256"),
+    ("v12_splits_weights_off", "probes.py", SR_UPD, SR_UPD.replace("weights_sha256=wsha", "weights_sha256=None"),
+     [PR], "split rows carry no weights_sha256"),
+    ("v9_ood_one_set", "probes.py", SPLIT_SET, 'return s in SPLIT_SETS or s == "OOD-ENTS"', [PR],
+     "only one OOD column gets split rows"),
+    ("f6_summary_out_ok", "probes.py", 'a.out + ".summary.json", a.names_out', "a.names_out", [PR],
+     "--names-out or --splits-out equal to --out's summary passes"),
+    ("f6_items_out_ok", "probes.py", "    if set(outs) & {os.path.abspath(x) for x in a.items}:\n",
+     "    if False:\n", [PR], "an output file that is an --items file passes"),
     ("m2_names_in_kprobe", "kprobe.py", KPR, KPR + " + PR.name_rows(logits_fn(model, device), recs, batch)[:0]",
      [PR], "K-PROBE's reading computes name rows"),
     # WP9's scorer part: split rows

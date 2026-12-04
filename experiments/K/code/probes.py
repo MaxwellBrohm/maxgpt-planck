@@ -174,7 +174,9 @@ def question_prompt(rec: dict, i: int) -> tuple[list[int], int]:
 def splits(fn, recs: list[dict], vpool, batch: int = 64) -> list[dict]:
     """One row per question i (earlier and final) of each skill record: {"id", "set", "fam", "qi": i, "final",
     "lik", "ce_c", "greedy", "cand_lp": [log p(c) over the full vocabulary for c in the record's cands]}. The final
-    question's lik, ce_c and greedy are score's for the record. vpool is unused (score's signature)."""
+    question's lik, ce_c and greedy are score's for the record up to float noise from batching other prompts
+    together (exact with a prompt-wise fn; ce_c within 1e-6 nats on the tiny fixture model, and a near-tie can
+    move lik or greedy). vpool is unused (score's signature)."""
     jobs = [(r, i, *question_prompt(r, i)) for r in recs if "qs" in r for i in range(len(r["qs"]))]
     out = []
     for js in _chunks(jobs, batch):
@@ -227,9 +229,11 @@ def main(argv=None) -> int:
     ap.add_argument("--names-out", help="name rows of FB-PROBE and FB-PROBE-CAP entities (k_names.jsonl)")
     ap.add_argument("--splits-out", help="per-question rows of K-EVAL-ID, K-EVAL-S and K-EVAL-OOD (k_splits.jsonl)")
     a = ap.parse_args(argv)
-    outs = [os.path.abspath(x) for x in (a.out, a.names_out, a.splits_out) if x]
+    outs = [os.path.abspath(x) for x in (a.out, a.out + ".summary.json", a.names_out, a.splits_out) if x]
     if len(set(outs)) != len(outs):
-        ap.error("--out, --names-out and --splits-out must name different files")
+        ap.error("--out, its summary, --names-out and --splits-out must name different files")
+    if set(outs) & {os.path.abspath(x) for x in a.items}:
+        ap.error("an output file is one of the --items files")
     import pools as P
     model, wsha = load(a.ckpt, a.device)
     fn = model_fn(model, a.device)
