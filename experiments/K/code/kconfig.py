@@ -9,8 +9,9 @@ model. Built 2026-11-21 (K3 round 16, SPEC 14 BUILD's "a run-config writer (NOT 
   python kconfig.py k0x G --evals EVALS_DIR       K0-g's one extension (G 0.25 or 4) at both seeds; plans/k0x.txt
   python kconfig.py k1 --evals EVALS_DIR          K0-cap (seed 200) and K1 (F0, FL, FH at 201-203) at g_K, read from
                                                   the final K0-g pick in results/readings.jsonl (never typed in);
-                                                  plans/k1a.txt (K0-cap, then FH seed 201: K1-b's interim stop) and
-                                                  plans/k1b.txt (the other 8, seed-major)
+                                                  plans/k1a.txt (K0-cap and its gate, then stop) and plans/k1b.txt
+                                                  (FH seed 201 and K1-b's gate, then the other 8 seed-major, a floor
+                                                  gate after each F0 run)
   python kconfig.py check [NAME ...]              every config (or the named ones) against REG's rules
 
 EVALS_DIR holds gen.py evals' manifest.json; each config pins K-PROBE's sha256 from it, so a run whose data root holds
@@ -246,9 +247,17 @@ def main(argv=None) -> int:
         cap = write("k0cap_s200", text("k0cap_s200", g, pb, f"K0-cap, FACT share 1.0, g_K {g:g}"), g)
         k1 = [write(n, text(n, g, pb, f"K1 {arm}, g_K {g:g}, seed {s}"), g) for s in PAIRED for arm in K1_ARMS
               for n in [f"k1_{arm.lower()}_s{s}"]]
+        # K1 build WP10 (E25 (b), E33 (b)): k1a ends after K0-cap's gate, so a person files the K0-cap label in K1
+        # notes' FIXED block before any K1 run; k1b runs FH seed 201 first (K1-b), then a floor gate after each F0
         first = "k1_fh_s201"
-        plan("k1a.txt", [f"train {cap}", f"train {first}", "mark K1-b: read LOADED(FH) at seed 201", "stop"])
-        plan("k1b.txt", [f"train {n}" for n in k1 if n != first] + ["mark K1 done"])
+        plan("k1a.txt", [f"train {cap}", "gate cap", "stop"])
+        b = [f"train {first}", "gate k1b"]
+        for n in k1:
+            if n != first:
+                b.append(f"train {n}")
+            if n.startswith("k1_f0_"):
+                b.append(f"gate floor {n}")
+        plan("k1b.txt", b + ["mark K1 done: read k1read.py k1"])
     return 0
 
 

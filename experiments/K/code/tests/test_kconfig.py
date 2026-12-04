@@ -132,11 +132,14 @@ def test_k1_takes_g_k_only_from_a_final_k0g_pick(root):
         KC.main(["k1", "--evals", root["evals"]])
     pick(root, 2.0)
     assert KC.main(["k1", "--evals", root["evals"]]) == 0
-    a = (root["plans"] / "k1a.txt").read_text().splitlines()
-    assert a == ["train k0cap_s200", "train k1_fh_s201", "mark K1-b: read LOADED(FH) at seed 201", "stop"]
-    b = [x.split()[1] for x in (root["plans"] / "k1b.txt").read_text().splitlines() if x.startswith("train")]
-    assert b == ["k1_f0_s201", "k1_fl_s201", "k1_f0_s202", "k1_fl_s202", "k1_fh_s202", "k1_f0_s203", "k1_fl_s203",
-                 "k1_fh_s203"]
+    # K1 build WP10 (E25 (b), E33 (b)): k1a ends at K0-cap's gate; k1b starts with FH seed 201 and K1-b's gate, then
+    # the other 8 seed-major with a floor gate right after each F0 run
+    assert (root["plans"] / "k1a.txt").read_text() == "train k0cap_s200\ngate cap\nstop\n"
+    assert (root["plans"] / "k1b.txt").read_text().splitlines() == [
+        "train k1_fh_s201", "gate k1b", "train k1_f0_s201", "gate floor k1_f0_s201", "train k1_fl_s201",
+        "train k1_f0_s202", "gate floor k1_f0_s202", "train k1_fl_s202", "train k1_fh_s202",
+        "train k1_f0_s203", "gate floor k1_f0_s203", "train k1_fl_s203", "train k1_fh_s203",
+        "mark K1 done: read k1read.py k1"]
     cap = cfg(root, "k0cap_s200")
     assert [s["name"] for s in cap["data"]["sources"]] == ["fact_bio", "fact_qa"]
     assert cap["optim"]["lr"] == pytest.approx(0.006) and cfg(root, "k1_f0_s203")["optim"]["lr"] == pytest.approx(0.006)
@@ -144,6 +147,46 @@ def test_k1_takes_g_k_only_from_a_final_k0g_pick(root):
     assert any("not LR5" in x for x in KC.check(str(root["conf"] / "k1_fl_s202.yaml"), 1.0))
     pick(root, 1.0, final=False)                 # a later provisional pick leaves no final g_K
     assert KC.final_pick(str(root["readings"])) is None
+
+
+def test_k1_regenerates_the_same_bytes_after_later_readings(root):
+    """K1 build WP10: final_pick reads only the last K0-g line, so the K0-cap, K1-b, floor and K1 lines the gates and
+    the K1 reader append never move g_K: kconfig.py k1 run again writes byte-identical configs and plans. A K0-g line
+    appended later that is not final makes it refuse."""
+    pick(root, 2.0)
+    assert KC.main(["k1", "--evals", root["evals"]]) == 0
+    files = sorted(root["conf"].glob("*.yaml")) + sorted(root["plans"].glob("*.txt"))
+    before = {f: f.read_bytes() for f in files}
+    with open(root["readings"], "a") as f:
+        for r in ({"reading": "K0-cap", "g": 2.0, "R_cap": 0.8, "label": "CALIBRATED"},
+                  {"reading": "K1-b", "g": 1.0, "loaded": True, "final": True},
+                  {"reading": "K1-F0-floor", "run": "k1_f0_s201", "pass": True},
+                  {"reading": "K1", "seeds": [201, 202, 203], "verdict": "NO-CROWD-OUT"}):
+            f.write(json.dumps(r) + "\n")
+    assert KC.final_pick(str(root["readings"])) == 2.0
+    for f in root["plans"].glob("*.txt"):
+        f.unlink()
+    assert KC.main(["k1", "--evals", root["evals"]]) == 0
+    assert sorted(root["conf"].glob("*.yaml")) + sorted(root["plans"].glob("*.txt")) == files
+    assert all(f.read_bytes() == before[f] for f in files)
+    pick(root, 4.0, final=False)
+    with pytest.raises(SystemExit, match="no final K0-g pick"):
+        KC.main(["k1", "--evals", root["evals"]])
+
+
+def test_every_plan_line_kconfig_writes_is_a_verb_the_queue_runs(root):
+    """A plan line queue_k.sh does not know stops the queue (exit 2, "bad plan line"): every first word of every plan
+    kconfig writes is one of the plan loop's verbs, gate among them (K1 build WP6's grammar)."""
+    import re
+    src = open(os.path.join(KC.HERE, "queue_k.sh")).read().split("mapfile -t LINES", 1)[1]
+    verbs = set(re.findall(r"^ {8}([a-z_]+)\)", src, re.M))
+    assert verbs == {"train", "mark", "wait_mark", "gate", "stop"}
+    pick(root, 2.0)
+    KC.main(["k0", "--evals", root["evals"]])
+    KC.main(["k0x", "4", "--evals", root["evals"]])
+    KC.main(["k1", "--evals", root["evals"]])
+    used = {x.split()[0] for f in root["plans"].glob("*.txt") for x in f.read_text().splitlines()}
+    assert "gate" in used and used <= verbs
 
 
 def test_an_existing_config_is_never_overwritten_and_a_refused_one_is_deleted(root):
