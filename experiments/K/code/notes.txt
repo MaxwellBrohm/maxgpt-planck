@@ -5890,7 +5890,9 @@ the PC untouched; no generator line changed and no data byte moved):
      evals_fails, so with evals/manifest.json's k_probe sha256 broken, and then k_probe.jsonl edited too, gen.py check
      read "pass True fails []" both times (kpreflight refused both before a run, so nothing unsafe ran). run() now
      calls evals_fails(root, strict=False, hashes=h0) beside the streams' line: the eval files against the manifest
-     from the same first hashes, nothing hashed twice. strict False as for streams_fails' directories: a root with no
+     from the same first hashes, nothing hashed twice [2026-12-04, CLOSING: read "never a third time": each eval
+     file is hashed exactly twice, see the SECOND ROUND]. strict False as for streams_fails' directories: a root
+     with no
      evals/manifest.json is kpreflight's to refuse (strict, the default, unchanged). A passing root gains no fail and
      no key from it. test_gen.test_check_compares_eval_files_with_their_manifest: on a copy of the fixture's eval
      files a broken manifest entry and an edited k_probe.jsonl each fail gen.py check with one line, first among its
@@ -6043,7 +6045,11 @@ untouched; no generator line changed and no data byte moved):
      every such cell (largest: R 0.006 at 4, U 0.028 at 6, B 0.033 at 6). So D1 (iii)'s "at most about 0.045 to 0.055
      over chance" holds per k only; per number of statements the largest gain is +0.104 at 6 statements, 0.348
      absolute, still far under F's 0.65. The gate's nst column is binned (4 to 7 together), which blurs the 6
-     statement cell to about +0.048 (the verifier's figure). The mechanism and D1's decision stand: the cell pattern is
+     statement cell to about +0.048 (the verifier's figure). [2026-12-04, CLOSING (the second round's verifier, LOW):
+     wrong bin. cues._b's edges are 4, 8, 12, 16, so 6 statements share a bin with 5, 7 and 8: n 5,374, rate 0.2674
+     against 0.2353, +0.032; the +0.048 was a 4 to 7 grouping (n 4,011, 0.2962 against 0.2490), not the gate's. The
+     gate blurs the cell more, not less; the bound is still F's fitted ceiling]
+     The mechanism and D1's decision stand: the cell pattern is
      the same one keep rate (fewer statements, thinned least), and the empirical bound is still F's fitted ceiling,
      0.6273 against 0.65 at 1/10 scale (full size read when gen.py check runs on the PC). Under a strict per-count
      reading of section 4's sentence F's training stream would fail; that reading was never the check's (purity.balance
@@ -6080,3 +6086,77 @@ untouched; no generator line changed and no data byte moved):
      the third pass's bytes, so a check.json written at the third pass's commit would also serve this one.
   OPEN: D2's cell (0, 1, 1) and F's natural foil intro rank (for the parent); F's last-statement rate by k and by
      number of statements (D1, until its trigger); OOD-DFAR's pads (D3); the full-size F ceiling at this commit.
+
+K FIX 2026-12-04, THIRD PASS, CLOSING (the parent session, after the second round's independent verifier, "KV3: FIX
+1": one LOW, two nits; everything else reproduced, its own suite run 314 passed, 4 skipped; no code changed here, only
+this file):
+  THE LOW FIXED: the nst bin figure, by a dated bracket in the SECOND ROUND block (5 to 8 statements, +0.032).
+  NIT, ACCEPTED AS IT IS: gen.py check passes on a root whose evals/manifest.json is deleted while the eval files
+     stay (the verifier's fixture: "no_manifest: pass True n_fails 0"). It mirrors streams_fails' strict=False, and
+     kpreflight (strict, before every K run) refuses that root, so no run can start from it. A fail-closed line in
+     run() is a later code change with its own test and mutant, not worth a new check.json code hash now.
+  NIT FIXED: the earlier "nothing hashed twice" carries a dated bracket.
+  D2 DECIDED (the parent session under Max's delegation of 2026-11-23, open to his overruling): the parent's first
+     reading of D2 was wrong (it derived 0.70 pooled and 1/2 in the both-stale cell; the stream reads 0.720 and
+     0.541, because the foil's intro rank is natural and early while the asked entity's is drawn exact per k). F's
+     foil intro rank is NOT fixed in this data version, for D1's reasons: (i) it is a generator change that moves
+     every skill stream, eval set and pin, and K0 has now run and picked g_K on this version (below); (ii) the cue is
+     an order cue of the kind the gate's F columns read (is_last, rev, a_rev, the intro columns), and the gate bounds
+     it at full size: the PC's check.json on the real root at 01d2e4a (2026-12-04, pass true, fails []) reads F's
+     ceiling train 0.6308 (the F model alone 0.6217), K-EVAL-ID 0.6445, K-EVAL-S 0.6406, K-DEV 0.6494, K-PROBE 0.6818
+     (n 154), the small K2 sets 0.6494 and 0.7273, every one inside 0.65 with C5's tolerance for its n; (iii) the
+     cue is the same in every arm (one skill stream), so an arm against arm reading is not moved by it to first
+     order. CANDIDATE FIX for the later data version, with D1's: the foil's intro rank drawn exact per k as the asked
+     entity's is. TRIGGER: D1's, plus an F reading whose both-stale items split by which holder was introduced first.
+     What it costs a reader now: F is the family with the least room over its cheap ceiling (K-DEV: ceiling 0.649,
+     the g 4 runs 0.714 and 0.792), so an F reading is always given beside its set's ceiling.
+  D1 and D3 stand as recorded; the full-size F ceiling asked for under OPEN is the line above.
+
+K0 ON THE PC, 2026-12-04 (the parent session; PC PLAN steps 1 to 6; the first K runs):
+  BEFORE THE RUNS (code 01d2e4a, the K FIX's second pass): the 2026-11-30 data root moved aside (kept), the root
+     regenerated (skill, FACT F0 FL FH CAP, K5 L0 L50 L100, evals; 06:40 to 06:44), gen.py check 15.6 minutes: pass
+     true, fails [], k_probe a16f4a39..., check.json sha256 4ed3b233..., all 96 files byte-equal to the audited
+     scratch root of the second pass. Checks under gpu.lock: the K suite 316 passed (14:38, the 4 cuda cases run),
+     test_k_cuda 8 passed, mutation_kcuda 4 of 4 killed. Nothing written under experiments/K in the clone.
+  K0-SMOKE (07:01 to 07:04, 3 runs of 306 steps): k0smoke.py pass, every check true (finished, hook_off, probe,
+     shares, fact_draw, memory); 217,617 tok/s, 0.324 h a 7,630-step run (SPEC 13 estimated 0.31), 9,810 MiB.
+  K0-g GRID (07:04 to 09:14, 6 runs at 01d2e4a, each scored on K-DEV; k0read.py): no run diverged.
+       g     seed 199   seed 200   mean     (K-DEV objective: mean ce_full, skill and FB halves)
+       0.5   2.4162     1.7870     2.1016
+       1     3.0144     1.7853     2.3999
+       2     0.7949     1.5418     1.1684   both seeds' argmin; the grid's upper edge: provisional, extend 4
+  THE ONE EXTENSION (commit f674191: kconfig.py k0x 4, plans/CURRENT k0x; the K suite 316 passed on that clone
+     first; 09:32 to 10:15, 2 runs):
+       4     0.4395     0.4067     0.4231   both seeds' argmin, no label
+     READING: g_K = 4, final (k0read: {"g": 4.0, "final": true, "extend": null, "labels": []}). results/
+     readings.jsonl is the PC's file byte for byte (3 lines: K0-smoke, the grid's K0-g, the final K0-g; sha256
+     ed0038e8...). The halves at g 4: skill 0.3393 and 0.3394, FB 0.5397 and 0.4741.
+  LIMIT OF THE PICK, STATED: g 4 is the extension's own edge and the objective was still falling (2.40, 1.17, 0.42
+     over g 1, 2, 4). SPEC 11 [G-2] allows one extension and makes the pick final whatever it is; no g 8 point was
+     added after seeing the table (kconfig refuses it, and it would be a rule changed on its own data).
+  EXPLORATORY, NOT A REGISTERED READING (K-DEV rows and the K-PROBE hook's rows of the 8 runs; one arm, FH, so
+     nothing here says what the fact load does: that is K1's F0 against FH):
+       K-DEV accuracy (greedy = gold), final weights:   R      U      B      F      A      P      FB
+         g 0.5  seed 199 / 200                          .41/.57 .59/.51 .32/.37 .53/.58 .51/.59 .80/.61 .99/.99
+         g 1                                            .52/.61 .40/.54 .26/.45 .51/.47 .30/.62 .64/.69 1.0/.99
+         g 2                                            .90/.68 .82/.62 .67/.59 .63/.60 .74/.66 .92/.86 .91/.96
+         g 4                                            .99/.99 .93/.95 .86/.85 .71/.79 .90/.96 .99/.96 .85/.87
+     (a) A wrong skill answer is a confident one: at g 0.5 and g 1 ce_full is over 5 nats on 9 to 62% of a
+     family's items, which is why the objective swings between seeds there (g 1: 3.01 against 1.79).
+     (b) K-PROBE over training: at g 0.5 and g 1 three of the four runs peak early (skill accuracy 0.78 to 0.79
+     near steps 1,500 to 2,500) and end at 0.54 to 0.58 while FB recall climbs from about 0.2 to 0.99 (the fourth,
+     g 0.5 seed 200, climbs slowly to 0.57); at g 2 seed 199 holds 0.80 and seed 200 peaks at 0.80 and ends at
+     0.67; at g 4 both rise and hold (0.84 at step 1,989, 0.92 and 0.93 at the end) and FB recall still reaches
+     0.98 at step 7,497. So the early fall is a low-LR effect in this arm, not a capacity limit shown.
+     (c) NOT EXPLAINED YET: in every run FB recall drops between the probe at step 7,497 and the final step 7,630
+     (g 0.5 and 1: about 0.01; g 2: 0.993 to 0.906 and 0.990 to 0.959; g 4: 0.984 to 0.855 and 0.986 to 0.882), at
+     an LR already under a tenth of its peak, and it is over half of the g 4 objective (FB 0.47 and 0.54). The
+     stream's
+     FB region ends before the run does (k0smoke's fact_draw: region end 101.8M bio tokens, projected draw 104.7M),
+     so the last steps draw fact text past the region. Whether that is the cause, and whether it bears on LOADED(FH)
+     and K1's FB readings, is OPEN and is read before K1's readers are built.
+  THE MODELS: 11 runs on the PC under ~/planck/runs/K (3 smoke, 8 K0-g; each final_00007630.pt and two late
+     checkpoints kept). Their lines in models/registry.jsonl and the archive copy are owed with K1's build.
+  NEXT: gen.py check again on ~/planck/data/k at this commit (check_k.py changed in the third pass; kpreflight
+     refuses a check.json of another check code), then K1's missing pieces (PC PLAN step 7): K0-cap's extra-entity
+     probe file, the R_cap and LOADED(FH) readers, K1's readings; kconfig.py k1 then writes K0-cap and K1 at g_K 4.
