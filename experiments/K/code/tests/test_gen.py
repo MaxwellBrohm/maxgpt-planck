@@ -406,6 +406,86 @@ def test_check_code_names_every_module_the_check_runs():
     assert sorted(check_k.CHECK_CODE) == sorted(m + ".py" for m in seen)
 
 
+def _copies(src_files, dst: str, k: int) -> int:
+    """dst written with every line of src_files k times over (a stream k times the fixture's); -> lines written."""
+    n = 0
+    with open(dst, "w") as out:
+        for _ in range(k):
+            for f in src_files:
+                for x in open(f):
+                    out.write(x)
+                    n += 1
+    return n
+
+
+def _traced_peak(fn) -> int:
+    import gc
+    import tracemalloc
+    gc.collect()
+    tracemalloc.start()
+    try:
+        fn()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def test_check_memory_per_skill_item_is_bounded(root, tmp_path):
+    """2026-12-03 (Track K fix F1): gen.py check on the full stream (737,280 items) grew to 15.5 GB on the PC and the
+    kernel killed it: the whole stream held as records, each item's facts as a dict (about 4.5 KB), the tokenizer
+    round trip over every turn at once. The check now reads the stream line by line in chunks, keeps each item's
+    facts interned (SPEC 5's whole-stream rules read them all) and counts purity and the round trip per chunk. Here
+    the check (cue model off) runs on the fixture's stream copied 1 and 5 times, chunk 64; the traced peak may grow
+    by at most 2,000 bytes per added item (measured 2026-12-03: 1,041; the old path 17,959)."""
+    import glob
+    import check_k
+    src = sorted(glob.glob(os.path.join(root, "skill", "*.jsonl")))
+    peaks, ns = [], []
+    for k in (1, 5):
+        d = tmp_path / f"x{k}"
+        (d / "skill").mkdir(parents=True)
+        os.symlink(os.path.join(root, "evals"), d / "evals")
+        ns.append(_copies(src, str(d / "skill" / "skill-00000.jsonl"), k))
+        peaks.append(_traced_peak(lambda: check_k.run(str(d), cues=False, chunk=64)))
+    per = (peaks[1] - peaks[0]) / (ns[1] - ns[0])
+    assert ns[1] - ns[0] >= 64 * 50 and per < 2000, (ns, peaks, per)
+
+
+def test_fact_purity_reads_k5_chats_one_at_a_time(root, tmp_path):
+    """2026-12-03 (fix F1): a full-size K5 shard holds about a million chats (178 MB), which fact_purity read whole
+    (K.read_jsonl). With an L0 shard copied 1 and 8 times, the traced peak may grow by at most 64 KB
+    (measured 2026-12-03: -8 bytes; the old path 188 MB)."""
+    import glob
+    import check_k
+    import pools as P
+    src = sorted(glob.glob(os.path.join(root, "L0", "fact_k5", "*.jsonl")))
+    peaks, ns = [], []
+    for k in (1, 8):
+        d = tmp_path / f"x{k}" / "L0" / "fact_k5"
+        d.mkdir(parents=True)
+        ns.append(_copies(src, str(d / "fact_k5-00000.jsonl"), k))
+        pl = P.get()
+        peaks.append(_traced_peak(lambda: check_k.fact_purity(str(tmp_path / f"x{k}"), pl)))
+    assert ns[1] - ns[0] >= 1000 and peaks[1] - peaks[0] < 64 * 1024, (ns, peaks)
+
+
+def test_stream_reads_as_the_record_list(root):
+    """fix F1: check_k.Stream yields K.read_jsonl's records in file order, its fam_index and take serve cuegate's
+    draws as a list does, and cuegate's helpers give the same records from either."""
+    import glob
+    import check_k
+    import cuegate as G
+    files = sorted(glob.glob(os.path.join(root, "skill", "*.jsonl")))
+    recs = [r for f in files for r in K.read_jsonl(f)]
+    st = check_k.Stream(files)
+    assert len(st) == len(recs) and list(st) == recs
+    for fams in ("F", "RUPA", "A"):
+        idx = G.fam_index(recs, fams)
+        assert np.array_equal(G.fam_index(st, fams), idx) and len(idx) > 0
+        pick = idx[G.draw(len(idx), max(1, len(idx) // 3), 5)]
+        assert G.take(st, pick) == G.take(recs, pick) == [recs[i] for i in pick]
+
+
 def test_spec_7_budget_constants():
     """K3 round 16 (2026-11-22, REVIEW 17b; mutant r17c_b_slots survived): SPEC 7's budget as kcommon holds it, which
     every stream length and FACT draw is written from: B = 7,630 x 32,768 slots (250.0M), the run configs' step count

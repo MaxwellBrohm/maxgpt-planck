@@ -191,7 +191,7 @@ M = [
     ("cue_tie_full_credit", "cuegate.py", "hit.append((top[start + gold] / torch.zeros(nq).index_add(0, qid, top))"
      ".numpy())", "hit.append(top[start + gold].numpy())", [CU], "tied candidates each get full credit"),
     ("cue_bar_loose", "cuegate.py", '"A": .50, "P": .65}', '"A": .90, "P": .65}', [CU], "A's bar never binds"),
-    ("cue_gate_off_in_check", "check_k.py", "    if skill and cues:", "    if False:", [GE],
+    ("cue_gate_off_in_check", "check_k.py", "    if len(skill) and cues:", "    if False:", [GE],   # 2026-12-03 retarget
      "gen.py check skips the gate"),
     # K3 round 2 (2026-09-27): REVIEW 3a (B-CENTER, F-INTRO-DEFX, GATE-F-BLIND, GATE-CODE) and REVIEW 3b (T-1, T-2,
     # T-3, D-1, D-5)
@@ -428,8 +428,8 @@ M = [
     ("ta_misses_dropped", "cuegate.py", 'row = {"train": round(hits / len(tr), 4)}',
      'row = {"train": round(hits / max(1, len(ok(tr))), 4)}', [CU],
      "the TA model's training accuracy leaves out the items whose gold no candidate holds (F's alias golds)"),
-    ("fam_alone_from_pooled_draw", "cuegate.py", '        own = [r for r in all_train if r["fam"] == fam]',
-     '        own = [r for r in train_recs if r["fam"] == fam]', [CU],
+    ("fam_alone_from_pooled_draw", "cuegate.py", "        own = fam_index(all_train, fam)\n",    # 2026-12-03 retarget
+     "        own = np.intersect1d(fam_index(all_train, fam), draw(len(all_train), cap))\n", [CU],
      "T-2 (REVIEW 7b): a family-alone model fits its family's share of the pooled draw"),
     ("a_ctx_half", "skill.py", 'A_CTX = [("R", .375), ("U", .625)]', 'A_CTX = [("R", .5), ("U", .5)]', [SK],
      "A's both-items from R contexts in 1/2 (the gate broke a tie to none: A 0.548-0.567)"),

@@ -5586,3 +5586,71 @@ on the frozen code, or on the mutant of the fixed line (mutation_k16.py, mutatio
      there; the frozen k0smoke.py with the review's probe and the new test_k0smoke.py 6 failed (the probe, its port
      and the four absence cases); the probe passes on the fixed code. Not run: the full mutation_k.py (294),
      mutation_kcuda (no GPU here), anything on the PC. Only this RESULTS line was written after the lane.
+
+K FIX 2026-12-03 (the three things that blocked K0's first run on the PC, 2026-11-30 and 12-01; Mac and PC, no K
+run; the PC only in ~/planck/dev scratch, every K command under systemd-run MemoryMax=6G MemorySwapMax=0, CPU only
+but for the one GPU part under gpu.lock):
+  F1 gen.py check OUT OF MEMORY. On the full data (737,280 SKILL items) it grew to 15.5 GB and the kernel killed it
+     (WSL went down). Cause: check_k.run held the whole stream as records (old check_k.py:105), purity.accept held
+     each item's facts as a dict (about 4.5 KB an item) and ran the tokenizer round trip over every turn of the
+     stream at once (old purity.py:424-427), and fact_purity read each K5 shard whole (about a million chats, 178
+     MB). Measured on a 1/10 root (skill --slots 25000000 --workers 4: 81,920 items; facts, K5 and evals full size):
+     the old accept went 828 -> 2,653 MB, fact_purity +910 MB. Fix, no rule changed: check_k.Stream reads the
+     stream line by line (its fam_index and take serve cuegate's seeded draws by position, cuegate.fam_index and
+     take accept a list or a Stream), accept reads it in chunks of 4096 (purity_counts and round_trip per chunk,
+     added up; round_trip stays the last purity key as before), each item's facts are interned (purity._Fact
+     behind f[key] and f.get, values interned by type and value, so True never stands for 1), fact_purity reads K5
+     line by line, and cuegate.run keeps only the pooled draw's F records after the pooled fit (the F model's).
+     SPEC 5's rules still read every kept item.
+     EQUALITY. Old and new check.json on the same 1/10 root are byte identical apart from the three code_sha256
+     lines of the files changed (check_k.py, cuegate.py, purity.py), with torch on one thread (OMP_NUM_THREADS=1).
+     With 4 threads they are not, and neither is the old code against itself: the cue gate's CPU fits are not
+     bitwise reproducible across runs at 4 threads (a probe on K-EVAL-ID: two old runs at one hash seed differ at 4
+     threads; at 1 thread every run agrees, across hash seeds, old and new). So every cue-gate number in a
+     check.json made with OMP_NUM_THREADS=4 (PC PLAN step 3) can move in its last digits from run to run; no rule
+     changed here, recorded as found (OPEN below).
+     MEASURED. Old at 1/10: 298.9 s, max RSS 4.06 GB (4 threads; 1 thread 329.1 s, 4.02 GB). New at 1/10: 260.3 s,
+     3.01 GB (4 threads; final code, 1 thread 291.0 s, 3.27 GB; the cue gate, capped by CAP and FAM_CAP, is now the
+     peak). New at full size on the PC (OMP_NUM_THREADS=4, nice 10, under the 6 GB cap): 12:34 wall, max RSS
+     3,149,560 KB, exit 1.
+     THE FULL CHECK FAILS: pass false, fails exactly ["skill_train: B: k 3 intro rank 0 asked at 0.349 (1/k 0.333,
+     n 9288)"]; every other set, the cue gate (fails []) and fact purity pass; evals/manifest.json k_probe sha256
+     f13852aac8e5df17c7acc295403f76e7d46f57850e4730fc644a55e6fa6e6bfc (the K0 pin). It ran on a scratch root of
+     links to ~/planck/data/k, so ~/planck/data/k/check.json was NOT written (only a passing check writes it there)
+     and launch_k.sh still refuses K0. Cause, a generator finding (not weakened here): in every B block the small
+     items' k 3 cell holds 43 items and the per-block largest remainder gives intro rank 0 the extra one every time
+     (15, 14, 14 in all 24 B blocks of the 1/10 root), so the pooled rate is 15/43 = 0.3488, inside 3 SE at 1/10
+     (n 1,032, tol 0.044) and outside at full size (n 9,288, tol 0.0147). The same rounding puts k 2 at 0.5116 and
+     k 4 rank 0 and 1 at 0.2619 at 1/10; those pass at full size. A generator fix (rotate the remainder across
+     blocks) is a skill.py change for the shortcuts lens, then gen.py skill and check again.
+     TESTS. test_gen: test_check_memory_per_skill_item_is_bounded (the check, cue model off, on the fixture stream
+     copied 1 and 5 times, chunk 64: traced peak growth at most 2,000 bytes an added item; new 1,041, old 17,959),
+     test_fact_purity_reads_k5_chats_one_at_a_time (K5 shard copied 1 and 8 times: growth under 64 KB; new -8
+     bytes, old 188 MB), test_stream_reads_as_the_record_list; test_purity: chunked accept equals one-chunk accept
+     and purity() with breaks in the first and last chunks, interned facts give the plain dicts' tables, interning
+     keeps types apart. Mutants (mutation_k16.py kf_*, watched failing): the stream held whole, accept in one list,
+     facts as dicts, K5 read whole (each killed by the memory tests), take off by one, fam_index ignoring the
+     family (Stream and list), take reversed, round trip and purity counting the last chunk only, untyped
+     interning, the F model's records dropped.
+  F2 THE CODE HASH LIST ON LINUX. test_the_code_hash_list_covers_experiments_k_and_the_shared_code failed on the PC
+     only. Cause, a real gap in the run record: queue_k.sh:117 wrote "( code_hashes /dev/stdout; ... K's list ) >
+     file". On Linux /dev/stdout is reopened (/proc/self/fd/1): queue_lib's list went to the file from offset 0,
+     then K's list, written through the subshell's own descriptor still at offset 0, overwrote it. The PC showed it
+     on the old export (1 failed; the file held K's 9 lines, none of queue_lib's 4) and in a bash one-liner; on the
+     Mac /dev/stdout is a dup and it passes. Fix: code_hashes writes the file itself, K's list is appended (>>). On
+     the fixed export the PC's file holds all 13 lines. The test now also refuses torn or repeated lines;
+     test_the_code_hash_list_is_never_written_through_dev_stdout pins the fix where the behaviour cannot fail (the
+     Mac). Mutants kf_q_code_hash_no_shared (dies on both machines) and kf_q_code_hash_dev_stdout (dies on the PC by
+     the behaviour test, on the Mac by the source test).
+  F3 kc_route_grad_dtype SURVIVED ON THE PC because it is equivalent there. On the RTX 5070 (torch 2.13.0+cu130,
+     deterministic algorithms, bf16 autocast, 3 AdamW steps): the mutant's backward returned gh bf16 for h bf16 and
+     gw bf16 for w fp32, p.grad came out fp32 (autograd's engine casts a returned gradient to its input's dtype),
+     gradients bitwise equal at every step and weights bitwise equal after the steps (control: two unmutated runs
+     equal). Retired for kc_route_reserved_rolled (kroute.py:126, the reserved mask moved to the device off by one
+     unit; that line runs only when the model is not on the CPU). PC: test_k_cuda.py 8 passed; mutation_kcuda 4 of
+     4 killed (one gpu.lock per test-file run). Mac: 2 killed, the 2 CUDA-only ones survive as designed.
+  RESULTS: Mac K suite 304 passed, 4 skipped (CUDA only); PC K suite with CUDA hidden 304 passed, 4 skipped (10:59,
+     max RSS 1.8 GB); mutation_k.py's 114 mutants on check_k.py, purity.py and cuegate.py 114 killed (2 retargeted
+     to the changed lines: cue_gate_off_in_check, fam_alone_from_pooled_draw); mutation_k16.py's 48 on queue_k.sh,
+     check_k.py, purity.py and cuegate.py 48 killed (the 14 kf_ new among them); mutation_kcuda as above.
+  OPEN: the B k 3 rank rounding (above) blocks PC PLAN step 3; the cue gate's 4-thread run-to-run drift.

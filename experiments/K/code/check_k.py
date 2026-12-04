@@ -3,6 +3,7 @@ the FACT streams' purity. Writes OUT/check.json; pass only if every rule holds (
 from __future__ import annotations
 
 import glob
+import json
 import os
 
 import numpy as np
@@ -16,6 +17,14 @@ EVAL_SPLIT = {"k_eval_id": "eval", "k_eval_s": "evals", "k_dev": "eval", "k_prob
 CHECK_CODE = ("check_k.py", "cuegate.py", "cues.py", "purity.py", "oracles.py", "pools.py", "world.py", "kcommon.py")
 #   K3 round 15 (2026-10-12, REVIEW 16b N-1): check.json records the sha256 of every module the check runs, so a pass
 #   names the gate that produced it (check_k, cuegate and cues were in no manifest); no rule reads it
+
+
+def _lines(path: str):
+    """K.read_jsonl's records, one at a time."""
+    with open(path) as fh:
+        for x in fh:
+            if x.strip():
+                yield json.loads(x)
 
 
 def fact_purity(root: str, pl) -> dict:
@@ -58,7 +67,7 @@ def fact_purity(root: str, pl) -> dict:
         arm = os.path.basename(os.path.dirname(arm_dir))
         bad = {"skill_or_heldout_token": 0, "hit_in_L0": 0, "miss_in_L100": 0, "non_low_name": 0}
         for f in sorted(glob.glob(os.path.join(arm_dir, "*.jsonl"))):
-            for r in K.read_jsonl(f):
+            for r in _lines(f):         # 2026-12-03: line by line (a K5 shard holds about a million chats)
                 ids = {x for t in r["turns"] for x in t["ids"]}
                 bad["skill_or_heldout_token"] += bool({own.get(x, "") for x in ids} & {
                     "S1", "S2", "S3", "T1", "T2", "T3", "VH", "AH", "AL", "MK"})
@@ -97,15 +106,49 @@ def ceilings(out: dict) -> dict:
     return res
 
 
-def run(root: str, block: int = 512, cues: bool = True) -> dict:
+class Stream:
+    """The kept SKILL stream read from its files one line at a time (2026-12-03: held whole, with its facts and the
+    tokenizer round trip, gen.py check grew past 15 GB on the full stream and the PC killed it). Iterating yields the
+    records in file and line order (K.read_jsonl's); fam_index and take serve cuegate's seeded draws by position."""
+
+    def __init__(self, files: list[str]):
+        self.files = list(files)
+        fams = [r["fam"] for r in self]
+        self.fams = np.array([ord(f) for f in fams], dtype=np.uint8)
+
+    def __iter__(self):
+        for f in self.files:
+            yield from _lines(f)
+
+    def __len__(self) -> int:
+        return len(self.fams)
+
+    def fam_index(self, fams: str) -> np.ndarray:
+        return np.flatnonzero(np.isin(self.fams, [ord(f) for f in fams])).astype(np.int64)
+
+    def take(self, idx) -> list:
+        want, out = np.asarray(idx, dtype=np.int64), []
+        assert np.all(np.diff(want) > 0), "take: positions must increase"
+        j = 0
+        for i, r in enumerate(self):
+            if j == len(want):
+                break
+            if i == want[j]:
+                out.append(r)
+                j += 1
+        assert j == len(want), "take: a position past the stream's end"
+        return out
+
+
+def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> dict:
     pl = P.get()
     lex = P.Lex(pl)
     tok = K.load_tokenizer()
     out = {"sets": {}, "fails": []}
-    skill = [r for f in sorted(glob.glob(os.path.join(root, "skill", "*.jsonl"))) for r in K.read_jsonl(f)]
+    skill = Stream(sorted(glob.glob(os.path.join(root, "skill", "*.jsonl"))))
     fit = None
-    if skill:
-        rep = U.accept(skill, pl, "train", lex, tok, block)
+    if len(skill):
+        rep = U.accept(skill, pl, "train", lex, tok, block, chunk=chunk)
         out["sets"]["skill_train"] = rep
         out["fails"] += [f"skill_train: {x}" for x in rep["fails"]]
         fit = rep["surf_counts"]            # SURF on the eval sets: the surface rule the training stream teaches
@@ -122,7 +165,7 @@ def run(root: str, block: int = 512, cues: bool = True) -> dict:
         if name in ("k_eval_id", "k_eval_s") and rep["groups"].get("n", 0) != 3 * nb // 16:      # K3 round 4 (O-1):
             out["fails"].append(f"{name}: B groups {rep['groups'].get('n', 0)} of {nb} records, not 3n/16")  # BD-26
         evsets[name] = recs
-    if skill and cues:          # the fitted cue model (K3): training fit, every eval set scored with it
+    if len(skill) and cues:          # the fitted cue model (K3): training fit, every eval set scored with it
         import cuegate as G
         out["cue_gate"] = G.run(skill, evsets, lex)
         out["fails"] += [f"cue_gate: {x}" for x in out["cue_gate"]["fails"]]

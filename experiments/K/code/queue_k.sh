@@ -114,8 +114,10 @@ DIRTY=$(cd "$CODE" && git status --porcelain -- harness data_prep tokenizer corp
     experiments/K 2>/dev/null)
 [ -z "$DIRTY" ] || { qlog "refusing: uncommitted changes in the code checkout:"; echo "$DIRTY" | head; exit 1; }
 link_root
-( code_hashes /dev/stdout; cd "$CODE" && find experiments/K -type f \( -name '*.py' -o -name '*.yaml' -o -name '*.sh' \
-    -o -name '*.txt' \) | grep -v __pycache__ | sort | xargs sha256sum ) > "$OUT/code_sha256_$(date +%Y%m%d_%H%M%S).txt"
+HASHES=$OUT/code_sha256_$(date +%Y%m%d_%H%M%S).txt     # queue_lib's list, then K's appended (2026-12-03: code_hashes
+code_hashes "$HASHES"                                  # given the stdout device reopened the file on Linux, truncating
+( cd "$CODE" && find experiments/K -type f \( -name '*.py' -o -name '*.yaml' -o -name '*.sh' \
+    -o -name '*.txt' \) | grep -v __pycache__ | sort | xargs sha256sum ) >> "$HASHES"     # it: K's list overwrote it)
 qlog "queue start: exp $EXP, plan $(basename "$PLAN") (sha256 $(sha256sum "$PLAN" | cut -c1-16)), code commit $REF, data $DATA"
 
 do_train() {   # 0 = go on with the plan, 1 = the queue stops

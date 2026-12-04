@@ -367,13 +367,26 @@ def test_the_code_hash_list_covers_experiments_k_and_the_shared_code(ctx):
     assert rc == 0, log
     files = sorted(ctx["out"].glob("code_sha256_*.txt"))
     assert len(files) == 1
-    got = {x.split()[1]: x.split()[0] for x in files[0].read_text().splitlines()}
+    lines = files[0].read_text().splitlines()
+    assert all(len(x.split()) == 2 and len(x.split()[0]) == 64 for x in lines), lines[:5]     # no torn line
+    got = {x.split()[1]: x.split()[0] for x in lines}
+    assert len(got) == len(lines), "a file listed twice"
     want = [os.path.relpath(os.path.join(d, f), ctx["code"]) for d, _, fs in os.walk(ctx["code"] / "experiments" / "K")
             for f in fs if f.endswith((".py", ".yaml", ".sh", ".txt"))]
     want += ["data_prep/bpb.py", "experiments/E2_lr_transfer/queue_lib.sh", "tokenizer/v0/tok_v0_8k.json"]
     assert len(want) >= 12
     for f in want:
         assert got.get(f) == hashlib.sha256((ctx["code"] / f).read_bytes()).hexdigest(), f
+
+
+def test_the_code_hash_list_is_never_written_through_dev_stdout():
+    """2026-12-03 (the PC's K suite: 1 failed, test above): queue_k.sh wrote queue_lib's list with code_hashes
+    /dev/stdout inside a subshell redirected to the file. On Linux /dev/stdout is reopened (/proc/self/fd/1), which
+    truncates the file and writes from its start, so K's list, written next through the subshell's own descriptor at
+    offset 0, overwrote queue_lib's (harness, data_prep, E2, tokenizer); on the Mac it is a dup and the test above
+    passes. This pins the fix where the behaviour test cannot fail: the Mac."""
+    src = open(os.path.join(CODE, "queue_k.sh")).read()
+    assert "/dev/stdout" not in src.split("\nset -u\n", 1)[1]
 
 
 def test_the_disk_guard_keeps_40_gb_free(ctx):

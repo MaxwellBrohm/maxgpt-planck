@@ -135,6 +135,54 @@ def test_round_trip_break_fails():
     assert U.purity(list(clean()), pools(), "train", tok)[0]["round_trip"] == 0
 
 
+def test_accept_in_chunks_counts_a_round_trip_break_in_any_chunk():
+    """2026-12-03 (fix F1): accept counts purity and the round trip chunk by chunk; a break in the last chunk counts
+    as one in the first, and the report is the one-chunk report."""
+    tok = K.load_tokenizer()
+    v = tok.get_vocab()
+    pair = next([v[s[:2]], v[s[2:]]] for s, i in sorted(v.items(), key=lambda x: x[1])[200:3000]
+                if s.startswith("\u0120") and len(s) > 3 and s[:2] in v and s[2:] in v)
+    recs = copy.deepcopy(list(clean()))
+    for r in (recs[0], recs[-1]):                   # the first chunk and the last
+        next(t for t in r["turns"] if t["role"] == "user")["ids"] = pair
+        t = next(t for t in r["turns"] if t["role"] == "assistant" and t["ids"] != [K.OK])
+        t["ids"] = t["ids"][:-1] + [K.Q]            # an answer that is not a value token
+    one = U.accept(recs, pools(), "train", lex(), tok, block=64, chunk=10 ** 6)
+    many = U.accept(recs, pools(), "train", lex(), tok, block=64, chunk=7)
+    assert many["purity"] == one["purity"] == U.purity(recs, pools(), "train", tok)[0]
+    assert many["purity"]["round_trip"] == 2 and many["purity"]["candidate_not_one_token"] == 2
+    assert "purity round_trip: 2" in many["fails"] and many == one
+
+
+def test_accept_reads_interned_facts_as_the_plain_dicts():
+    """2026-12-03 (fix F1): accept keeps each item's facts interned (purity._Fact); every table it builds from them
+    equals the one the plain item_facts dicts give, on train and eval blocks with a few rules broken."""
+    for split in ("train", "eval"):
+        recs = copy.deepcopy(list(clean(split)))
+        for r in recs[::5]:                         # break a few items so fails and counters are not all empty
+            r["turns"] = r["turns"][:-2] + r["turns"][-2:][::-1]
+        rep = U.accept(recs, pools(), split, lex(), None, block=64, chunk=5)
+        facts = []
+        for r in recs:
+            try:
+                facts.append(U.item_facts(r, lex()))
+            except (U.O.ParseError, IndexError, KeyError):
+                pass
+        tab = U.oracle_table(facts)
+        assert rep["oracles"] == tab and rep["groups"] == U.group_table(facts)
+        assert (rep["balance"], [x for x in rep["fails"] if x in U.balance(facts, 64)[1]]) == \
+            U.balance(facts, 64), split
+        assert rep["n"] == len(recs) and rep["fails"], split
+
+
+def test_interning_keeps_types_apart():
+    """2026-12-03 (fix F1): True is never stored for 1, nor (1, 2, True) for (1, 2, 1): a fail line prints them."""
+    it = U.Interner()
+    a, b = it.fact({"c": (1, 2, 1), "x": 1, "s": "R.b0"}), it.fact({"c": (1, 2, True), "x": True, "s": "R.b0"})
+    assert b["c"][2] is True and b["x"] is True and a["c"][2] is 1 and type(a["x"]) is int    # noqa: F632
+    assert a["s"] is b["s"] and a.get("none", 5) == 5 and a.get("x") == 1
+
+
 def test_thresholds_catch_a_raised_rate():
     import oracles as O
     tab = {"U": {**{o: 0.0 for o in O.NAMES}, "IDEAL": 1.0, "n": 512}}
