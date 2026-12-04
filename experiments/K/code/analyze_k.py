@@ -245,7 +245,9 @@ def ood_beside(summary: dict, check: dict, rows_sha: str) -> dict:
     tables print; decides nothing. Ties name the first rule in oracles.TH order, as check_k.ceilings does.
     rows_sha: the sha256 of the k_eval_ood.jsonl the rows were scored on; a rows_sha that is not 64 hex characters,
     or a check.json read on other files, is refused. A family with rows but no table in check.json is refused, so a
-    None rule means no barred rule on the file, never a missing table.
+    None rule means no barred rule on the file, never a missing table; so are rows whose count is not the table's n
+    (rows dropped or added), rows of an OOD column or family not in skill.OOD_FAMS, and a barred reading that is not
+    a number.
     -> {col: {fam: {"lik", "n", "rule", "rule_value", "mark", "mark_value"}}}"""
     import check_k as C
     import oracles as O
@@ -254,17 +256,32 @@ def ood_beside(summary: dict, check: dict, rows_sha: str) -> dict:
     sha_ok = isinstance(rows_sha, str) and len(rows_sha) == 64 and not set(rows_sha) - set("0123456789abcdef")
     if not sha_ok or have != rows_sha:
         raise ValueError(f"check.json read k_eval_ood.jsonl {have}, the rows were scored on {rows_sha}")
+    sets = summary.get("sets", {})
+    extra = []
+    for sn, e in sets.items():
+        if sn.startswith("OOD-"):
+            col = sn[4:]
+            extra += [sn] if col not in Sk.OOD else [f"{sn} {fam}" for fam in e.get("family", {})
+                                                     if fam not in Sk.OOD_FAMS[col]]
+    if extra:
+        raise ValueError(f"rows outside skill.OOD_FAMS: {', '.join(extra)}")
     out = {}
     for col in Sk.OOD:
         sn = "OOD-" + col
         oracles = check.get("sets", {}).get(sn, {}).get("oracles", {})
-        fams = summary.get("sets", {}).get(sn, {}).get("family", {})
+        fams = sets.get(sn, {}).get("family", {})
         for fam in Sk.OOD_FAMS[col]:
             f = fams.get(fam, {})
             if f.get("n", 0) and fam not in oracles:
                 raise ValueError(f"check.json has no {sn} oracle table for {fam}, the rows have {f['n']} items")
+            if fam in oracles and oracles[fam].get("n") != f.get("n", 0):
+                raise ValueError(f"{sn} {fam}: check.json's table has n {oracles[fam].get('n')}, the rows have "
+                                 f"{f.get('n', 0)} items")
             tab = oracles.get(fam, {})
             barred = [o for o, (fs, _) in O.TH.items() if fam in fs and o in tab]
+            bad = [o for o in barred if isinstance(tab[o], bool) or not isinstance(tab[o], (int, float))]
+            if bad:
+                raise ValueError(f"{sn} {fam}: check.json's readings of {', '.join(bad)} are not numbers")
             rule = max([o for o in barred if o not in C.MARKS], key=lambda o: tab[o], default=None)
             mark = max([o for o in barred if o in C.MARKS], key=lambda o: tab[o], default=None)
             out.setdefault(col, {})[fam] = {"lik": f.get("lik"), "n": f.get("n", 0), "rule": rule,

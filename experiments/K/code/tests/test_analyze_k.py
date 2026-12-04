@@ -326,20 +326,24 @@ OOD_SHA = "ab" * 32
 def ood_check(sha=OOD_SHA):
     """A hand check.json: OOD-ATTH's F table holds S-1's marks (SURFa 0.905, O13a 0.762) above every cheap rule, R's
     table holds rules barred on other families above its own, U's holds only rules barred elsewhere. OOD-VALH's F
-    table has cheap rules above every mark, the largest (O4) sorting before T and SURF by name."""
+    table has cheap rules above every mark, the largest (O4) sorting before T and SURF by name. OOD-ENTS's R table
+    ties O2 and O6 at its largest reading. Each table's n is its rows' count in ood_summary."""
     return {"evals_sha256": {"k_eval_ood.jsonl": sha, "k_eval_id.jsonl": "cd" * 32},
             "sets": {"OOD-ATTH": {"oracles": {
-                "F": {"n": 4, "O2": 0.30, "O4": 0.40, "T": 0.55, "SURFe": 0.50, "SURFa": 0.905, "O13a": 0.762},
+                "F": {"n": 2, "O2": 0.30, "O4": 0.40, "T": 0.55, "SURFe": 0.50, "SURFa": 0.905, "O13a": 0.762},
                 "R": {"n": 3, "O2": 0.20, "U-TIGHTSPAN": 0.82, "O4": 0.99, "O1": 0.95, "SURFa": 0.97},
                 "U": {"n": 2, "O4": 0.70, "O13e": 0.88}}},
                 "OOD-DFAR": {"oracles": {"R": {"n": 1, "U-TIGHTSPAN": 0.92, "O2": 0.10}}},
+                "OOD-ENTS": {"oracles": {"R": {"n": 1, "O7": 0.20, "O2": 0.60, "O6": 0.60, "O8": 0.50}}},
                 "OOD-VALH": {"oracles": {
                     "F": {"n": 2, "O4": 0.97, "T": 0.95, "SURF": 0.40, "SURFa": 0.905, "O13a": 0.762}}}}}
 
 
 def ood_summary():
     rows = [row("F0", "OOD-ATTH", "F", 1.0), row("F1", "OOD-ATTH", "F", 0.0), row("R0", "OOD-ATTH", "R", 1.0),
-            row("R1", "OOD-ATTH", "R", 1.0), row("R2", "OOD-ATTH", "R", 1.0), row("D0", "OOD-DFAR", "R", 0.25)]
+            row("R1", "OOD-ATTH", "R", 1.0), row("R2", "OOD-ATTH", "R", 1.0), row("D0", "OOD-DFAR", "R", 0.25),
+            row("U0", "OOD-ATTH", "U", 0.0), row("U1", "OOD-ATTH", "U", 1.0), row("V0", "OOD-VALH", "F", 1.0),
+            row("V1", "OOD-VALH", "F", 1.0), row("E0", "OOD-ENTS", "R", 0.5)]
     return A.summary(rows, [{"id": o["id"], "set": o["set"], "meta": {}} for o in rows])
 
 
@@ -366,7 +370,7 @@ def test_ood_beside_prints_the_rule_and_for_f_the_mark():
 
 def test_ood_beside_none_where_no_barred_rule_and_no_mark_off_f():
     o = A.ood_beside(ood_summary(), ood_check(), OOD_SHA)
-    assert o["ATTH"]["U"] == {"lik": None, "n": 0, "rule": None, "rule_value": None, "mark": None, "mark_value": None}
+    assert o["ATTH"]["U"] == {"lik": 0.5, "n": 2, "rule": None, "rule_value": None, "mark": None, "mark_value": None}
     assert o["ATTH"]["B"]["rule"] is None and o["KMANY"]["U"]["rule"] is None
     for col, fams in o.items():
         for fam, e in fams.items():
@@ -396,4 +400,50 @@ def test_ood_beside_refuses_rows_without_a_table():
     chk = ood_check()
     del chk["sets"]["OOD-DFAR"]
     with pytest.raises(ValueError, match="OOD-DFAR oracle table for R"):
+        A.ood_beside(ood_summary(), chk, OOD_SHA)
+
+
+def test_ood_beside_ties_name_the_first_rule_in_th_order():
+    o = A.ood_beside(ood_summary(), ood_check(), OOD_SHA)
+    assert (o["ENTS"]["R"]["rule"], o["ENTS"]["R"]["rule_value"]) == ("O2", 0.60)
+
+
+def test_ood_beside_refuses_a_rows_sha_not_64_characters():
+    sha = "a" * 65
+    with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
+        A.ood_beside(ood_summary(), ood_check(sha=sha), sha)
+
+
+def test_ood_beside_refuses_rows_not_counted_by_the_table():
+    """Rows dropped or added on the same file (rows n != the table's n) are refused, as are tables with no rows."""
+    chk = ood_check()
+    chk["sets"]["OOD-ATTH"]["oracles"]["R"]["n"] = 4
+    with pytest.raises(ValueError, match="OOD-ATTH R: check.json's table has n 4, the rows have 3 items"):
+        A.ood_beside(ood_summary(), chk, OOD_SHA)
+    chk = ood_check()
+    chk["sets"]["OOD-ATTH"]["oracles"]["R"]["n"] = 2
+    with pytest.raises(ValueError, match="OOD-ATTH R: check.json's table has n 2, the rows have 3 items"):
+        A.ood_beside(ood_summary(), chk, OOD_SHA)
+    with pytest.raises(ValueError, match="the rows have 0 items"):
+        A.ood_beside({"sets": {}}, ood_check(), OOD_SHA)
+
+
+def test_ood_beside_refuses_rows_outside_ood_fams():
+    s = ood_summary()
+    s["sets"]["OOD-NEW"] = s["sets"]["OOD-DFAR"]
+    with pytest.raises(ValueError, match="rows outside skill.OOD_FAMS: OOD-NEW$"):
+        A.ood_beside(s, ood_check(), OOD_SHA)
+    s = ood_summary()
+    s["sets"]["OOD-DFAR"]["family"]["P"] = s["sets"]["OOD-DFAR"]["family"]["R"]
+    with pytest.raises(ValueError, match="rows outside skill.OOD_FAMS: OOD-DFAR P$"):
+        A.ood_beside(s, ood_check(), OOD_SHA)
+
+
+def test_ood_beside_refuses_a_reading_that_is_not_a_number():
+    chk = ood_check()
+    chk["sets"]["OOD-DFAR"]["oracles"]["R"] = {"n": 1, "U-TIGHTSPAN": None}
+    with pytest.raises(ValueError, match="OOD-DFAR R: check.json's readings of U-TIGHTSPAN are not numbers"):
+        A.ood_beside(ood_summary(), chk, OOD_SHA)
+    chk["sets"]["OOD-DFAR"]["oracles"]["R"] = {"n": 1, "U-TIGHTSPAN": True}
+    with pytest.raises(ValueError, match="readings of U-TIGHTSPAN are not numbers"):
         A.ood_beside(ood_summary(), chk, OOD_SHA)
