@@ -325,13 +325,16 @@ OOD_SHA = "ab" * 32
 
 def ood_check(sha=OOD_SHA):
     """A hand check.json: OOD-ATTH's F table holds S-1's marks (SURFa 0.905, O13a 0.762) above every cheap rule, R's
-    table holds rules barred on other families above its own, U's holds only rules barred elsewhere."""
+    table holds rules barred on other families above its own, U's holds only rules barred elsewhere. OOD-VALH's F
+    table has cheap rules above every mark, the largest (O4) sorting before T and SURF by name."""
     return {"evals_sha256": {"k_eval_ood.jsonl": sha, "k_eval_id.jsonl": "cd" * 32},
             "sets": {"OOD-ATTH": {"oracles": {
                 "F": {"n": 4, "O2": 0.30, "O4": 0.40, "T": 0.55, "SURFe": 0.50, "SURFa": 0.905, "O13a": 0.762},
                 "R": {"n": 3, "O2": 0.20, "U-TIGHTSPAN": 0.82, "O4": 0.99, "O1": 0.95, "SURFa": 0.97},
                 "U": {"n": 2, "O4": 0.70, "O13e": 0.88}}},
-                "OOD-DFAR": {"oracles": {"R": {"n": 1, "U-TIGHTSPAN": 0.92, "O2": 0.10}}}}}
+                "OOD-DFAR": {"oracles": {"R": {"n": 1, "U-TIGHTSPAN": 0.92, "O2": 0.10}}},
+                "OOD-VALH": {"oracles": {
+                    "F": {"n": 2, "O4": 0.97, "T": 0.95, "SURF": 0.40, "SURFa": 0.905, "O13a": 0.762}}}}}
 
 
 def ood_summary():
@@ -356,6 +359,9 @@ def test_ood_beside_prints_the_rule_and_for_f_the_mark():
     assert (r["lik"], r["n"]) == (1.0, 3)
     assert o["DFAR"]["R"] == {"lik": 0.25, "n": 1, "rule": "U-TIGHTSPAN", "rule_value": 0.92, "mark": None,
                               "mark_value": None}
+    v = o["VALH"]["F"]
+    assert (v["rule"], v["rule_value"]) == ("O4", 0.97)
+    assert (v["mark"], v["mark_value"]) == ("SURFa", 0.905)
 
 
 def test_ood_beside_none_where_no_barred_rule_and_no_mark_off_f():
@@ -374,4 +380,20 @@ def test_ood_beside_refuses_check_json_of_other_ood_rows():
     chk = ood_check()
     del chk["evals_sha256"]["k_eval_ood.jsonl"]
     with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
+        A.ood_beside(ood_summary(), chk, OOD_SHA)
+    with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
+        A.ood_beside(ood_summary(), chk, None)
+    with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
+        A.ood_beside(ood_summary(), ood_check(sha="AB" * 32), "AB" * 32)
+
+
+def test_ood_beside_refuses_rows_without_a_table():
+    """Rows of a family with no oracle table in check.json are refused, so rule None reads only as no barred rule."""
+    chk = ood_check()
+    del chk["sets"]["OOD-ATTH"]["oracles"]["R"]
+    with pytest.raises(ValueError, match="OOD-ATTH oracle table for R"):
+        A.ood_beside(ood_summary(), chk, OOD_SHA)
+    chk = ood_check()
+    del chk["sets"]["OOD-DFAR"]
+    with pytest.raises(ValueError, match="OOD-DFAR oracle table for R"):
         A.ood_beside(ood_summary(), chk, OOD_SHA)
