@@ -12,10 +12,12 @@ every contrast at seeds 101-105; S021's OWN BASE CHECK (2026-11-21: base2m8 agai
 by B1's bar) holds back H1 alone when it flags. The SIA family is read only when every family contrast's look 1 is complete (or with
 --pool-record, a closed pool's recorded outcome: SCREENS2 POOLED SIA CHECK ACROSS LOOKS), its pooled check run ONCE.
 --look2-out writes the extension record screens2_reg.LOOK2_FILE wants, with an EMPTY "entry": a person fills in the
-dated entry that records this reading, then commits it (check2 refuses seeds 106-110 until then).
-look2: each extending contrast at k 10, after its replays (base2_s101_rp<n> and its ARM REPLAYS against their s101 runs
-by B1's bar at k 1) and with one fingerprint per pair (a reference rerun <ref>_rr<n> at the arm's fingerprint is used
-when the first run's differs); a missing or failed replay, or a pair across fingerprints, leaves that contrast unread.
+dated entry that records this reading, then commits it (check2 refuses seeds 106-110 until then). It carries each
+replayed run's REPLAY ANCHOR ("replay_anchors", critique round 6: its lowest look-1 seed that was scored).
+look2: each extending contrast at k 10, after its replays (base2's and its ARM REPLAYS, <anchor>_rp<n> against their
+anchor runs by B1's bar at k 1) and with one fingerprint per pair (a reference rerun <ref>_rr<n> at the arm's
+fingerprint is used when the first run's differs); a missing or failed replay, or a pair across fingerprints, leaves
+it unread.
 Every replay is read, not only the last, and each fingerprint the contrast's look-2 runs used needs one inside the bar.
 Then Holm over the 19 contrasts' final p (look-2 contrasts at their stagewise p), only once all 19 are final.
 A GAP run (B9 as C9: E2's policy) ends its seed: look 1 is complete when every run has ended, and the seed is left out.
@@ -50,8 +52,24 @@ def values(runs: str, name: str) -> dict | None:
 
 def gap(runs: str, name: str) -> bool:
     """A GAP run (DEVIATION 1 (3): a second crash or cut): B9 as C9, E2's policy, "logged and the stage decides
-    without it". Its seed leaves the contrasts that use the run, as a diverged BASE seed does (k1 4 spends at 4/10)."""
+    without it". Its seed leaves the contrasts that use the run, as a diverged BASE seed does (k1 4 spends at 4/10).
+    A run that DIVERGED and is also a GAP reads as diverged at both looks (C7; batch 1's analyze.final reads DIVERGED
+    first; critique round 6, LOW-2)."""
+    if os.path.exists(os.path.join(runs, name, "DIVERGED")):
+        return False
     return os.path.exists(os.path.join(runs, name, "GAP"))
+
+
+def anchor(runs: str, run101: str) -> str | None:
+    """REPLAY ANCHOR (critique round 6, MEDIUM-1; SCREENS2.txt CHANGES AFTER CRITIQUE (ROUND 6)): the run a replay of
+    run101's stem replays and is read against, its lowest look-1 seed (101-105) at which it was scored: s101 unless a
+    GAP or a divergence ended s101. None when no look-1 seed of it was scored."""
+    stem = run101.rsplit("_s", 1)[0]
+    for s in A2.LOOK_SEEDS[1]:
+        v = values(runs, f"{stem}_s{s}")
+        if v is not None and not v.get("diverged"):
+            return f"{stem}_s{s}"
+    return None
 
 
 def complete(runs: str, vals: tuple, seeds) -> bool:
@@ -168,6 +186,8 @@ def look1(runs: str, runs1: str, g: dict, e3: dict, part3: dict, pool_record: di
     fam = {c: r for c, r in out["contrasts"].items() if r["family"] and r["readings"]}
     out["holm_provisional"] = A2.holm19({c: r["readings"]["CHAT"]["p_two_sided"] for c, r in fam.items()})
     out["extends"] = [c for c, r in out["contrasts"].items() if r["family"] and r["extends"]]
+    tg = {"extends": out["extends"], "picks": g, "engine2": out["engine2"]}
+    out["replay_anchors"] = {x: a for x in R.replay_runs(tg) if (a := anchor(runs, x)) is not None}
     d = [out["contrasts"].get(f"S018 D{i}", {}) for i in (1, 2, 3)]
     if all(x.get("final") for x in d):
         out["S018_depth_inputs"] = [x["verdict"] for x in d]       # with D3's onset and IND (analyze2_b6) -> depth()
@@ -180,16 +200,24 @@ def fp_key(runs: str, name: str):
 
 
 def replays_ok(runs: str, contrast: str, look1_rec: dict, e3: dict, used=()) -> tuple[bool, list]:
-    """LOOK-2 ENVIRONMENT and ARM REPLAYS: base2_s101 and this contrast's arm (and non-base2 reference) each have
-    replays <run>_rp<n> read by B1's bar at k 1 against its s101 run. EVERY scored replay is read and listed (critique
-    round 5, finding 2: the last one alone hid an earlier FLAG): one outside the bar is a FLAG for the contrast until a
-    dated entry resolves it (look1_rec["replay_resolved"] {replay: entry}, filled in by a person), and each fingerprint
-    in used (the contrast's look-2 runs') needs a replay inside the bar, or resolved, at it. A GAP replay is listed only."""
-    g, resolved = look1_rec["picks"], look1_rec.get("replay_resolved") or {}
+    """LOOK-2 ENVIRONMENT and ARM REPLAYS: base2 and this contrast's arm (and non-base2 reference) each have replays
+    <anchor>_rp<n> read by B1's bar at k 1 against their REPLAY ANCHOR (anchor(): s101 unless a GAP or a divergence
+    ended it; critique round 6, MEDIUM-1). EVERY scored replay is read and listed (critique round 5, finding 2: the
+    last one alone hid an earlier FLAG): one outside the bar is a FLAG for the contrast until a dated entry resolves it
+    (look1_rec["replay_resolved"] {replay: entry}, filled in by a person; an empty or non-text entry resolves nothing,
+    round 6, LOW-1), and each fingerprint in used (the contrast's look-2 runs') needs a replay inside the bar, or
+    resolved, at it. A GAP replay is listed only."""
+    g = look1_rec["picks"]
+    resolved = {k: v for k, v in (look1_rec.get("replay_resolved") or {}).items() if isinstance(v, str) and v.strip()}
     a, r = R.runs_of(contrast, g, look1_rec["engine2"], 101)
     need = ["base2_s101", a] + ([r] if r != "base2_s101" else [])
     notes, ok = [], True
-    for run in need:
+    for s101 in need:
+        run = anchor(runs, s101)
+        if run is None:
+            notes.append(f"{s101}: no look-1 seed of it was scored, so its replay has no anchor (REPLAY ANCHOR)")
+            ok = False
+            continue
         reps = sorted((int(x.rsplit("_rp", 1)[1]), x) for x in os.listdir(runs) if x.startswith(run + "_rp"))
         ov, read, seen = values(runs, run), 0, set()
         for _, name in reps:
@@ -275,7 +303,13 @@ def look2(runs: str, look1_rec: dict, e3: dict, part3: dict) -> dict:
     else:
         out["holm_withheld"] = {"why": "Holm runs once, over all 19 contrasts' final p (B7)", "not_final": short,
                                 "unread": sorted(out["unread"])}
+        out["holm_withheld"]["look2_notes"] = {c: HOLM_WITHHELD for c, r in out["contrasts"].items()
+                                               if r["verdict"] == "NOMINATE"}     # B7's ledger label (round 6, LOW-4)
     return out
+
+
+HOLM_WITHHELD = ("Holm withheld until all 19 are final; structural: a look-2 p is at least 0.031, so this contrast "
+                 "holds under Holm only if every other contrast is rejected first (B7)")
 
 
 def main(argv=None) -> int:
@@ -295,7 +329,8 @@ def main(argv=None) -> int:
             if a.look2_out and not out.get("flag"):
                 with open(a.look2_out, "w") as f:
                     f.write(json.dumps({"extends": out["extends"], "picks": out["picks"], "engine2": out["engine2"],
-                                        "entry": ""}, indent=1, sort_keys=True) + "\n")
+                                        "replay_anchors": out["replay_anchors"], "entry": ""}, indent=1,
+                                       sort_keys=True) + "\n")
         else:
             out = look2(a.runs, json.load(open(a.look1)), e3, part3)
     except AN.Refused as e:

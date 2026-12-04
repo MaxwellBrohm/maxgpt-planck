@@ -95,6 +95,23 @@ def test_fingerprint_gate(tmp_path):
     assert FP.main(["same", str(tmp_path / "base2_s101_rp1"), str(tmp_path / "s019_acd_g2_s101_rp1")]) == 1
 
 
+def test_fingerprint_gate_reads_the_replay_anchor(tmp_path, monkeypatch):
+    """REPLAY ANCHOR (critique round 6, MEDIUM-1): when the committed extension record names base2_s102 as the anchor
+    of base2_s101, a look-2 run needs a SCORED replay of base2_s102 at its fingerprint; base2_s101's no longer serves."""
+    import screens2_reg as R
+    rec = tmp_path / "look2_extends.json"
+    rec.write_text(json.dumps({"extends": ["S010"], "picks": {}, "engine2": {}, "entry": "LOOK 1 READING (test)",
+                               "replay_anchors": {"base2_s101": "base2_s102"}}))
+    monkeypatch.setattr(R, "LOOK2_FILE", str(rec))
+    root, a = tmp_path / "runs", {"commit": "a", "torch": "2"}
+    put_run(root, "base2_s106", a, False)
+    put_run(root, "base2_s101_rp1", a)
+    ok, why = FP.gate(str(root), "base2_s106")
+    assert not ok and "no SCORED replay of base2_s102" in why
+    put_run(root, "base2_s102_rp1", a)
+    assert FP.gate(str(root), "base2_s106")[0]
+
+
 def test_fingerprint_resume_flag(tmp_path):
     assert FP.write(str(tmp_path / "r"), {"commit": "a"}) == 0 and FP.write(str(tmp_path / "r"), {"commit": "a"}) == 0
     assert FP.write(str(tmp_path / "r"), {"commit": "b"}) == 4

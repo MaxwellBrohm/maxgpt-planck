@@ -59,8 +59,8 @@ MUTANTS_SCREENS2B = [
     ("r_d2_ref_base", REG, '"S018 D2": ("S018.smear7", "S018.base7", "SIA")', '"S018 D2": ("S018.smear7", "BASE", "SIA")', TL),
     ("r_s017_new_init", REG, '"S017": ("S017.span", "BASE", "SIA")', '"S017": ("S017.span", "BASE", "new init")', TL),
     ("r_seed106_free", REG, "    return seed in SEEDS_L2 and bool(look2) and name in look2_runs(look2)", "    return seed in SEEDS_L2", TL),
-    ("r_replay_any", REG, 'return seed == 101 and m["run"].endswith("_s101") and bool(look2) and m["run"] in replay_targets(look2)',
-     "return seed == 101", TL),
+    ("r_replay_any", REG, 'return seed == int(m["seed"]) and bool(look2) and m["run"] in replay_targets(look2)',
+     'return seed == int(m["seed"])', TL),      # re-anchored 2026-12-03 (critique round 6: the REPLAY ANCHOR)
     ("r_rerun_arms", REG, '        return seed in SEEDS_L2 and bool(look2) and m["run"] in references(look2, seed)',
      '        return seed in SEEDS_L2 and bool(look2) and m["run"] in look2_runs(look2)', TL),
     ("r_arms_first", REG, "        for r in [p[1] for p in pairs] + [p[0] for p in pairs]:",

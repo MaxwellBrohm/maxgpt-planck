@@ -84,6 +84,31 @@ def test_look2_runs_replays_and_plan(scratch, monkeypatch):
     assert not R.allowed_seed("s019_acd_g2_s106_rr1", 106, R.load_look2())      # an arm never does
 
 
+def test_replay_anchors_in_the_record(scratch, monkeypatch):
+    """REPLAY ANCHOR (critique round 6, MEDIUM-1): the extension record's replay_anchors (analyze2's look 1 writes them)
+    move a run's replays to its lowest scored look-1 seed; the plan replays the anchor, check2 allows that replay at
+    its seed and refuses the s101 one, and an anchor that is not the same run at a look-1 seed is refused."""
+    tmp_path, s2 = scratch
+    s2.main(["build"])
+    assert s2.main(["seeds", "--pick", *[f"{k}={g}" for k, g in PICKS.items()]]) == 0
+    p = write_look2(tmp_path, monkeypatch, ["S019 E1", "S013 hc4"])
+    d = {**json.loads(p.read_text()),
+         "replay_anchors": {"base2_s101": "base2_s102", "s019_acd_g2_s101": "s019_acd_g2_s103"}}
+    p.write_text(json.dumps(d))
+    lk = R.load_look2()
+    assert R.allowed_seed("base2_s102_rp1", 102, lk) and R.allowed_seed("s019_acd_g2_s103_rp1", 103, lk)
+    assert not R.allowed_seed("base2_s101_rp1", 101, lk) and not R.allowed_seed("s019_acd_g2_s101_rp1", 101, lk)
+    assert s2.main(["look2"]) == 0
+    assert runs(tmp_path, "screens2_look2")[:5] == ["base2_s102_rp1", "s019_acd_g2_s103_rp1", "s019_ac_g1_s101_rp1",
+                                                    "s013_hc4_g1_s101_rp1", "base2v8_s101_rp1"]
+    assert all(L2.check2(x, P) == [] for x in L2.all_configs2())
+    f = L.flat(L.resolve(L2.find2("base2_s102_rp1")[0]))
+    assert f["seed"] == 102 and f["out_dir"].endswith("runs/SCREENS2/base2_s102_rp1")
+    for bad in ({"base2_s101": "base2_s106"}, {"base2_s101": "base2v8_s102"}, {"base2_s102": "base2_s103"}):
+        p.write_text(json.dumps({**d, "replay_anchors": bad}))
+        with pytest.raises(ValueError, match="REPLAY ANCHOR"):
+            R.load_look2()
+
 def test_look2_needs_a_recorded_extension(scratch, monkeypatch):
     tmp_path, s2 = scratch
     write_look2(tmp_path, monkeypatch, [])

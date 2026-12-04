@@ -259,3 +259,124 @@ def test_a_closed_pool_record_is_read_and_never_reopened(tmp_path, monkeypatch):
     assert called == [] and out["pooled_sia_check"]["from_record"] and out["pooled_sia_check"]["outcome"] == fail
     c = out["contrasts"]["S011"]
     assert Z.A2.POOLED in c["labels"] and c["readings"]["CHAT"]["sd_rel"] == 0.004
+
+def s010_read(runs, rec, **extra):
+    """S010's look-2 reading, asserted read (not left unread) first."""
+    o = Z.look2(runs, {**rec, **extra}, E3, P3)
+    assert "S010" in o["contrasts"], o["unread"].get("S010")
+    return o, o["contrasts"]["S010"]
+
+def diverged_run(runs, name, fp=None, gap_too=False):
+    """A run that DIVERGED (C7): DIVERGED in its directory (gap_too: GAP as well, a DIVERGED+GAP run)."""
+    d = os.path.join(runs, name)
+    os.makedirs(d, exist_ok=True)
+    for f in ("DIVERGED",) + (("GAP",) if gap_too else ()):
+        open(os.path.join(d, f), "w").close()
+    if fp:
+        with open(os.path.join(d, "fingerprint.json"), "w") as f:
+            f.write(json.dumps({"commit": fp, "code_list_sha256": "x"}))
+
+def test_a_replay_is_read_against_its_anchor(tmp_path):
+    """REPLAY ANCHOR (critique round 6, MEDIUM-1): a GAP at base2_s101 (or a divergence at the arm's s101) moves that
+    run's replays to its lowest scored look-1 seed; the look-1 record and the extension record name the anchors, look 2
+    reads the replays against them, and a replay of the GAP run itself is not read. No scored look-1 seed: no anchor."""
+    split = [-0.01, -0.01, -0.01, -0.01, 0.005]
+    runs, runs1 = tree(tmp_path, skip=("base2_s101",))
+    gap_run(runs, "base2_s101", "c1")
+    for i, s in enumerate((101, 102, 103, 104, 105)):
+        put(runs, f"s010_relu2_g1_s{s}", split[i], i + 3, "c1")
+    rec = Z.look1(runs, runs1, G, E3, P3)
+    assert rec["extends"] == ["S010"] and rec["contrasts"]["S010"]["gap_seeds"] == [101]
+    assert rec["replay_anchors"] == {"base2_s101": "base2_s102", "s010_relu2_g1_s101": "s010_relu2_g1_s101"}
+    p = tmp_path / "look2.json"
+    assert Z.main(["look1", "--runs", runs, "--runs1", runs1, "--picks", str(write_picks(tmp_path)),
+                   "--look2-out", str(p)]) == 0
+    assert json.load(open(p)).get("replay_anchors") == rec["replay_anchors"]
+    put(runs, "base2_s101_rp1", 0.0, 0, "c2")              # a replay of the GAP run itself: nothing to read it against
+    put(runs, "s010_relu2_g1_s101_rp1", -0.01, 3, "c2")
+    for i, s in enumerate(R.SEEDS_L2):
+        put(runs, f"base2_s{s}", 0.0, i + 5, "c2")
+        put(runs, f"s010_relu2_g1_s{s}", -0.008, i + 8, "c2")
+    u = Z.look2(runs, rec, E3, P3)["unread"]["S010"]
+    assert "base2_s102: no scored replay (LOOK-2 ENVIRONMENT / ARM REPLAYS)" in u["replays"]
+    put(runs, "base2_s102_rp1", 0.0, 1, "c2")
+    _, c = s010_read(runs, rec)
+    assert [n["replay"] for n in c["replays"]] == ["base2_s102_rp1", "s010_relu2_g1_s101_rp1"] and c["final"]
+    runs, runs1 = tree(tmp_path / "b")
+    for i, s in enumerate((101, 102, 103, 104, 105)):
+        put(runs, f"s010_relu2_g1_s{s}", split[i], i + 3, "c1")
+    diverged_run(runs, "s010_relu2_g1_s101", "c1")
+    rec = Z.look1(runs, runs1, G, E3, P3)
+    assert rec["extends"] == ["S010"] and "UNSTABLE" in rec["contrasts"]["S010"]["labels"]
+    assert rec["replay_anchors"] == {"base2_s101": "base2_s101", "s010_relu2_g1_s101": "s010_relu2_g1_s102"}
+    for s in (101, 102, 103, 104, 105):
+        gap_run(runs, f"s012_top_g1_s{s}")
+    for r in ("base2_s101", "base2v8_s101"):                 # S012's other two runs have their replays
+        put(runs, f"{r}_rp1", 0.0, 0, "c1")
+    ok, notes = Z.replays_ok(runs, "S012", {"picks": G, "engine2": dict(L2.ENGINE2)}, E3)
+    assert [n["replay"] for n in notes if isinstance(n, dict)] == ["base2_s101_rp1", "base2v8_s101_rp1"]
+    assert not ok and ("s012_top_g1_s101: no look-1 seed of it was scored, so its replay has no anchor (REPLAY ANCHOR)"
+                       in notes)
+
+def test_look2_reference_gap_and_a_look1_gap_carried(tmp_path):
+    """Critique round 6, F1 (NOT CONFIRMED, two test gaps): a GAP on a look-2 REFERENCE run ends its seed as an arm's
+    does, and a contrast whose look 1 lost a seed to a GAP spends look 2 at its own k1 4 (bounds(df, 4, k2))."""
+    runs, rec = ext_tree(tmp_path)
+    gap_run(runs, "base2_s108", "c2")
+    _, c = s010_read(runs, rec)
+    assert c["gap_seeds"] == [108] and 108 not in c["seeds"] and c["readings"]["CHAT"]["need"] == 8 and c["final"]
+    split = [-0.01, -0.01, -0.01, -0.01, 0.005]
+    runs, runs1 = tree(tmp_path / "b", skip=("base2_s104",))
+    gap_run(runs, "base2_s104", "c1")
+    for i, s in enumerate((101, 102, 103, 104, 105)):
+        put(runs, f"s010_relu2_g1_s{s}", split[i], i + 3, "c1")
+    rec = Z.look1(runs, runs1, G, E3, P3)
+    assert rec["extends"] == ["S010"] and rec["contrasts"]["S010"]["seeds"] == [101, 102, 103, 105]
+    put(runs, "base2_s101_rp1", 0.0, 0, "c2")
+    put(runs, "s010_relu2_g1_s101_rp1", -0.01, 3, "c2")
+    for i, s in enumerate(R.SEEDS_L2):
+        put(runs, f"base2_s{s}", 0.0, i + 5, "c2")
+        put(runs, f"s010_relu2_g1_s{s}", -0.008, i + 8, "c2")
+    _, c = s010_read(runs, rec)
+    ch = c["readings"]["CHAT"]
+    assert c["seeds"] == [101, 102, 103, 105, 106, 107, 108, 109, 110] and c["gap_seeds"] == [104]
+    assert abs(ch["c"] - Z.A2.Q.bounds(ch["df"], 4, 9)["c2"]) < 1e-12
+    assert abs(ch["c"] - Z.A2.Q.bounds(ch["df"], 5, 9)["c2"]) > 1e-4
+
+def test_a_gap_replay_and_a_resolved_one(tmp_path):
+    """Critique round 6, F2 (NOT CONFIRMED, three test gaps) and LOW-1: a GAP replay is listed and never blocks; a FLAG
+    replay that a dated entry resolves is listed with that entry and counts at its fingerprint; an empty, blank or
+    non-text entry resolves nothing (as check2 wants the extension record's entry filled)."""
+    runs, rec = ext_tree(tmp_path, arm_fp="c3", rep_fp="c3")
+    gap_run(runs, "base2_s101_rp2", "c3")
+    _, c = s010_read(runs, rec)
+    assert {"run": "base2_s101", "replay": "base2_s101_rp2", "gap": True} in c["replays"]
+    sd = E3["replay"]["F(CHAT)"]["sigma_rep_rel"]
+    put(runs, "base2_s101_rp1", 8 * sd, 0, "c3")          # outside the bar: base2's only scored replay at c3
+    for bad in ({}, {"base2_s101_rp1": ""}, {"base2_s101_rp1": None}, {"base2_s101_rp1": "  "}, {"base2_s101_rp1": 1}):
+        assert "S010" in Z.look2(runs, {**rec, "replay_resolved": bad}, E3, P3)["unread"], bad
+    _, c = s010_read(runs, rec, replay_resolved={"base2_s101_rp1": "A DATED ENTRY"})
+    note = [n for n in c["replays"] if isinstance(n, dict) and n.get("replay") == "base2_s101_rp1"]
+    assert note[0].get("resolved_by") == "A DATED ENTRY" and note[0]["flag"] and note[0]["fingerprint"][0] == "c3"
+
+def test_a_diverged_gap_run_reads_as_diverged(tmp_path):
+    """Critique round 6, LOW-2: a run that DIVERGED and is also a GAP reads as diverged (+inf, C7) at both looks, as
+    batch 1's analyze.final reads it; it is never dropped as a GAP seed."""
+    runs, runs1 = tree(tmp_path, {"s011_mult_g1": -0.006})
+    diverged_run(runs, "s011_mult_g1_s103", "c1", gap_too=True)
+    s11 = Z.look1(runs, runs1, G, E3, P3)["contrasts"]["S011"]
+    assert s11["gap_seeds"] == [] and 103 in s11["seeds"] and "UNSTABLE" in s11["labels"]
+    runs, rec = ext_tree(tmp_path / "b")
+    diverged_run(runs, "s010_relu2_g1_s107", "c2", gap_too=True)
+    _, c = s010_read(runs, rec)
+    assert c["gap_seeds"] == [] and 107 in c["seeds"] and "UNSTABLE" in c["labels"] and c["verdict"] != "NOMINATE"
+
+def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path):
+    """Critique round 6, LOW-4: while Holm is withheld (a family contrast not final), a look-2 NOMINATE still carries
+    B7's structural label (its p is at least 0.031), so its ledger row has it even if Holm never runs."""
+    runs, rec = ext_tree(tmp_path)
+    o = Z.look2(runs, rec, E3, P3)
+    assert o["contrasts"]["S010"]["verdict"] == "NOMINATE" and "holm" in o and "holm_withheld" not in o
+    o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
+    assert "holm" not in o and o["holm_withheld"]["not_final"] == ["S009"]
+    assert o["holm_withheld"]["look2_notes"] == {"S010": Z.HOLM_WITHHELD} and "at least 0.031" in Z.HOLM_WITHHELD

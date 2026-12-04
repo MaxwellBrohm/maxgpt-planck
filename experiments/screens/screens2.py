@@ -153,8 +153,9 @@ def run_config(name: str, p: dict, note: str) -> str:
 
 
 def replay(run: str, n: int, p: dict, kind: str = "rp") -> str:
-    """<run>_rp<n>: an s101 run's own keys under a replay name (LOOK-2 ENVIRONMENT, ARM REPLAYS); kind "rr": <run>_rr<n>,
-    a look-2 reference run again, to pair at an extending arm's fingerprint (LOOK-2 ENVIRONMENT)."""
+    """<run>_rp<n>: a replayed run's own keys under a replay name (LOOK-2 ENVIRONMENT, ARM REPLAYS: its s101 run, or its
+    REPLAY ANCHOR, critique round 6); kind "rr": <run>_rr<n>, a look-2 reference run again, to pair at an extending
+    arm's fingerprint (LOOK-2 ENVIRONMENT)."""
     src = L2.find2(run)
     if len(src) != 1:
         sys.exit(f"{kind}: {run} has {len(src)} configs (its own config must exist)")
