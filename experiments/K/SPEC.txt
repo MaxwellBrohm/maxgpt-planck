@@ -1214,3 +1214,10 @@ STATUS OF K MODELS
      on one torch thread, so check.json is the same bytes on every run (at 4 threads a CPU backward added its terms
      in a varying order). (c) kpreflight.py refuses a run whose eval files are not the ones evals/manifest.json
      names or not the ones gen.py check read. No design, metric, bar, rule, seed, arm, run or hour figure changes.
+     [2026-12-04, the same fix's second pass, before any K run] (d) check.json is tied to every file it read, not
+     the eval files alone: gen.py check fails when a SKILL, FACT or K5 file is not the one its directory's
+     manifest.json names, or when a data file changes while it runs, and it records the sha256 of every stream
+     manifest it read and of every eval file as read before the check; kpreflight.py refuses a run whose stream
+     files are not their manifests', whose stream directory has no manifest, or whose manifests are not the ones
+     gen.py check read (a SKILL or FACT shard cut after the check passed it until now). No data file, pin, design,
+     metric, bar, rule, seed, arm, run or hour figure changes.

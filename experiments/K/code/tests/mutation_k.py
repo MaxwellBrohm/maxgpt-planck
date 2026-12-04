@@ -14,7 +14,8 @@ is INVALID. The unmutated copy runs first and must be green.
   three of the round's own). K3 round 15: 271 (20 new: REVIEW 16b's T-1 to T-5 survivors of these files, its
   r16_lang_share_unnormalized, and four of the round's own). K round 2 (2026-12-04): 302 (8 new kr2_, the round's
   split draw and the gate's one thread; f_kind_tie_not_flipped retired for kr2_nested_carry_off; nested_inner_not_exact
-  retargeted).
+  retargeted). K round 2, second pass (2026-12-04): 308 (6 new kr2b_: check.json tied to the stream files, the
+  gate's try/finally, the carry's clamp; kr2_check_threads_not_restored and kr2_check_evals_sha_off retargeted).
   K3 round 9 (REVIEW 10b R-1: a full run stopped when the Mac slept): --log FILE appends each mutant's verdict line as
   it finishes (flushed and synced) and, on a restart with the same FILE, skips every mutant the file already holds as
   killed or SURVIVED (an INVALID one, a timeout among them, runs again). Run it under caffeinate -i.
@@ -809,11 +810,28 @@ M = [
      "        rem = rem\n", [RF], "nested's carry read nowhere: F's kind off by one over odd follow groups"),
     ("kr2_check_threads_unpinned", "check_k.py", "        torch.set_num_threads(1) ", "        torch.set_num_threads(nt) ",
      [GE], "the cue gate at the caller's torch thread count (4 on the PC plan: its numbers move run to run)"),
-    ("kr2_check_threads_not_restored", "check_k.py", "        torch.set_num_threads(nt) ", "        pass ", [GE],
-     "the check leaves its caller on one thread"),
-    ("kr2_check_evals_sha_off", "check_k.py", 'out["evals_sha256"] = {os.path.basename(p): K.sha256_file(p)',
-     'out["evals_sha256"] = {os.path.basename(p): K.sha256_file(p)[:16]', [GE],
+    ("kr2_check_threads_not_restored", "check_k.py", "        finally:\n            torch.set_num_threads(nt)\n",
+     "        finally:\n            pass\n", [GE], "the check leaves its caller on one thread"),
+    ("kr2_check_evals_sha_off", "check_k.py", 'out["evals_sha256"] = {os.path.basename(k): v for k, v in h0.items()',
+     'out["evals_sha256"] = {os.path.basename(k): v[:16] for k, v in h0.items()', [GE],
      "check.json does not name the eval files it read"),
+    # 2026-12-04 (K round 2, second pass): check.json tied to the stream files too; the carry's clamp
+    ("kr2b_check_data_manifests_off", "check_k.py", '    out["data_manifests"] = m0 ', '    out["data_manifests"] = {} ',
+     [GE], "check.json does not name the stream manifests it read"),
+    ("kr2b_check_streams_unread", "check_k.py", '    out["fails"] += streams_fails(root, strict=False, hashes=h0)\n',
+     '    out["fails"] += []\n', [GE], "gen.py check passes a stream file that is not its manifest's"),
+    ("kr2b_check_change_ignored", "check_k.py", "if data_hashes(root) != h0 or stream_manifests(root) != m0:",
+     "if False:", [GE], "a file changed while the check read the root passes"),
+    ("kr2b_check_evals_after_read", "check_k.py", "v in h0.items()      # K round 2: the eval files it read,",
+     "v in data_hashes(root).items()      # K round 2: the eval files it read,", [GE],
+     "evals_sha256 hashed after the check, not from the bytes it read (its verifier's nit)"),
+    ("kr2b_check_threads_no_finally", "check_k.py", "        finally:\n            torch.set_num_threads(nt)\n",
+     "        except BaseException:\n            raise\n        torch.set_num_threads(nt)\n", [GE],
+     "a gate that raises leaves its caller on one thread (its verifier's nit: no try/finally)"),
+    ("kr2b_carry_unclamped", "skill.py",
+     "adj = [min(Fraction(1), max(Fraction(0), w - c)) if w else Fraction(0) for w, c in zip(rem, carry)]",
+     "adj = [w - c if w else Fraction(0) for w, c in zip(rem, carry)]", [SK],
+     "the carry's clamp off (its verifier's v_carry_unclamped; equivalent on the data's inputs, killed on counts())"),
 ]
 
 

@@ -160,11 +160,62 @@ def evals_fails(root: str, checked: dict | None = None) -> list[str]:
     return bad
 
 
+STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa", "*/fact_k5")       # each written with its manifest.json (gen.py)
+
+
+def stream_dirs(root: str) -> list[str]:
+    """The SKILL, FACT and K5 stream directories of a data root, relative to it ("skill", "FH/fact_bio", ...)."""
+    return sorted({os.path.relpath(d, root) for p in STREAM_DIRS for d in glob.glob(os.path.join(root, p))
+                   if os.path.isdir(d)})
+
+
+def data_hashes(root: str) -> dict:
+    """sha256 of every data file gen.py check reads, by path relative to root: the stream files and the eval files."""
+    dirs = stream_dirs(root) + (["evals"] if os.path.isdir(os.path.join(root, "evals")) else [])
+    return {f"{rel}/{os.path.basename(p)}": K.sha256_file(p) for rel in dirs for p in
+            sorted(glob.glob(os.path.join(root, rel, "*.bin")) + glob.glob(os.path.join(root, rel, "*.jsonl")))}
+
+
+def stream_manifests(root: str) -> dict:
+    """{stream directory: sha256 of its manifest.json} for every stream directory that has one."""
+    return {rel: K.sha256_file(os.path.join(root, rel, "manifest.json")) for rel in stream_dirs(root)
+            if os.path.isfile(os.path.join(root, rel, "manifest.json"))}
+
+
+def streams_fails(root: str, checked: dict | None = None, strict: bool = True, hashes: dict | None = None) -> list:
+    """K round 2, second pass (2026-12-04; its verifier: a SKILL or FACT shard cut after gen.py check still passed
+    kpreflight, as check.json named the eval files only): every skill, fact and K5 file is the file its directory's
+    manifest.json names (sha256), every file a manifest names is there and no other .bin or .jsonl is; with `checked`
+    (check.json's data_manifests), the manifests are the ones gen.py check read. strict (kpreflight): every stream
+    directory has a manifest and the root has a SKILL stream; gen.py check (strict False) compares the directories
+    that have one. hashes: data_hashes(root), when the caller has them."""
+    hashes = data_hashes(root) if hashes is None else hashes
+    have, bad = stream_manifests(root), []
+    for rel in stream_dirs(root):
+        if rel not in have:
+            bad += [f"data: {rel} has no manifest.json"] if strict else []
+            continue
+        want = json.load(open(os.path.join(root, rel, "manifest.json"))).get("files", {})
+        got = {k[len(rel) + 1:]: v for k, v in hashes.items() if os.path.dirname(k) == rel}
+        bad += [f"data: {rel}/{f} is not in the data root" for f in sorted(set(want) - set(got))]
+        bad += [f"data: {rel}/{f} is not in {rel}/manifest.json" for f in sorted(set(got) - set(want))]
+        bad += [f"data: {rel}/{f} sha256 {h[:16]} is not the manifest's {want[f][:16]}" for f, h in sorted(got.items())
+                if f in want and h != want[f]]
+    if strict and "skill" not in have:
+        bad.append("data: no skill/manifest.json (no SKILL stream)")
+    if checked is not None and checked != have:
+        bad.append("data: check.json's stream manifests (data_manifests) are not the data root's")
+    return bad
+
+
 def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> dict:
     pl = P.get()
     lex = P.Lex(pl)
     tok = K.load_tokenizer()
     out = {"sets": {}, "fails": []}
+    h0, m0 = data_hashes(root), stream_manifests(root)      # K round 2, second pass: the bytes this check reads and
+                                                            # the stream manifests, hashed before it reads them
+    out["fails"] += streams_fails(root, strict=False, hashes=h0)
     skill = Stream(sorted(glob.glob(os.path.join(root, "skill", "*.jsonl"))))
     fit = None
     if len(skill):
@@ -190,8 +241,10 @@ def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> di
         import torch
         nt = torch.get_num_threads()        # K round 2 (2026-12-04): the gate on one torch thread, so check.json is
         torch.set_num_threads(1)            # the same bytes on every run (with 4, the CPU backward of an index,
-        out["cue_gate"] = G.run(skill, evsets, lex)     # index_put_ with accumulate under the set learner's
-        torch.set_num_threads(nt)           # mx[qid] and mean[qid], adds its terms in a varying order)
+        try:                                # index_put_ with accumulate under the set learner's mx[qid] and
+            out["cue_gate"] = G.run(skill, evsets, lex)     # mean[qid], adds its terms in a varying order)
+        finally:
+            torch.set_num_threads(nt)
         out["fails"] += [f"cue_gate: {x}" for x in out["cue_gate"]["fails"]]
         out["ceilings"] = ceilings(out)         # K3 round 7 (REVIEW 8a G-1): SPEC 9's ceiling per family and set
     p = os.path.join(root, "evals", "k_eval_ood.jsonl")
@@ -204,9 +257,12 @@ def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> di
             out["fails"] += [f"{tag}: {x}" for x in rep["fails"]]
     out["fact_purity"] = fact_purity(os.path.join(root), pl)
     out["fails"] += [f"fact {arm}: {k} {v}" for arm, b in out["fact_purity"].items() for k, v in b.items() if v]
+    if data_hashes(root) != h0 or stream_manifests(root) != m0:     # K round 2, second pass: changed under the check
+        out["fails"].append("data: a data file changed while gen.py check ran")
     out["pass"] = not out["fails"]
-    out["evals_sha256"] = {os.path.basename(p): K.sha256_file(p)      # K round 2: the eval files it read
-                           for p in sorted(glob.glob(os.path.join(root, "evals", "*.jsonl")))}
+    out["evals_sha256"] = {os.path.basename(k): v for k, v in h0.items()      # K round 2: the eval files it read,
+                           if os.path.dirname(k) == "evals" and k.endswith(".jsonl")}     # hashed before reading
+    out["data_manifests"] = m0          # K round 2, second pass: the stream manifests it read
     out["code_sha256"] = {c: K.sha256_file(os.path.join(K.HERE, c)) for c in CHECK_CODE}
     K.write_json(os.path.join(root, "check.json"), out)
     return out

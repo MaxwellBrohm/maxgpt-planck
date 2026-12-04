@@ -3,7 +3,9 @@ plans), k0read.py (K0-g's K-DEV objective and pick) k0smoke.py (K0-smoke's check
 experiments/K/code, the named test files only, KILLED = pytest exit 1, a target not occurring exactly once INVALID).
 2026-11-23: plus the K review's FIX 4 mutants (k0smoke's K-D1 fields, queue_k.sh's own safety paths and disk floor,
 and the teeth of test_kconfig's committed-tree check). 2026-12-04 (K round 2): plus 5 kr2_ mutants of the eval files'
-gate (kpreflight's evals rule, check_k.evals_fails).
+gate (kpreflight's evals rule, check_k.evals_fails). K round 2, second pass: plus 13 kr2b_ (its verifier's three
+survivors of the evals gate; the stream files' gate, kpreflight's streams rule, check_k.streams_fails), two kr2_
+retargeted (their anchors now occur in streams_fails too).
   python tests/mutation_k16.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -298,16 +300,52 @@ M = [
     # 2026-12-04 (K round 2, round 1's OPEN (b)): the eval files are their manifest's and the check's
     ("kr2_pf_evals_off", "kpreflight.py", '        bad += check_k.evals_fails(data, c.get("evals_sha256", {}))',
      "        bad += []", [KP], "kpreflight never compares the eval files with the manifest or check.json"),
-    ("kr2_evals_sha_skipped", "check_k.py", "if f in want and h != want[f]]", "if f in want and False]", [KP],
-     "an eval file edited after gen.py evals passes"),
+    ("kr2_evals_sha_skipped", "check_k.py", "sorted(have.items())\n            if f in want and h != want[f]]",
+     "sorted(have.items())\n            if f in want and False]", [KP], "an eval file edited after gen.py evals passes"),
     ("kr2_evals_missing_ok", "check_k.py",
      'bad = [f"evals: {f} is not in the data root" for f in sorted(set(want) - set(have))]', "bad = []", [KP],
      "a set the manifest names may be missing"),
     ("kr2_evals_extra_ok", "check_k.py",
      'bad += [f"evals: {f} is not in evals/manifest.json" for f in sorted(set(have) - set(want))]', "bad += []", [KP],
      "an eval file the manifest does not name passes"),
-    ("kr2_evals_checked_ignored", "check_k.py", "    if checked is not None and checked != have:",
-     "    if False:", [KP], "check.json may have read other eval files"),
+    ("kr2_evals_checked_ignored", "check_k.py", '    if checked is not None and checked != have:\n        bad.append("evals:',
+     '    if False:\n        bad.append("evals:', [KP], "check.json may have read other eval files"),
+    # 2026-12-04 (K round 2, second pass): its verifier's three survivors, and the stream files' gate
+    ("kr2b_evals_only_k_files", "check_k.py", 'sorted(glob.glob(os.path.join(d, "*.jsonl")))',
+     'sorted(glob.glob(os.path.join(d, "k_*.jsonl")))', [KP],
+     "fb_probe, conflict and k5 never compared with the manifest (its verifier's v_evals_only_k_files)"),
+    ("kr2b_evals_checked_missing_ok", "check_k.py",
+     '    if checked is not None and checked != have:\n        bad.append("evals:',
+     '    if checked and checked != have:\n        bad.append("evals:', [KP],
+     "a check.json without evals_sha256 passes (its verifier's v_evals_checked_missing_ok)"),
+    ("kr2b_pf_evals_record_optional", "kpreflight.py", 'check_k.evals_fails(data, c.get("evals_sha256", {}))',
+     'check_k.evals_fails(data, c.get("evals_sha256"))', [KP],
+     "a check.json without evals_sha256 passes (its verifier's v_pf_evals_sha_none)"),
+    ("kr2b_pf_streams_off", "kpreflight.py",
+     '        bad += check_k.streams_fails(data, c.get("data_manifests", {}))', "        bad += []", [KP],
+     "kpreflight never compares the stream files with their manifests or check.json"),
+    ("kr2b_pf_streams_record_optional", "kpreflight.py", 'check_k.streams_fails(data, c.get("data_manifests", {}))',
+     'check_k.streams_fails(data, c.get("data_manifests"))', [KP], "a check.json without data_manifests passes"),
+    ("kr2b_streams_sha_skipped", "check_k.py", "sorted(got.items())\n                if f in want and h != want[f]]",
+     "sorted(got.items())\n                if f in want and False]", [KP],
+     "a SKILL, FACT or K5 shard edited after it was written passes (the verifier's cut shards)"),
+    ("kr2b_streams_missing_ok", "check_k.py",
+     'bad += [f"data: {rel}/{f} is not in the data root" for f in sorted(set(want) - set(got))]', "bad += []", [KP],
+     "a shard its manifest names may be missing"),
+    ("kr2b_streams_extra_ok", "check_k.py",
+     'bad += [f"data: {rel}/{f} is not in {rel}/manifest.json" for f in sorted(set(got) - set(want))]', "bad += []",
+     [KP], "a shard its manifest does not name passes"),
+    ("kr2b_streams_no_manifest_ok", "check_k.py", 'bad += [f"data: {rel} has no manifest.json"] if strict else []',
+     "bad += []", [KP], "a stream directory without a manifest passes"),
+    ("kr2b_streams_no_skill_ok", "check_k.py", '    if strict and "skill" not in have:', "    if False:", [KP],
+     "a root without a SKILL stream passes"),
+    ("kr2b_streams_checked_ignored", "check_k.py",
+     '    if checked is not None and checked != have:\n        bad.append("data:', '    if False:\n        bad.append("data:',
+     [KP], "check.json may have read other stream manifests"),
+    ("kr2b_streams_skill_dir_only", "check_k.py", 'STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa", "*/fact_k5")',
+     'STREAM_DIRS = ("skill",)', [KP], "the FACT and K5 streams never compared (the verifier's cut fact_qa shard)"),
+    ("kr2b_streams_no_k5_dir", "check_k.py", 'STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa", "*/fact_k5")',
+     'STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa")', [KP], "the K5 streams never compared"),
 ]
 
 def main(argv=None) -> int:

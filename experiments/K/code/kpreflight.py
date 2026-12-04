@@ -15,6 +15,10 @@ refusal is dropped and K's rules stand in for it:
   evals      (K round 2, 2026-12-04) every DATA_ROOT/evals file is the one evals/manifest.json names, every set it
              names is there, and check.json's evals_sha256 (the files gen.py check read) are these files
              (check_k.evals_fails); with probe, the K-PROBE file the run reads is the configs' pin
+  streams    (K round 2, second pass, 2026-12-04) every skill, fact and K5 file is the one its directory's
+             manifest.json names (sha256), every such directory has a manifest, the root has a SKILL stream, and
+             check.json's data_manifests (the stream manifests gen.py check read) are these (check_k.streams_fails;
+             it hashes the whole root, about 5.7 GB at full size)
 Exit 0 ok, 3 any refusal (E2's convention).
 """
 from __future__ import annotations
@@ -68,6 +72,7 @@ def k_rules(cfg: dict, code: str, data: str) -> list[str]:
         if c.get("code_sha256") != mine:
             bad.append("check: check.json was written by other gate code than this checkout's (code_sha256)")
         bad += check_k.evals_fails(data, c.get("evals_sha256", {}))       # K round 2: files, manifest, check
+        bad += check_k.streams_fails(data, c.get("data_manifests", {}))   # K round 2, second pass: the streams too
     pr = (cfg.get("k") or {}).get("probe")
     if pr:
         man = json.load(open(os.path.join(data, "evals", "manifest.json")))

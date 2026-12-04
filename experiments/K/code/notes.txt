@@ -114,7 +114,8 @@ the data: blocks point at)
   for a in L0 L50 L100; do python gen.py k5 $D --arm $a; done
   python gen.py evals $D
   python gen.py check $D          # exit 0 only if SPEC 5 acceptance passes (the K3 cue gate included, on one
-                                  # torch thread since 2026-12-04); report in $D/check.json
+                                  # torch thread since 2026-12-04); report in $D/check.json, which names every
+                                  # stream manifest and eval file it read (kpreflight.py compares them)
   python gen.py data $D --arm FH  # the data: block (also F0 FL CAP L0 L50 L100 CONT); LANG = E2's pinned shares
   python probes.py --ckpt RUN/final.pt --items $D/evals/k_eval_id.jsonl $D/evals/fb_probe.jsonl --out S.jsonl \
       --device cuda
@@ -5801,3 +5802,80 @@ MemoryMax=6G MemorySwapMax=0, CPU only (CUDA_VISIBLE_DEVICES empty), nice 10; ~/
   OPEN: gen.py skill holds every record until the shards are written (5.0 GB RSS at full size; its cgroup's peak,
      page cache included, 5.68 GB, 0.3 GB under the 6 GB cap; fine in WSL's 16 GB, where the PC plan runs it
      uncapped); a streaming writer is not built.
+
+K FIX 2026-12-04, SECOND PASS (the independent verifier of K FIX 2026-12-04 read FIX 2: one gap of OPEN (b)'s kind
+and three surviving mutants of the eval files' gate; no K run; no generator line changed; the PC only in
+~/planck/dev/kfix6_* scratch, every K command under systemd-run MemoryMax=6G MemorySwapMax=0, CPU only, nice 10):
+  FINDING 1 (MEDIUM): check.json was tied to the eval files only. On a fixture root that passed gen.py check, half
+     of skill/skill-00000.jsonl deleted, or one FH/fact_qa shard cut to one line, after the check: kpreflight's K
+     rules returned []. No other gate compared a SKILL, FACT or K5 file with its manifest before a run (queue_k.sh,
+     launch_k.sh, ktrain.py and k0smoke.py read none). FIX: check_k.streams_fails: every file of skill/,
+     ARM/fact_bio, ARM/fact_qa and ARM/fact_k5 is the file its directory's manifest.json names (sha256), every file a
+     manifest names is there and no other .bin or .jsonl is; strict (kpreflight) also refuses a stream directory
+     with no manifest and a root with no SKILL stream; with check.json's new data_manifests (the sha256 of every
+     stream manifest gen.py check read) the manifests must be those. kpreflight.k_rules calls it (a check.json with
+     no data_manifests is refused: the default is {}, not None). gen.py check hashes every data file it reads before
+     it reads them (check_k.data_hashes), fails on a stream file that is not its manifest's (directories with a
+     manifest; strict is kpreflight's), fails when any data file or stream manifest changes while it runs, and
+     records data_manifests and evals_sha256 from those first hashes. kpreflight hashes the whole root: 2.8 to 3.3 s
+     a config on the PC's full root (page cache warm). A SKILL or FACT file regenerated or edited after the check now
+     stops the queue (kpreflight exit 3).
+  FINDING 2 (LOW): v_evals_only_k_files, v_evals_checked_missing_ok and v_pf_evals_sha_none survived
+     test_kpreflight. The fixture now writes fb_probe, conflict and k5 with k_probe, edits each, and gives a
+     check.json without evals_sha256; each mutant is now killed (kr2b_evals_only_k_files,
+     kr2b_evals_checked_missing_ok, kr2b_pf_evals_record_optional).
+  FINDING 3 (nits): the gate's torch thread count is restored in a try/finally (a gate that raises gave its caller
+     one thread; kr2b_check_threads_no_finally); evals_sha256 is now the hashes taken before the check read the
+     files (kr2b_check_evals_after_read), with a fail if they change under it (kr2b_check_change_ignored).
+  FINDING 4 (equivalent mutant v_carry_unclamped): the clamp of nested's carry in skill.counts cannot bind on the
+     data's inputs: the only nested split with more than one inner category after its first group is F's follow by
+     kind (kinds at 1/2), where a remainder of 1/2 minus a lead in {-1/2, 0, 1/2} lies in [0, 1] (U's, B's, A's and
+     F late's later groups hold one category or a zero lead). counts() is general, so
+     test_skill.test_counts_stays_within_one_for_any_carry gives leads outside (-1, 1) (n 4 in thirds, leads -1,
+     1/3, 2/3: unclamped weights 4/3, 0, -1/3 still sum to the one extra and the draw gave [3, 1, 0]); mutant
+     kr2b_carry_unclamped. No generator line changed, so no data byte.
+  FINDING 5 (before this round, not counted; NOT FIXED, OPEN): OOD-DFAR U only, a reported column. skill._pad's
+     pads (G-2, SPEC 8 "DFAR d 16-24") may restate the asked attribute for an entity that already states it (the
+     foil among them), never the key's, and may introduce entities before their first statement, so the records'
+     meta (k, frank, the U (1, 2) and (2, 1) cells) describe the item before padding: the verifier's parse read the
+     no-update cell (1, 2) at 0.0625 and (2, 1) at 0.055 against 1/4 by design, and 3 of 128 foil ranks off the meta;
+     rerun here on its 1/10 eval file, the same 3 items (U.b0.i50, U.b0.i51, U.b0.i74). It is no list-position
+     tie-break; it touches no training item and no scored set; fixing it changes what a DFAR pad may state (SPEC 8's
+     G-2 design), a decision for the parent, so it is recorded, not changed.
+  FINDING 6 (the verifier's process slip): nothing of it is left on the PC.
+  MUTANTS. mutation_k.py 308 (6 new kr2b_: check_data_manifests_off, check_streams_unread, check_change_ignored,
+     check_evals_after_read, check_threads_no_finally, carry_unclamped; kr2_check_threads_not_restored and
+     kr2_check_evals_sha_off retargeted). mutation_k16.py plus 13 kr2b_ (evals_only_k_files, evals_checked_missing_ok,
+     pf_evals_record_optional, pf_streams_off, pf_streams_record_optional, streams_sha_skipped, streams_missing_ok,
+     streams_extra_ok, streams_no_manifest_ok, streams_no_skill_ok, streams_checked_ignored, streams_skill_dir_only,
+     streams_no_k5_dir); kr2_evals_sha_skipped and kr2_evals_checked_ignored retargeted (their anchors now occur in
+     streams_fails too). Every anchor of mutation_k, k14, k16 and kcuda occurs once (557).
+  RESULTS. Every mutant of check_k.py and kpreflight.py in mutation_k.py (33, with kr2b_carry_unclamped) and
+     mutation_k16.py (31), 4 lanes, 04:23 to 04:46: 63 killed, 1 INVALID (kf_check_stream_held: the runner's 600 s
+     limit, the Mac's load about 28); rerun alone 04:51 to 04:57: killed (392 s). 64 of 64 killed, each on an
+     assertion of its own test (kr2b_evals_only_k_files on the baseline case, whose root now holds fb_probe,
+     conflict and k5 too). PC K suite (CPU, CUDA hidden, capped, this tree): 312 passed, 4 skipped (CUDA only), 14:07, max RSS
+     1.96 GB. Mac K suite (this tree): 312 passed, 4 skipped (CUDA only), 11:26. Mac 1/10 root (K FIX 2026-12-04's,
+     links to its data), gen.py check twice at OMP_NUM_THREADS=4: 279 s and 264 s, max RSS 3.1 and 3.0 GB, pass true,
+     fails [], 81,920 items, the same check.json bytes (sha256 e850f2117e81...), its 12 stream manifests and 10 eval
+     files pass streams_fails and evals_fails.
+  FULL SIZE ON THE PC. The data is K FIX 2026-12-04's (~/planck/dev/kfix6_new/droot: no generator line changed, and
+     gen.py's code hashes in all 13 manifests equal this tree's). gen.py check there with this code at
+     OMP_NUM_THREADS=4: 14:58.66 wall, max RSS 3.18 GB, rc 0, pass true, fails [], skill_train 737,280 items, cue gate
+     fails [], fact purity all 0; check.json sha256 4ed3b233ec5938dc485c6b2abbb99654e3d5f8730ccf0f8a62dd40b06b111ff0
+     (the builder's 411145a42c3a..., kept as m/check_ee7636b.json, is the same check without data_manifests). Its
+     cgroup's memory.peak read 6,442,450,944 bytes, the cap: page cache from hashing the 5.7 GB root before and after
+     (the builder's check read 2.97 GB); clean cache is reclaimed at the limit, nothing was killed, the wall time is
+     the builder's. kpreflight's K rules (lang aside: the export has no planck_root link): [] for all 9 K0 configs.
+     The verifier's two cases on link roots of the full root (one shard replaced, check.json copied): skill-00000
+     cut to half its lines and FH/fact_qa-00000 to one line are each refused ("data: skill/skill-00000.jsonl sha256
+     bf6723016fd522b6 is not the manifest's 2250a5502d670b1f"; "data: FH/fact_qa/fact_qa-00000.jsonl sha256
+     5c947e1cb61d3cc7 is not the manifest's 6349d4fc62c4c22d"). The Mac's full-size gen.py evals from this tree (7.7
+     s, 0.36 GB) equals the PC root's 10 eval files.
+  PINS: none moved (no generator line changed). k_probe stays
+     a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467, the K0 configs' pin.
+  PC scratch: kfix6_det, kfix6_tools and the verifier's kfix6_v1_code, kfix6_v1_gen and kfix6_v1_audit deleted, their
+     small evidence (det manifests and times, v1_gen, v1_audit) first copied to kfix6_new/m/evidence and compared
+     equal; kfix6_new (droot with the new check.json, m/) and kfix5_new left for the verifier.
+  NEXT ON THE PC: as K FIX 2026-12-04's NEXT, at this pass's commit once it is on main. kpreflight now also hashes
+     the whole data root before each K run (about 3 s warm).

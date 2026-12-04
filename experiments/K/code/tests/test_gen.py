@@ -417,6 +417,60 @@ def test_check_runs_the_gate_on_one_thread_and_repeats_its_bytes(root, tmp_path,
     man = json.load(open(os.path.join(root, "evals", "manifest.json")))["sets"]
     assert json.loads(outs[0])["evals_sha256"] == {f"{n}.jsonl": s["sha256"] for n, s in man.items()}
     assert check_k.evals_fails(root, json.loads(outs[0])["evals_sha256"]) == []
+    # K round 2, second pass: check.json names the stream manifests it read (every one gen.py wrote), kpreflight's
+    # streams rule passes on them (mutant kr2b_check_data_manifests_off), and the gate's thread count comes back when
+    # the gate raises (its verifier's nit; mutant kr2b_check_threads_no_finally)
+    dm = json.loads(outs[0])["data_manifests"]
+    assert sorted(dm) == ["F0/fact_bio", "F0/fact_qa", "FH/fact_bio", "FH/fact_qa", "FL/fact_bio", "FL/fact_qa",
+                          "L0/fact_k5", "L100/fact_k5", "skill"], dm
+    assert dm == {k: K.sha256_file(os.path.join(root, k, "manifest.json")) for k in dm}
+    assert check_k.streams_fails(root, dm) == []
+
+    def boom(*a, **kw):
+        raise RuntimeError("gate")
+    monkeypatch.setattr(G, "run", boom)
+    try:
+        torch.set_num_threads(4)
+        with pytest.raises(RuntimeError):
+            check_k.run(str(tmp_path / "0"))
+        assert torch.get_num_threads() == 4
+    finally:
+        torch.set_num_threads(before)
+
+
+def test_check_compares_streams_with_manifests_and_reads_each_file_once(root, tmp_path, monkeypatch):
+    """K round 2, second pass (2026-12-04; its verifier: check.json was tied to the eval files only, and those were
+    hashed after the 15-minute check, not from the bytes it read). On a copy of root's FH arm and eval files: gen.py
+    check fails when a stream file is not its manifest's (mutant kr2b_check_streams_unread), and when a file changes
+    while the check runs (an eval file edited from inside the fact purity pass; mutant kr2b_check_change_ignored),
+    and check.json's evals_sha256 are the hashes from before the check read the files (mutant
+    kr2b_check_evals_after_read)."""
+    import shutil
+    import check_k
+    for x in ("FH", "evals"):
+        shutil.copytree(os.path.join(root, x), tmp_path / "a" / x)
+    base = check_k.run(str(tmp_path / "a"), cues=False)["fails"]
+    assert not [x for x in base if x.startswith("data:")], base
+    shutil.copytree(tmp_path / "a", tmp_path / "b")
+    qa = sorted(os.listdir(tmp_path / "b" / "FH" / "fact_qa"))[0]
+    p = tmp_path / "b" / "FH" / "fact_qa" / qa
+    first = open(p, "rb").readline()
+    open(p, "wb").write(first)
+    got = check_k.run(str(tmp_path / "b"), cues=False)["fails"]
+    assert [x for x in got if x.startswith("data:")] == [
+        f"data: FH/fact_qa/{qa} sha256 {K.sha256_bytes(first)[:16]} is not the manifest's "
+        f"{json.load(open(tmp_path / 'a' / 'FH' / 'fact_qa' / 'manifest.json'))['files'][qa][:16]}"], got
+    before = {f: K.sha256_file(tmp_path / "a" / "evals" / f) for f in os.listdir(tmp_path / "a" / "evals")
+              if f.endswith(".jsonl")}
+    real = check_k.fact_purity
+
+    def edit_then_read(r, pl):
+        open(os.path.join(r, "evals", "k_dev.jsonl"), "ab").write(b"\n")
+        return real(r, pl)
+    monkeypatch.setattr(check_k, "fact_purity", edit_then_read)
+    out = check_k.run(str(tmp_path / "a"), cues=False)
+    assert out["fails"] == base + ["data: a data file changed while gen.py check ran"], out["fails"]
+    assert out["evals_sha256"] == before and not out["pass"]
 
 
 def test_check_code_names_every_module_the_check_runs():

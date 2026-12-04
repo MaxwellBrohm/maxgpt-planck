@@ -1,6 +1,7 @@
 """SPEC 4 and 5: skill families, the world rule, the token-level IDEAL and the acceptance checks on real blocks."""
 import copy
 import functools
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -157,6 +158,25 @@ def test_split_extras_favour_no_category():
             assert abs(k - N * p) <= 4 * math.sqrt(N * p * (1 - p)), (n, sh, i, k, N * p)
     pairs = Counter(tuple(np.flatnonzero(np.array(S.counts(6, [.25] * 4, r)) == 2).tolist()) for _ in range(N))
     assert len(pairs) == 6 and all(abs(c - N / 6) <= 4 * math.sqrt(N * 5 / 36) for c in pairs.values()), pairs
+
+
+def test_counts_stays_within_one_for_any_carry():
+    """K round 2, second pass (2026-12-04; its verifier's equivalent mutant v_carry_unclamped): nested's carry into
+    counts() is clamped to [0, 1] per category. With the data's inputs the clamp never binds (only F's follow groups
+    carry a lead into a split of more than one category, kinds at 1/2: a remainder 1/2 minus a lead in {-1/2, 0, 1/2}
+    lies in [0, 1]), so the data cannot kill it; counts() is general, and here a lead outside (-1, 1) at n 4 in thirds
+    (lead -1 on the first third, 1/3 and 2/3 behind) leaves unclamped weights 4/3, 0, -1/3 that also sum to the one
+    extra: over 200 draws every count must still be floor(n f) or one more, n in all, and the clamped weights give the
+    extra to the first third every time. Mutant kr2b_carry_unclamped."""
+    r = np.random.default_rng(1205)
+    for _ in range(200):
+        assert S.counts(4, [1 / 3] * 3, r, [-1, Fraction(1, 3), Fraction(2, 3)]) == [2, 1, 1]
+    for n, sh, carry in ((7, [.5, .5], [Fraction(1, 2), Fraction(-1, 2)]), (5, [.25, .75], [Fraction(-3, 4), 0]),
+                         (10, [1 / 3] * 3, [Fraction(-2, 3), Fraction(-2, 3), Fraction(4, 3)])):
+        lo = [int(n * f) for f in sh]
+        for _ in range(200):
+            got = S.counts(n, sh, r, carry)
+            assert sum(got) == n and all(a <= g <= a + 1 for a, g in zip(lo, got)), (n, sh, carry, got)
 
 
 def test_block_cells_favour_no_category_over_blocks():
