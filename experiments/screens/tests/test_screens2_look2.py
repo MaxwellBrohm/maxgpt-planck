@@ -104,7 +104,9 @@ def test_replay_anchors_in_the_record(scratch, monkeypatch):
     assert all(L2.check2(x, P) == [] for x in L2.all_configs2())
     f = L.flat(L.resolve(L2.find2("base2_s102_rp1")[0]))
     assert f["seed"] == 102 and f["out_dir"].endswith("runs/SCREENS2/base2_s102_rp1")
-    for bad in ({"base2_s101": "base2_s106"}, {"base2_s101": "base2v8_s102"}, {"base2_s102": "base2_s103"}):
+    # critique round 8, LOW-3: a replay is never an anchor
+    for bad in ({"base2_s101": "base2_s106"}, {"base2_s101": "base2v8_s102"}, {"base2_s102": "base2_s103"},
+                {"base2_s101": "base2_s102_rp1"}):
         p.write_text(json.dumps({**d, "replay_anchors": bad}))
         with pytest.raises(ValueError, match="REPLAY ANCHOR"):
             R.load_look2()

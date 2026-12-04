@@ -1,9 +1,10 @@
 """Mutation check for SCREENS2's tools (screens2.py, screens2_lib.py, screens2_reg.py, analyze2_lib.py, analyze2_pool.py,
 analyze2.py, analyze2_b6.py, rep_rate.py, the queue, its watcher, sampler, fingerprint, Q2, diag_runner2 and the boot
 draft): batch 1's runner (mutation_screens.py: scratch copies only, the repo is never edited) on MUTANTS_SCREENS2 and
-MUTANTS_SCREENS2B, MUTANTS_SCREENS2C, MUTANTS_SCREENS2D, MUTANTS_SCREENS2E, MUTANTS_SCREENS2F, MUTANTS_SCREENS2G and
-MUTANTS_SCREENS2H alone, so batch 1's list and its count tests stay as they are. Its scratch tree adds what batch 2's
-tests read beyond batch 1's copy: the S01x and S02x screen directories, SCREENS2.txt and pc/wsl/boot.d (read only).
+MUTANTS_SCREENS2B, MUTANTS_SCREENS2C, MUTANTS_SCREENS2D, MUTANTS_SCREENS2E, MUTANTS_SCREENS2F, MUTANTS_SCREENS2G,
+MUTANTS_SCREENS2H and MUTANTS_SCREENS2I alone, so batch 1's list and its count tests stay as they are. Its scratch
+tree adds what batch 2's tests read beyond batch 1's copy: the S01x and S02x screen directories, SCREENS2.txt and
+pc/wsl/boot.d (read only).
   ~/.venvs/planck/bin/python experiments/screens/tests/mutation_screens2.py [--scratch DIR] [--only NAME,...]
 """
 import glob
@@ -21,6 +22,7 @@ from mutants_screens2e import MUTANTS_SCREENS2E  # noqa: E402  (critique round 5
 from mutants_screens2f import MUTANTS_SCREENS2F  # noqa: E402  (the rule's Monte Carlo, 2026-12-03)
 from mutants_screens2g import MUTANTS_SCREENS2G  # noqa: E402  (critique round 6, 2026-12-03)
 from mutants_screens2h import MUTANTS_SCREENS2H  # noqa: E402  (critique round 7, 2026-12-04)
+from mutants_screens2i import MUTANTS_SCREENS2I  # noqa: E402  (critique round 8, 2026-12-04)
 
 _copy = MS.copy_tree
 
@@ -37,6 +39,7 @@ def copy_tree2(dst: str) -> None:
 
 if __name__ == "__main__":
     MS.MUTANTS[:] = (MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
-                     MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H)
+                     MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H +
+                     MUTANTS_SCREENS2I)
     MS.copy_tree = copy_tree2
     sys.exit(MS.main())

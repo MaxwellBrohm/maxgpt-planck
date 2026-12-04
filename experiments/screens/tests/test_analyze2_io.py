@@ -378,7 +378,7 @@ def test_a_diverged_gap_run_reads_as_diverged(tmp_path):
     assert [n["gate"]["seeds"] for n in u["replays"] if isinstance(n, dict) and n.get("flag")] == [[]]
     s010_read(runs, rec, replay_resolved={"base2_s101_rp2": "A DATED ENTRY"})
 
-def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path):
+def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path, monkeypatch):
     """Critique round 6, LOW-4: while Holm is withheld (a family contrast not final), a look-2 NOMINATE still carries
     B7's structural label (its p is at least 0.031), so its ledger row has it even if Holm never runs."""
     runs, rec = ext_tree(tmp_path)
@@ -393,3 +393,8 @@ def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path):
         put(runs, f"s010_relu2_g1_s{s}", 0.0, i + 8, "c2")
     o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
     assert o["contrasts"]["S010"]["verdict"] == "TIE" and o["holm_withheld"]["look2_notes"] == {}
+    # critique round 8, LOW-2: a look-2 REJECT carries no label either (C7's verdict stubbed: under this fixture's noise
+    # no all-positive look-1 split is INCONCLUSIVE, so a natural look-2 REJECT of an extended contrast is not built here)
+    monkeypatch.setattr(Z.A2.A, "arm_verdict", lambda r: ("REJECT", []))
+    o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
+    assert o["contrasts"]["S010"]["verdict"] == "REJECT" and o["holm_withheld"]["look2_notes"] == {}

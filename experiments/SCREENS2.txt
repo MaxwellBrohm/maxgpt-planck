@@ -1889,3 +1889,128 @@ recording, re-ran what it relies on (RE-CHECKED) and fixed or answered each item
     and tests have had no independent re-check. (c) closes when an independent round confirms this entry's fix.
   TESTS  test_screens2_kit3.py's test_round7_entry pins this entry's grades, verdicts and dispositions, its counts
     against the mutant lists, the tests it names, the decisions and OPEN (c)'s state; mutants_screens2h.py c7e_*.
+
+CHANGES AFTER CRITIQUE (ROUND 8) (2026-12-04, Claude, Mac only; before any batch 2 value: no batch 2 run has been
+queued or run, the PC was not contacted, no model was scored. Round 8 is the independent re-check that OPEN (c) waits
+for, of CHANGES AFTER CRITIQUE (ROUND 7)'s fix. A critic agent ran it on an export of a55cc6a, outside the repo. It
+read round 6's report and its recorder's report in full and round 7's recorder report (round 7's critic report was
+not saved, so it read round 7's mutants, probes and first-pass log instead); this file's lines 1620 to 1891 (the
+round 6 entry with the REPLAY ANCHOR, and the round 7 entry); the diff afb81b8..a55cc6a; all of analyze2.py;
+analyze2_lib.replay_gate, screens2_reg.py lines 1 to 129, fingerprint2.gate, screens2.py replay() and look2() and
+the queue shell's header; the tests the round 7 entry names and mutants_screens2h.py. It ran 24 mutants of its own,
+three probes of its own (p8, p9, p10) and round 7's p1, p2, p5 (the unchanged queue shell) and p6, the 17 batch 2
+screens files (206 passed), mutation_screens2.py (294 of 294 killed), mutation_screens2_seq.py (22 of 22) and batch
+1's and batch 2's anchors (0 bad). Its verdict: 0 HIGH, 0 MEDIUM, 4 LOW, 1 NOT CONFIRMED. This step, a different
+agent that ran neither round 8 nor round 7's recording, re-ran what it relies on (RE-CHECKED) and fixed or answered
+each item.)
+  VERDICTS ON ROUND 7'S FIXES (round 8's; what this step re-ran is under RE-CHECKED)
+    MEDIUM-1 (7)'s code CONFIRMED, its test NOT CONFIRMED. Look 1 reads in every case round 8 probed (p8): a diverged
+      base2_s103, base2m8_s103, both at s103, base2m8 at all five seeds, base2_s101 with S010 extending, a
+      DIVERGED+GAP run at either, base2 at s103 and s104 with base2m8 at s105, base2m8_s101, and main's look 1 with
+      --look2-out; at afb81b8 every one crashes with KeyError 'CHAT'. The report leaves the seed out, the bar drops a
+      seed only where base2m8 diverged, C9 drops it from the paired contrasts, the pooled SIA check runs over 12
+      contrasts and the anchors move as registered. r8_ob_report_zero_for_diverged, r8_ob_swallow_error and
+      r8_ob_filter_mine_only killed. r8_ob_gate_on_both survives all 17 batch 2 files and changes a registered reading
+      (NOT CONFIRMED below). r8_ob_filter_b2_dict_EQUIV (base2's diverged seeds dropped as they are read) survives
+      them too and is EQUIVALENT: base2's values feed only the report, which already leaves those seeds out.
+    LOW-2 (7)'s test CONFIRMED (r8_holm_note_only_with_unread, r8_holm_text_p killed); r8_holm_note_reject_too
+      survives all 17 files (LOW-2 below).
+    LOW-3 (7) CONFIRMED: a DIVERGED+GAP replay is a FLAG (r8_divgap_replay_rawgap killed).
+    LOW-1 (7) and LOW-4 (7), answered and not changed: round 8 agrees. Its p9: look 2 recomputes the anchors, so an
+      edited look-1 record's anchors leave the reading unchanged; an s101 replay offered when the anchor has moved is
+      never read ("base2_s102: no scored replay"); an anchor replay outside the bar is a FLAG even beside a good s101
+      replay; load_look2 refuses base2_s106, base2v8_s102 and base2_s102_rp1 and accepts base2_s101 (a GAP run) and
+      base2_s103, which leave the contrast unread and never misread it.
+    The REPLAY ANCHOR, end to end, CONFIRMED: round 7's p1, p2 and p6 rerun print round 7's logs (a GAP at base2_s101,
+      at the arm's s101 and at base2v8_s101; a DIVERGED s101; two leading seeds lost; all five lost, REJECT UNSTABLE,
+      no extension); p5, the unchanged queue shell under the lock, refuses base2_s106 with only base2_s101_rp1 run
+      ("no SCORED replay of base2_s102") and with base2_s102 and base2_s102_rp1 ends "plan finished".
+      r8_anchor_diverged_ok, r8_look1_no_base2_anchor, r8_replays_ov_s101, r8_targets_arms_s101, r8_allowed_s101_too
+      and r8_gate_ignores_anchor killed; r8_load_rp_anchor survives all 17 files (LOW-3 below).
+    Round 6's F1 and F2 tests CONFIRMED (r8_look2_refgap_l2_only, r8_look2_k1_five, r8_gap_replay_blocks,
+      r8_resolved_no_coverage and r8_resolved_unlisted killed, each on its named test's own assertion); round 6's
+      LOW-1, LOW-2 and LOW-4 CONFIRMED (r8_resolved_whitespace_ok, r8_resolved_none_ok, r8_gap_ignores_diverged
+      killed; a DIVERGED+GAP reference is dropped at both looks as before, and look2_notes is reporting only).
+    The round 7 entry CONFIRMED but for one sentence (LOW-1 below): list H holds 25 mutants (19 c7e_, 4 c7_, 2 r7_),
+      294 in all; every test it names exists; own_base_check last changed in 2d72524 before a55cc6a; round 7's
+      first-pass log has 21 killed and 3 survived; no line over 119 characters, no dash; the decision figures match
+      lines 1569 and 1676 to 1677; harness/, data_prep/, tokenizer/ and corpus/ equal to fe11516.
+  FINDINGS AND WHAT THIS STEP DID
+    NOT CONFIRMED test_a_diverged_base_seed_in_the_own_base_check did not pin which seeds the OWN BASE CHECK's bar
+      uses. The bar is base2m8 against batch 1's s005_base (analyze2.py, common = the seeds of base2m8 that s005_base
+      has), so a diverged base2 seed stays in it; round 8's r8_ob_gate_on_both builds the bar on the seeds where base2
+      also scored instead, and it passed every batch 2 file, as the test's runs are equal at every seed and it asked
+      only that no FLAG was raised. Round 8's p10 shows a registered reading it changes: base2_s103 diverged, base2m8
+      4 SD above s005_base at four seeds and 16 SD below at s103; the registered code bars on 5 seeds, t 0.00, and
+      reads H1 (INCONCLUSIVE); the mutant bars on 4 seeds, t(CHAT) 5.66, a FLAG, and holds H1 back. The code is
+      right and is not changed. FIXED BY TEST: test_a_diverged_base_seed_in_the_own_base_check now asserts the bar's
+      seeds (all five when base2_s103 diverged; 101, 102, 104 and 105 when base2m8_s103 did), and
+      test_the_own_base_bar_keeps_a_seed_where_only_base2_diverged is p10's case, where 4 and 5 seeds read
+      differently: five seeds in the bar, t 0, no FLAG, H1 read on five seeds. r8_ob_gate_on_both fails both.
+    LOW-1 The round 7 entry's MEDIUM-1 says "the OWN BASE CHECK's bar runs on the other seeds". That holds only for a
+      diverged base2m8 seed; for a diverged base2 seed the bar keeps all five, as the code does. Wording only.
+      CORRECTED HERE: the bar is base2m8 against s005_base and drops a seed only where base2m8 DIVERGED; the base2m8
+      minus base2 report drops a seed where either run did.
+    LOW-2 r8_holm_note_reject_too (B7's look-2 label on a REJECT too) survived all 17 files. Reporting only: nothing
+      reads look2_notes. FIXED BY TEST: test_a_look2_nominate_is_labelled_while_holm_waits asserts that a look-2
+      REJECT carries no label. C7's verdict is stubbed to REJECT there: under the fixture's noise no look-1 split with
+      every seed worse is INCONCLUSIVE (a uniform shift reads TIE, GUARD-FAIL or REJECT at look 1), so a look-2 REJECT
+      of an extended contrast is not built from runs.
+    LOW-3 r8_load_rp_anchor (load_look2 accepting <anchor>_rp<n> as an anchor) survived all 17 files. Only a
+      hand-edited record reaches it; the planner then has no config to write and the analyzer recomputes the anchor,
+      so it blocks and never misreads. FIXED BY TEST: test_replay_anchors_in_the_record refuses base2_s102_rp1 as
+      base2_s101's anchor.
+    LOW-4 When base2m8 diverges at all five look-1 seeds, H1's waiting text says "outside B1's bar", but the cause is
+      that no seed is left (replay_gate raises its FLAG on an empty bar). Reporting only: H1 is held back either way,
+      as the registered rule wants, and it needs five divergences. ANSWERED, NOT CHANGED: a disclosed limitation; the
+      text is analyze2.py's, a file the analyzer executes, and the look-1 record's own_base_checks entry gives the
+      bar's seeds as [] (this step's probe), which says why.
+  DECISIONS (by Claude, the parent session of this workflow, on 2026-12-04, under Max's standing delegation of
+  2026-11-23, verbatim "whatever you think makes the best final model."; Max may overrule any of these before
+  the freeze)
+    Decisions 4, 5 and 6 of round 5 stand as recorded (the pooled check keeps its registered bound; the PROSE guard
+      keeps the registered re-read after any failed check; an UNSTABLE contrast keeps extending and keeps its place
+      in Holm).
+    Round 6's LOW-5 (alternative F, re-read PROSE only after its own check fails): NOT ADOPTED; decision 5 stands.
+      Both simulations show no false CHAT win either way; F trades a lower guard miss rate (0.7405 and 0.4130 against
+      0.7605 and 0.4396 at a 1 and a 1.5 SD prose cost) for a higher false GUARD-FAIL (0.0051 against 0.0045), a
+      matter of taste on which the registered rule is kept; one noise estimate for one set of runs.
+    The Monte Carlo entry's LOW (after F(PROSE)'s own pooled check fails, PROSE is re-read at the pooled SD at df 26
+      while its sources are re-read at the new-init SD at df 4, so the pooled threshold can be the lower one and a
+      reading can be CCCC-ONLY, at most 0.0050 of readings at SIA at u and 0.0088 at SIA x1.5): KEPT and DISCLOSED.
+      The registered rule stays and the behaviour is disclosed, as that entry does; "the largest threshold instead of
+      the largest SD" is named as a candidate for a later batch, not adopted.
+  RE-CHECKED (before relying on round 8)  Its four survivors, rerun from its mutant list on a scratch copy of a55cc6a
+    against their own test files (12:02 to 12:14): r8_ob_gate_on_both, r8_ob_filter_b2_dict_EQUIV,
+    r8_holm_note_reject_too and r8_load_rp_anchor pass, and r8_ob_filter_mine_only fails with KeyError 'CHAT'. Its
+    p10 prints its log's two lines; p8 and p9 print their logs byte for byte. own_base_check's history is 2d72524 and
+    a55cc6a; the waiting text is the one line in analyze2.py that sets it; harness/, data_prep/, tokenizer/ and
+    corpus/ have no diff against fe11516. Round 8's all-files runs of its survivors and its rerun of round 7's
+    probes were not repeated here.
+  CODE, TESTS AND MUTANTS (no executed file changed: analyze2.py, its libraries, screens2.py, screens2_lib.py,
+    screens2_reg.py, fingerprint2.py, the queue and harness/ are as at a55cc6a)  test_screens2_s021.py:
+    test_a_diverged_base_seed_in_the_own_base_check asserts the bar's seeds, and
+    test_the_own_base_bar_keeps_a_seed_where_only_base2_diverged (NOT CONFIRMED). test_analyze2_io.py:
+    test_a_look2_nominate_is_labelled_while_holm_waits (LOW-2). test_screens2_look2.py:
+    test_replay_anchors_in_the_record (LOW-3). test_screens2_kit3.py: test_round8_entry.
+    tests/mutants_screens2i.py: 25 mutants (round 8's three survivors that a test can see, under round 8's names,
+    and this entry's pins), read by mutation_screens2.py, so its list is now 319 (294 before).
+  RUNS  On a frozen copy of this commit's tree, scratch inside a sparse clone of a55cc6a holding this step's files:
+    the screens suite 1,298 passed, 1 failed and 5 skipped (1,296 at a55cc6a and this step's two new tests); the 17
+    batch 2 screens files 208 passed; mutation_screens2_seq.py 22 of 22 killed;
+    mutation_screens2.py 319 of 319 killed, none INVALID; batch 1's anchors 1,074 mutants, 0 bad; batch 2's anchors
+    0 bad. The one failure is batch 1's test_diag_queue.py test_with_the_real_runner_on_a_fixture_tree, as at
+    a55cc6a and afb81b8: with the real disk reading the C6 queue waits while under 40 GB are free (15 GB today)
+    until the test's 300 s timeout. Only this RUNS block was written after those runs; test_screens2_kit3.py, this
+    entry's pins and both anchor checks were rerun on it.
+  NOT CHANGED  harness/, data_prep/, tokenizer/ and corpus/ (byte equal to fe11516, the tree the kit ran on); every
+    config, plan, setting and registry line; every file the analyzer, the planner, check2, the queue or the gate
+    executes; the SEQUENTIAL RULE's boundaries, spending and SIMULATION numbers; the REPLAY ANCHOR; the decisions.
+    The freeze, the FIXED log and the start mark are not written here.
+  OPEN (c): STILL OPEN. Round 8 CONFIRMED round 7's analyzer fix in every case it probed, and its LOW-2 and LOW-3;
+    the code it checked is the code at this commit, and the owed Monte Carlo is in the record, reproduced
+    independently in round 6. But round 8 was not clean: its NOT CONFIRMED needed new tests, and this entry's tests
+    and its correction have had no independent re-check. (c) closes when an independent round confirms this entry's
+    fixes.
+  TESTS  test_screens2_kit3.py's test_round8_entry pins this entry's grades, verdicts and dispositions, its counts
+    against the mutant lists, the tests it names, the decisions and OPEN (c)'s state; mutants_screens2i.py c8e_*.

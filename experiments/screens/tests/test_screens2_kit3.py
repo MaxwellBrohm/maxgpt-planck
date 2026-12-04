@@ -437,3 +437,71 @@ def test_round7_entry():
               "at most 0.0050 of readings at SIA at u and 0.0088 at SIA x1.5): KEPT AND DISCLOSED."):
         assert d in sec, d
     assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec
+
+
+def test_round8_entry():
+    """CHANGES AFTER CRITIQUE (ROUND 8) (2026-12-04): its grades (one NOT CONFIRMED), per-fix verdicts (the one
+    equivalent survivor named as such) and dispositions, its counts against the mutant lists (round 8's three survivors
+    in list I under their names), every test it names (in its file), the parent session's decisions as Max may
+    overrule them, and OPEN (c) left open while this step's tests await an independent re-check."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2e import MUTANTS_SCREENS2E
+    from mutants_screens2f import MUTANTS_SCREENS2F
+    from mutants_screens2g import MUTANTS_SCREENS2G
+    from mutants_screens2h import MUTANTS_SCREENS2H
+    from mutants_screens2i import MUTANTS_SCREENS2I
+    raw = entry_at("CHANGES AFTER CRITIQUE (ROUND 8) (2026-12-04")
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    find = "\n" + raw.split("\n  FINDINGS AND WHAT THIS STEP DID\n", 1)[1].split("\n  DECISIONS", 1)[0]
+    grades = re.findall(r"^    (HIGH|MEDIUM|LOW|NOT CONFIRMED)(?:-(\d))? ", find, re.M)
+    nh, nm, nl, nn = (sum(g[0] == x for g in grades) for x in ("HIGH", "MEDIUM", "LOW", "NOT CONFIRMED"))
+    assert [g[1] for g in grades] == ["", "1", "2", "3", "4"] and (nh, nm, nl, nn) == (0, 0, 4, 1)
+    assert f"Its verdict: {nh} HIGH, {nm} MEDIUM, {nl} LOW, {nn} NOT CONFIRMED." in sec
+    for lead in ("MEDIUM-1 (7)'s code CONFIRMED, its test NOT CONFIRMED.", "LOW-2 (7)'s test CONFIRMED (",
+                 "LOW-3 (7) CONFIRMED:", "The REPLAY ANCHOR, end to end, CONFIRMED:",
+                 "Round 6's F1 and F2 tests CONFIRMED (",
+                 "The round 7 entry CONFIRMED but for one sentence (LOW-1 below):"):
+        assert sum(ln.strip().startswith(lead) for ln in raw.splitlines()) == 1, lead
+    assert "LOW-1, LOW-2 and LOW-4 CONFIRMED (" in sec and "round 8 agrees" in sec
+    assert "r8_ob_filter_b2_dict_EQUIV (base2's diverged seeds dropped as they are read) survives them too and is " \
+           "EQUIVALENT:" in sec
+    assert "the mutant bars on 4 seeds, t(CHAT) 5.66, a FLAG, and holds H1 back" in sec
+    disp = {"NOT CONFIRMED": "FIXED BY TEST: test_a_diverged_base_seed_in_the_own_base_check now asserts the bar's "
+                             "seeds", "LOW-1": "CORRECTED HERE: the bar is base2m8 against s005_base",
+            "LOW-2": "FIXED BY TEST: test_a_look2_nominate",
+            "LOW-3": "FIXED BY TEST: test_replay_anchors_in_the_record",
+            "LOW-4": "ANSWERED, NOT CHANGED: a disclosed limitation"}
+    for g, d in disp.items():
+        body = " ".join(re.split(r"\n    (?:LOW-\d|NOT CONFIRMED) ", find.split(f"\n    {g} ", 1)[1])[0].split())
+        assert d in body, (g, d)
+    nc = " ".join(find.split("\n    NOT CONFIRMED ", 1)[1].split("\n    LOW-1 ", 1)[0].split())
+    assert "test_the_own_base_bar_keeps_a_seed_where_only_base2_diverged is p10's case" in nc
+    n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
+             MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H + MUTANTS_SCREENS2I)
+    assert f"mutation_screens2.py {n2} of {n2} killed, none INVALID" in sec
+    assert f"its list is now {n2} ({n2 - len(MUTANTS_SCREENS2I)} before)" in sec
+    assert f"tests/mutants_screens2i.py: {len(MUTANTS_SCREENS2I)} mutants" in sec
+    names = [m[0] for m in MUTANTS_SCREENS2I]
+    assert len(set(names)) == len(names)
+    assert all(n in names and n in sec for n in ("r8_ob_gate_on_both", "r8_holm_note_reject_too", "r8_load_rp_anchor"))
+    named = {"test_screens2_s021.py": ("test_a_diverged_base_seed_in_the_own_base_check",
+                                       "test_the_own_base_bar_keeps_a_seed_where_only_base2_diverged"),
+             "test_analyze2_io.py": ("test_a_look2_nominate_is_labelled_while_holm_waits",),
+             "test_screens2_look2.py": ("test_replay_anchors_in_the_record",),
+             "test_screens2_kit3.py": ("test_round8_entry",)}
+    for f, ts in named.items():
+        src = open(os.path.join(HERE, f)).read()
+        for t in ts:
+            assert f"def {t}(" in src and t in sec, t
+    for d in ('2026-11-23, verbatim "whatever you think makes the best final model."; Max may overrule any of these '
+              "before the freeze)", "Decisions 4, 5 and 6 of round 5 stand as recorded",
+              "Round 6's LOW-5 (alternative F, re-read PROSE only after its own check fails): NOT ADOPTED; decision 5 "
+              "stands.", "0.7405 and 0.4130 against 0.7605 and 0.4396", "(0.0051 against 0.0045)",
+              "at most 0.0050 of readings at SIA at u and 0.0088 at SIA x1.5): KEPT and DISCLOSED."):
+        assert d in sec, d
+    assert "no executed file changed" in sec
+    assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec
