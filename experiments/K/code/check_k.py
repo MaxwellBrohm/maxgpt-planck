@@ -140,17 +140,23 @@ class Stream:
         return out
 
 
-def evals_fails(root: str, checked: dict | None = None) -> list[str]:
+def evals_fails(root: str, checked: dict | None = None, strict: bool = True, hashes: dict | None = None) -> list[str]:
     """K round 2 (2026-12-04): every eval, dev and probe file of root/evals is the file evals/manifest.json names
     (sha256), every set the manifest names is there and no other file is; with `checked` (check.json's evals_sha256),
     the files gen.py check read are these too. kpreflight.py refuses a run on any line (gen.py evals writes the
-    manifest; until now no gate compared a file with it)."""
+    manifest; until now no gate compared a file with it). K round 2, third pass (its verifier's LOW: gen.py check
+    never called this): gen.py check calls it too, strict False (a root with no evals/manifest.json is kpreflight's to
+    refuse, as streams_fails' directories without one) and with hashes, data_hashes(root) taken before it reads."""
     d = os.path.join(root, "evals")
     mp = os.path.join(d, "manifest.json")
     if not os.path.isfile(mp):
-        return [f"evals: no {mp}"]
+        return [f"evals: no {mp}"] if strict else []
     want = {f"{n}.jsonl": s["sha256"] for n, s in json.load(open(mp)).get("sets", {}).items()}
-    have = {os.path.basename(p): K.sha256_file(p) for p in sorted(glob.glob(os.path.join(d, "*.jsonl")))}
+    if hashes is None:
+        have = {os.path.basename(p): K.sha256_file(p) for p in sorted(glob.glob(os.path.join(d, "*.jsonl")))}
+    else:
+        have = {os.path.basename(k): v for k, v in hashes.items() if os.path.dirname(k) == "evals" and
+                k.endswith(".jsonl")}
     bad = [f"evals: {f} is not in the data root" for f in sorted(set(want) - set(have))]
     bad += [f"evals: {f} is not in evals/manifest.json" for f in sorted(set(have) - set(want))]
     bad += [f"evals: {f} sha256 {h[:16]} is not the manifest's {want[f][:16]}" for f, h in sorted(have.items())
@@ -208,6 +214,38 @@ def streams_fails(root: str, checked: dict | None = None, strict: bool = True, h
     return bad
 
 
+def last_by_k(facts) -> dict:
+    """K round 2, third pass (2026-12-04, D1 in notes): purity.balance's last-statement pair per k (item_facts' k,
+    the item's names) for R, U, B and F, with the cell's n: {"F.last_k2": (rate, chance, n), ...}. Reported only:
+    SPEC 4's rule is the pooled pair, so no fail is added."""
+    rep = {}
+    for fam in "RUBF":
+        F = [f for f in facts if f["fam"] == fam and f["n_key"]]
+        for k in sorted({f["k"] for f in F}):
+            cell = [f for f in F if f["k"] == k]
+            rep[f"{fam}.last_k{k}"] = (round(float(np.mean([f["is_last"] for f in cell])), 4),
+                                       round(float(np.mean([f["n_key"] / f["n_st"] for f in cell])), 4), len(cell))
+    return rep
+
+
+_BALANCE = U.balance
+
+
+def _balance_by_k(facts, block):
+    rep, fails = _BALANCE(facts, block)
+    return {**rep, **last_by_k(facts)}, fails
+
+
+def _accept(*a, **kw) -> dict:
+    """purity.accept with last_by_k's pairs in its balance report. purity.py is in gen.py's CODE, so a byte changed
+    there moves every data manifest's code_sha256; the check adds the report here, purity.balance restored after."""
+    U.balance = _balance_by_k
+    try:
+        return U.accept(*a, **kw)
+    finally:
+        U.balance = _BALANCE
+
+
 def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> dict:
     pl = P.get()
     lex = P.Lex(pl)
@@ -216,10 +254,12 @@ def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> di
     h0, m0 = data_hashes(root), stream_manifests(root)      # K round 2, second pass: the bytes this check reads and
                                                             # the stream manifests, hashed before it reads them
     out["fails"] += streams_fails(root, strict=False, hashes=h0)
+    out["fails"] += evals_fails(root, strict=False, hashes=h0)      # K round 2, third pass: the eval files against
+                                                                    # evals/manifest.json, from the same first hashes
     skill = Stream(sorted(glob.glob(os.path.join(root, "skill", "*.jsonl"))))
     fit = None
     if len(skill):
-        rep = U.accept(skill, pl, "train", lex, tok, block, chunk=chunk)
+        rep = _accept(skill, pl, "train", lex, tok, block, chunk=chunk)
         out["sets"]["skill_train"] = rep
         out["fails"] += [f"skill_train: {x}" for x in rep["fails"]]
         fit = rep["surf_counts"]            # SURF on the eval sets: the surface rule the training stream teaches
@@ -229,7 +269,7 @@ def run(root: str, block: int = 512, cues: bool = True, chunk: int = 4096) -> di
         if not os.path.exists(p):
             continue
         recs = [r for r in K.read_jsonl(p) if r.get("qs") and r.get("fam") in tuple("RUBFAP")]
-        rep = U.accept(recs, pl, split, lex, tok, block, surf_fit=fit)
+        rep = _accept(recs, pl, split, lex, tok, block, surf_fit=fit)
         out["sets"][name] = rep
         out["fails"] += [f"{name}: {x}" for x in rep["fails"]]
         nb = sum(r["fam"] == "B" for r in recs)

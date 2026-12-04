@@ -16,6 +16,8 @@ is INVALID. The unmutated copy runs first and must be green.
   split draw and the gate's one thread; f_kind_tie_not_flipped retired for kr2_nested_carry_off; nested_inner_not_exact
   retargeted). K round 2, second pass (2026-12-04): 308 (6 new kr2b_: check.json tied to the stream files, the
   gate's try/finally, the carry's clamp; kr2_check_threads_not_restored and kr2_check_evals_sha_off retargeted).
+  K round 2, third pass (2026-12-04): 316 (8 new kr3_: gen.py check reads the eval files' manifest; the per-k
+  last-statement rates reported in check.json, never barred; m12_eval_surf_self_fit retargeted).
   K3 round 9 (REVIEW 10b R-1: a full run stopped when the Mac slept): --log FILE appends each mutant's verdict line as
   it finishes (flushed and synced) and, on a restart with the same FILE, skips every mutant the file already holds as
   killed or SURVIVED (an INVALID one, a timeout among them, runs again). Run it under caffeinate -i.
@@ -606,8 +608,8 @@ M = [
      '            out["fails"] += []', [GE], "T-3: the OOD sets' fails never reach check.json's"),
     ("r12e_kdev_split_evals", "check_k.py", '"k_dev": "eval"', '"k_dev": "evals"', [GE],
      "T-5: K-DEV checked as K-EVAL-S's split (S names its own)"),
-    ("m12_eval_surf_self_fit", "check_k.py", "rep = U.accept(recs, pl, split, lex, tok, block, surf_fit=fit)",
-     "rep = U.accept(recs, pl, split, lex, tok, block, surf_fit=None)", [GE],
+    ("m12_eval_surf_self_fit", "check_k.py", "rep = _accept(recs, pl, split, lex, tok, block, surf_fit=fit)",
+     "rep = _accept(recs, pl, split, lex, tok, block, surf_fit=None)", [GE],      # 2026-12-04 retarget (_accept)
      "T-6: SURF on the eval sets fitted on the set itself, not on the training stream"),
     ("m12_early_comp_not_p", "purity.py", '"early_comp": bool(early_comp) and (rec["fam"] in "RUP" or',
      '"early_comp": bool(early_comp) and (rec["fam"] in "RU" or', [SK], "T-7: purity's component rule skips P"),
@@ -832,6 +834,32 @@ M = [
      "adj = [min(Fraction(1), max(Fraction(0), w - c)) if w else Fraction(0) for w, c in zip(rem, carry)]",
      "adj = [w - c if w else Fraction(0) for w, c in zip(rem, carry)]", [SK],
      "the carry's clamp off (its verifier's v_carry_unclamped; equivalent on the data's inputs, killed on counts())"),
+    # 2026-12-04 (K round 2, third pass): gen.py check compares the eval files with their manifest; the per-k
+    # last-statement rates, reported only
+    ("kr3_check_evals_unread", "check_k.py", '    out["fails"] += evals_fails(root, strict=False, hashes=h0)',
+     '    out["fails"] += []', [GE],
+     "gen.py check passes eval files that are not their manifest's (its verifier's LOW)"),
+    ("kr3_check_evals_strict", "check_k.py", "evals_fails(root, strict=False, hashes=h0)",
+     "evals_fails(root, strict=True, hashes=h0)", [GE], "gen.py check fails a root without an evals manifest"),
+    ("kr3_evals_strict_default_off", "check_k.py",
+     "checked: dict | None = None, strict: bool = True, hashes: dict | None = None) -> list[str]:",
+     "checked: dict | None = None, strict: bool = False, hashes: dict | None = None) -> list[str]:", [GE],
+     "kpreflight's evals rule passes a root without an evals manifest"),
+    ("kr3_evals_hashes_dir", "check_k.py",
+     'have = {os.path.basename(k): v for k, v in hashes.items() if os.path.dirname(k) == "evals" and',
+     'have = {os.path.basename(k): v for k, v in hashes.items() if os.path.dirname(k) == "skill" and', [GE],
+     "gen.py check reads the eval files' hashes from another directory's"),
+    ("kr3_last_k_pooled", "check_k.py", 'cell = [f for f in F if f["k"] == k]', "cell = list(F)", [PU],
+     "each per-k last-statement cell reads the whole family"),
+    ("kr3_last_k_barred", "check_k.py",
+     '    return {**rep, **last_by_k(facts)}, fails\n',
+     '    return {**rep, **last_by_k(facts)}, fails + [f"{x}: off chance" for x, v in last_by_k(facts).items() if '
+     'abs(v[0] - v[1]) > 0.05]\n', [PU], "a per-k last-statement cell off chance by 0.05 fails"),
+    ("kr3_last_k_unwired", "check_k.py", 'rep = _accept(skill, pl, "train", lex, tok, block, chunk=chunk)',
+     'rep = U.accept(skill, pl, "train", lex, tok, block, chunk=chunk)', [GE],
+     "check.json's training balance report without the per-k pairs"),
+    ("kr3_last_k_not_restored", "check_k.py", "    finally:\n        U.balance = _BALANCE\n",
+     "    finally:\n        pass\n", [GE], "gen.py check leaves purity.balance replaced for its caller"),
 ]
 
 

@@ -65,6 +65,10 @@ def test_check_passes(root):
                 assert row[v] == round(U.surf(F, fit[fam][v], key), 4), (sn, fam, v, row[v])
                 gaps += row[v] != round(U.surf(F, None, key), 4)
     assert gaps >= 20, gaps
+    bal = rep["sets"]["skill_train"]["balance"]     # K round 2, third pass (D1): the per-k last-statement pairs,
+    assert {f"{f}.last_k{k}" for f in "RUF" for k in (2, 3, 4)} | {"B.last_k8"} <= set(bal), sorted(bal)   # reported
+    assert any(x.startswith("F.last_k") for x in rep["sets"]["k_eval_id"]["balance"])    # (kr3_last_k_unwired) and
+    assert U.balance is check_k._BALANCE            # purity.balance itself restored (kr3_last_k_not_restored)
 
 
 def test_ceilings_take_the_largest_reader():
@@ -471,6 +475,40 @@ def test_check_compares_streams_with_manifests_and_reads_each_file_once(root, tm
     out = check_k.run(str(tmp_path / "a"), cues=False)
     assert out["fails"] == base + ["data: a data file changed while gen.py check ran"], out["fails"]
     assert out["evals_sha256"] == before and not out["pass"]
+
+
+def test_check_compares_eval_files_with_their_manifest(root, tmp_path):
+    """K round 2, third pass (2026-12-04; round 2's verifier, LOW: gen.py check called streams_fails but never
+    evals_fails, so with evals/manifest.json's k_probe sha256 broken, and then k_probe.jsonl edited too, the check
+    read "pass True fails []" both times; kpreflight refused both before a run). check_k.run now compares the eval
+    files with the manifest from the hashes it took before reading them: on a copy of root's eval files, the copy as
+    written has no evals line, and a broken manifest entry and an edited k_probe.jsonl each fail the check with one
+    line naming the file, first among its fails. Mutant kr3_check_evals_unread."""
+    import shutil
+    import check_k
+    shutil.copytree(os.path.join(root, "evals"), tmp_path / "a" / "evals")
+    base = check_k.run(str(tmp_path / "a"), cues=False)["fails"]
+    assert not [x for x in base if x.startswith("evals:")], base
+    want = json.load(open(os.path.join(root, "evals", "manifest.json")))["sets"]["k_probe"]["sha256"]
+    shutil.copytree(tmp_path / "a", tmp_path / "b")
+    p = tmp_path / "b" / "evals" / "manifest.json"
+    m = json.load(open(p))
+    m["sets"]["k_probe"]["sha256"] = "cd" * 32
+    open(p, "w").write(json.dumps(m))
+    out = check_k.run(str(tmp_path / "b"), cues=False)
+    assert not out["pass"] and out["fails"] == [
+        f"evals: k_probe.jsonl sha256 {want[:16]} is not the manifest's {'cd' * 8}"] + base, out["fails"]
+    shutil.copytree(tmp_path / "a", tmp_path / "c")
+    p = tmp_path / "c" / "evals" / "k_probe.jsonl"
+    open(p, "ab").write(b"\n")
+    out = check_k.run(str(tmp_path / "c"), cues=False)
+    assert not out["pass"] and out["fails"] == [
+        f"evals: k_probe.jsonl sha256 {K.sha256_file(p)[:16]} is not the manifest's {want[:16]}"] + base, out["fails"]
+    shutil.copytree(tmp_path / "a", tmp_path / "d")         # no manifest: kpreflight's to refuse (strict, the
+    mp = tmp_path / "d" / "evals" / "manifest.json"         # default), not gen.py check's, as for a stream directory
+    os.unlink(mp)                                           # (mutants kr3_evals_strict_default_off,
+    assert check_k.evals_fails(str(tmp_path / "d")) == [f"evals: no {mp}"]                  # kr3_check_evals_strict)
+    assert check_k.run(str(tmp_path / "d"), cues=False)["fails"] == base
 
 
 def test_check_code_names_every_module_the_check_runs():

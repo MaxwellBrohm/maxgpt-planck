@@ -5704,6 +5704,9 @@ MemoryMax=6G MemorySwapMax=0, CPU only (CUDA_VISIBLE_DEVICES empty), nice 10; ~/
                                       77, 51, 42, 21          set, but the same direction in each)
      evalsets.mix_set family counts   int(round(n s)): 153.6, nearest rounding, no tie (B, F 154; A, P 102;
                                       102.4, no .5            1,020 of 1,024): left as is
+                                                              [2026-12-04, K FIX 2026-12-04 THIRD PASS: "1,020" is
+                                                              wrong; R, U 256, B, F 154, A, P 102 make 1,024 of
+                                                              1,024 (two 0.4 up, two 0.4 down); still left as is]
      OOD n(256) // len(fams)          a truncation            no category chosen: left as is
      skill.block ncube = 3n // 16     n a multiple of 32      exact
      world.py qa split, pools pairs   even ranges; a          none
@@ -5879,3 +5882,126 @@ and three surviving mutants of the eval files' gate; no K run; no generator line
      equal; kfix6_new (droot with the new check.json, m/) and kfix5_new left for the verifier.
   NEXT ON THE PC: as K FIX 2026-12-04's NEXT, at this pass's commit once it is on main. kpreflight now also hashes
      the whole data root before each K run (about 3 s warm).
+
+K FIX 2026-12-04, THIRD PASS (round 2's independent verifier, "KV2: PASS", left one LOW, one nit and one older issue;
+this pass closes the first two, measures the third and records the parent session's decisions; no K run; the Mac only,
+the PC untouched; no generator line changed and no data byte moved):
+  LEFTOVER 1 FIXED (LOW; its case kfix6 verify2 fx/chk_evman.py): check_k.run called streams_fails but never
+     evals_fails, so with evals/manifest.json's k_probe sha256 broken, and then k_probe.jsonl edited too, gen.py check
+     read "pass True fails []" both times (kpreflight refused both before a run, so nothing unsafe ran). run() now
+     calls evals_fails(root, strict=False, hashes=h0) beside the streams' line: the eval files against the manifest
+     from the same first hashes, nothing hashed twice. strict False as for streams_fails' directories: a root with no
+     evals/manifest.json is kpreflight's to refuse (strict, the default, unchanged). A passing root gains no fail and
+     no key from it. test_gen.test_check_compares_eval_files_with_their_manifest: on a copy of the fixture's eval
+     files a broken manifest entry and an edited k_probe.jsonl each fail gen.py check with one line, first among its
+     fails ("evals: k_probe.jsonl sha256 ... is not the manifest's ..."); with no manifest evals_fails' default call
+     refuses and the check adds nothing.
+  LEFTOVER 2 FIXED (nit): the mix_set row of K FIX 2026-12-04's AUDIT said "1,020 of 1,024"; evalsets.mix_set's
+     int(round(n s)) gives R, U 256, B, F 154, A, P 102, which is 1,024 (two 0.4 up, two 0.4 down). Corrected there
+     by a dated bracket; the record's words stay.
+  REPORTED, NO BAR: check_k.last_by_k, section 4's last-statement pair per k (item_facts' k, the item's names) with
+     the cell's n, for R, U, B and F: "F.last_k2": (rate, chance, n) and so on, beside the pooled "F.last" in
+     check.json's sets.<set>.balance for the training stream and every rules-on eval set (the OOD columns run no
+     balance). No fail, no existing key and no existing fail string changes. It sits in check_k, not in
+     purity.balance as asked: purity.py is in gen.py's CODE, so any byte of it moves the code_sha256 of every manifest
+     gen.py writes (a first version in purity.py did: evals/manifest.json's purity.py hash 17a693668e0c9a15 ->
+     66ae4d8325df5cc2, reverted); check_k._accept runs purity.accept with purity.balance wrapped and puts it back in
+     a finally. Readers of the balance report: check_k, k0smoke.py, analyze_k.py, k0read.py and kpreflight.py read
+     none of it; tests read named keys only (F.ref_last, F.xnear, the exch keys), so the new keys break nothing.
+     test_purity.test_last_rate_is_reported_per_k_without_a_bar (1,024 F items: each cell the hand count; k 4's
+     last-statement items moved to k 2, pooled rate unchanged: k 2 over chance by more than 0.05, no fail added);
+     test_gen.test_check_passes (the keys in check.json, purity.balance restored after the check).
+  DECISIONS (2026-12-04, the parent session's, under Max's delegation of 2026-11-23, "whatever you think makes the
+     best final model"; Max may overrule any of them). Evidence measured in this pass (scratch kfix7/, not
+     committed: d1_sim.py, d10_measure.py, d2_split.py, d2_rank.py, dfar_meta.py), on fixture blocks and on the Mac's
+     1/10 root of K FIX 2026-12-04 (81,920 training items, 12,288 F):
+  D1. F's last-statement rate by k is NOT fixed in this data version; no generator line changes.
+     (i) Cause, confirmed: one keep rate for every k. fam_F at fixture scale (24 training blocks of 512 per keep,
+     block seeds as test_reference's fblock, fams.LAST_KEEP set to 1.0 or left at 0.35):
+       k    n      chance   unthinned (1.0)   orders ending with the key's latest   thinned (0.35)
+                                              or the foil's reference, unthinned
+       2    4,098  0.253    0.385 (x 1.52)    0.779                                 0.305 (x 1.21)
+       3    4,096  0.182    0.291 (x 1.60)    0.560                                 0.175 (x 0.96)
+       4    4,094  0.143    0.216 (x 1.51)    0.435                                 0.113 (x 0.79)
+       all 12,288  0.193    0.297                                                   0.198
+     Unthinned, every k sits about 1.5 times its chance. LAST_KEEP rejects an order ending with either thinned
+     statement and draws again; at k 2 most redraws end with one of the two again (0.78 of orders), so the same 0.35
+     thins k 2 least and k 4 most, and 0.35 was tuned so the pooled rate meets chance. On the 1/10 root: k 2 1,225 /
+     4,101 = 0.2987 against 0.2542 (z +6.5), k 3 681 / 4,091 = 0.1665 against 0.1821 (z -2.6), k 4 458 / 4,096 =
+     0.1118 against 0.1416 (z -5.5), pooled 0.1924 against 0.1927 (the verifier's full root: +24, -7.6, -17).
+     (ii) SPEC 5's registered rule is pooled per family, 0.05: F 0.192 against 0.192 passes.
+     (iii) What a reader gains: the last statement's value answers F at k 2 0.2987, k 3 0.1665, k 4 0.1118 (1/10
+     root; the verifier's full root 0.308 at k 2), at most about 0.045 to 0.055 over chance at k 2 and below it at
+     k 4, about 0.31 absolute at best, far under F's 0.65. The gate's columns that see "last statement" with k: the
+     name-blind model's is_last, is_pen, rel and rev0-7 per candidate with its item columns k0-k5 (the item's names)
+     and nst0-4; the F model's is_last, rev and a_rev with k0-k4 and nst; the TA model's item_last and x_last_stmt
+     with k. The conditional logit cannot combine them (an item column is the same for every candidate of the item
+     and cancels in its softmax); the mlp and set learners can (one hidden layer over a candidate's and its item's
+     columns together). F's fitted ceiling, 1/10 root (round 2's check.json; this pass changes no gate code): train
+     0.6273 (pooled gate), F model 0.6219, K-EVAL-ID 0.6445, under F's bar 0.65 with C5's slack. A direct fit adds
+     the cue to F's surface reader (2-fold on the 12,288 training F items): SURF 0.6192, with k 0.6190, with the
+     last candidate's flag 0.6205, with both 0.6198. So "the gate bounds it" holds at 1/10 scale, by the gate's mlp
+     and set learners and by the direct fit; the full-size F ceiling was not read in this pass (the PC was off
+     limits), only its pass ("cue gate fails []", K FIX 2026-12-04).
+     (iv) A keep rate by k is a generator change: it moves every skill stream, eval set and pin and reopens F's order
+     rules (F-INTRO, F-DEFX, SURF, the reference statements ending the item equally often), which took K3 rounds 2
+     to 8 to settle.
+     CANDIDATE FIX for a later data version: a keep rate per k (fams.LAST_KEEP by k), each tuned to its own chance,
+     with section 4's rule then read per k. TRIGGER: an F reading whose k 2 against k 4 gap follows the last
+     statement (F's LIK by k and by whether the gold is the item's last statement).
+  D2. NOT RECORDED: the derivation fails in one cell (a finding for the parent). Split by (klate, kstale, fstale)
+     from the parse (1/10 root, training F; flag shares 0.25, 0.375, 0.5 exactly as designed):
+       cell (klate, kstale, fstale)   n      both hold a named statement   asked entity second   derivation
+       (1, 0, 1)                      1,514  1,514                         1,514 = 1.000          1
+       (0, 1, 1)                      2,376  2,376                         1,286 = 0.541          1/2
+       (0, 0, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0): 2,354, 2,254, 2,232, 1,558 items, at most one holder
+       pooled                                3,890                         2,800 = 0.720          0.70
+     The (0, 1, 1) cell, both stale, reads 0.541 (z +4.0): k 2 0.519, k 3 0.565, k 4 0.541; by reference kind 0.547
+     and 0.535, by follow 0.543 and 0.539; fam_F at fixture scale 0.518 (keep 1.0) and 0.514 (0.35), n 2,297 (z +1.7,
+     +1.4). Its source: the asked entity's intro rank is drawn exact per k (section 4), the foil's is natural and
+     early (training F, foil ranks k 3 1,629 / 1,583 / 879, k 4 1,233 / 1,247 / 1,075 / 541), so the foil is
+     introduced first in 0.561 of k 3 and 0.568 of k 4 items (0.501 at k 2), and a holder states the attribute
+     mostly in intro order (in the cell the asked entity is second in 0.812 where the foil was introduced first,
+     0.196 where it was). The late cell (1.000) and the attribute-place skew follow the design: among an entity's 3
+     keys the asked attribute's place reads 0 in 748 and 729 of the stale cells' items (338, 371 at 1; 60, 72 at 2:
+     a stale statement precedes both reference statements) and 2 in 982 and 947 of the late cells' (156, 150 at 1;
+     43, 43 at 0: the late one follows its reference); pooled {0: 1,563, 1: 1,015, 2: 2,061}, the verifier's apos.
+  D3. OOD-DFAR's pads (K FIX 2026-12-04 SECOND PASS, FINDING 5) stay as SPEC 8's G-2 registers them; no generator
+     change. On OOD-DFAR a record's meta describes the item before padding. DFAR is a reported column (SPEC 8), never
+     barred; any reader that splits DFAR by k, intro rank or U's count cell takes them from the parse
+     (purity.item_facts), never from meta, and a split of DFAR by U's count cell is no reading of the no-update
+     control (a pad may restate the foil). Measured on the 1/10 root's OOD-DFAR (128 R and 128 U items, not U
+     alone): meta's k and intro rank equal the parse's on all 256; the foil's rank differs on 3 U items; U's parsed
+     (key, foil) cells spread over 27 cells, (1, 2) in 8 of 128 where meta's var says noupd in 32. Readers: grep -n
+     "meta\|DFAR" over code/*.py (the writers skill, fams, items and evalsets aside) finds analyze_k.summary (meta's
+     kref on F items and struct and grp on B items, every set: DFAR holds neither family), purity.item_facts and
+     cues.item_features (meta's grp only, a B cube field) and ktrain (its run record self.meta, not an item's); k0read,
+     k0smoke, probes, kprobe, ablate, kroute, prune, masks, count_k, kopt, k4_shapes and oracles read no meta. No
+     reader takes k, a rank or the U cell from a DFAR record's meta, so no code changed for D3.
+  SPEC.txt: the K fix note's (e), one dated pointer to D1 and D3; no registered rule or number changed.
+  TESTS AND MUTANTS: test_gen.test_check_compares_eval_files_with_their_manifest, test_gen.test_check_passes (four
+     lines more), test_purity.test_last_rate_is_reported_per_k_without_a_bar. mutation_k.py 316: 8 new kr3_
+     (check_evals_unread, check_evals_strict, evals_strict_default_off, evals_hashes_dir, last_k_pooled,
+     last_k_barred, last_k_unwired, last_k_not_restored); m12_eval_surf_self_fit retargeted (its anchor now reads
+     _accept). Every anchor of mutation_k, k14, k16 and kcuda occurs once (565).
+  RESULTS (Mac, this tree): K suite 314 passed, 4 skipped (CUDA only), 14:52 (06:56 to 07:11). Every mutant that
+     targets check_k.py, the one code file changed (mutation_k 40, mutation_k16 18; none in k14 or kcuda), 4 lanes,
+     07:11 to 07:40: 56 killed, 0 SURVIVED, 2 INVALID (the runner's 600 s limit under load: kf_check_stream_held,
+     kf_k5_whole_shard); those two rerun 07:45 to 07:53: killed (467 s, 486 s). 58 of 58 killed. Each kr3_ mutant
+     also watched against its own test alone, an unmutated copy passing it first: 8 of 8 killed on an
+     assertion of that test (07:54 to 07:57). gen.py check
+     (OMP_NUM_THREADS=4) on a link root of the 1/10 root: 322 s, max RSS 2.7 GB, pass true, fails [], 81,920 items;
+     check.json (sha256 3249ecbe0118...) equals the second pass's (e850f2117e81...) but for the new last_k keys and
+     check_k.py's code_sha256; F's ceiling the same (0.6273).
+  NO DATA BYTE MOVED: no line of skill.py, fams.py, items.py, pools.py, world.py, lookup.py, evalsets.py, gen.py,
+     oracles.py, purity.py or kcommon.py changed (git diff). gen.py evals from this tree at full size on the Mac (8.3 s,
+     0.36 GB): the 10 eval sha256 of PINS above (k_probe
+     a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467, the K0 configs' pin) and evals/manifest.json
+     byte for byte the 1/10 root's; its code_sha256 equals the one in the
+     1/10 root's skill, fact and K5 manifests. No pin moved.
+  NEXT ON THE PC: K0 runs from 01d2e4a and is not affected. Before any K run FROM this commit: gen.py check again on
+     ~/planck/data/k (check.json records the check code's sha256 and kpreflight refuses another; about 15 minutes of
+     CPU, OMP_NUM_THREADS=4), only after K0 has ended; then kpreflight as before. No data regeneration.
+  OPEN: D2's cell (0, 1, 1) and F's natural foil intro rank (above): for the parent. F's last-statement rate by k
+     (D1) stands until its trigger. OOD-DFAR's pads (D3) stay. The full-size F ceiling at this commit is read when
+     gen.py check runs there.

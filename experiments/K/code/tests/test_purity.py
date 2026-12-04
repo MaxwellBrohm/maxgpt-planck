@@ -353,6 +353,39 @@ def test_last_rate_floor_and_u_mirror_tolerance():
     assert line in U.balance(F, 512)[1], (line, z)
 
 
+def test_last_rate_is_reported_per_k_without_a_bar():
+    """K round 2, third pass (2026-12-04, D1): gen.py check's balance report holds, beside each family's pooled
+    last-statement pair, the rate, chance and n per k (item_facts' k, the item's names): "{fam}.last_k{k}"
+    (check_k.last_by_k, added in check_k so purity.py, in gen.py's CODE, keeps its bytes), reported only: SPEC 4's
+    rule is pooled. On 1,024 F items each cell is the hand count, the cells hold every item and the rest of the
+    report and the fails are purity.balance's; then every k 4 item that ends with its key's latest is moved to a k 2
+    item that does not (the pooled rate unchanged): k 2 reads more than 0.05 over chance and k 4 0, the pooled pair
+    and the fails stay. Mutants: kr3_last_k_pooled (each cell reads the whole family), kr3_last_k_barred (a cell off
+    chance by more than 0.05 fails)."""
+    import check_k as C
+    F = [dict(f) for f in big("F")]
+    rep, fails = C._balance_by_k(F, 512)
+    base, bfails = U.balance(F, 512)
+    assert fails == bfails == [] and sorted({f["k"] for f in F}) == [2, 3, 4]
+    assert {k: v for k, v in rep.items() if "last_k" not in k} == base and len(rep) == len(base) + 3
+    for k in (2, 3, 4):
+        c = [f for f in F if f["k"] == k]
+        assert rep[f"F.last_k{k}"] == (round(sum(f["is_last"] for f in c) / len(c), 4),
+                                       round(sum(f["n_key"] / f["n_st"] for f in c) / len(c), 4), len(c)), k
+    assert sum(rep[f"F.last_k{k}"][2] for k in (2, 3, 4)) == len(F)
+    G = [dict(f) for f in F]
+    out = [f for f in G if f["k"] == 4 and f["is_last"]]
+    into = [f for f in G if f["k"] == 2 and not f["is_last"]][:len(out)]
+    assert len(out) >= 20 and len(into) == len(out), (len(out), len(into))
+    for f in out:
+        f["is_last"] = False
+    for f in into:
+        f["is_last"] = True
+    rep2, fails2 = C._balance_by_k(G, 512)
+    assert fails2 == fails and rep2["F.last"] == rep["F.last"] and set(rep2) == set(rep), (fails2, rep2["F.last"])
+    assert rep2["F.last_k2"][0] - rep2["F.last_k2"][1] > 0.05 and rep2["F.last_k4"][0] == 0.0, rep2
+
+
 def test_an_answer_that_is_not_a_value_token_fails():
     """K3 round 16 (2026-11-22, REVIEW 17b; mutant r17_cand_token_off survived): every non-ack assistant turn ends in
     a value token (V, or VH on OOD) or " none" (SPEC 9: every candidate is one token). An R item's final answer
