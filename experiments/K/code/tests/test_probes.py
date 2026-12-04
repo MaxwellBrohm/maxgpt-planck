@@ -337,6 +337,7 @@ def test_outputs_must_differ(scored, capsys):
     bad = [(["--names-out", out], out, "different files"), (["--splits-out", out], out, "different files"),
            (["--names-out", out + ".summary.json"], out, "different files"),
            (["--splits-out", out + ".summary.json"], out, "different files"),
+           (["--names-out", out + ".x", "--splits-out", out + ".x"], out, "different files"),
            (["--names-out", paths["fb_probe"]], out, "one of the --items"),
            (["--splits-out", paths["k_eval_id"]], out, "one of the --items"),
            ([], paths["k_eval_s"], "one of the --items")]
@@ -346,6 +347,26 @@ def test_outputs_must_differ(scored, capsys):
         assert msg in capsys.readouterr().err, (extra, o)
     assert not list(d.glob("same.jsonl*"))
     assert {p: K.sha256_file(p) for p in paths.values()} == before
+
+
+def test_rows_keyed_once(scored, capsys):
+    """Name rows are keyed by (set, id) and split rows by (set, id, qi); one set's records in two --items files is
+    refused before anything is written. Ids alone repeat (K-EVAL-ID and K-EVAL-S share them) and pass."""
+    d, ck, sets, paths = scored
+    assert {r["id"] for r in sets["k_eval_id"]} & {r["id"] for r in sets["k_eval_s"]}
+    x = str(d / "dup.x.jsonl")
+    for flag, k in (("--names-out", "fb_probe"), ("--splits-out", "k_eval_id")):
+        with pytest.raises(SystemExit):
+            PR.main(["--ckpt", ck, flag, x, "--out", str(d / "dup.jsonl"), "--items", paths[k], paths[k]])
+        assert f"{flag}: the row" in capsys.readouterr().err, flag
+    assert not list(d.glob("dup*"))
+    ok = [paths[k] for k in ("k_eval_id", "k_eval_s", "fb_probe", "fb_probe_cap")]
+    try:
+        rc = PR.main(["--ckpt", ck, "--names-out", str(d / "once.n.jsonl"), "--splits-out", str(d / "once.s.jsonl"),
+                      "--out", str(d / "once.jsonl"), "--items", *ok])
+    except SystemExit as e:
+        rc = ("refused", e.code, capsys.readouterr().err)
+    assert rc == 0, rc
 
 
 def test_kprobe_reading_unchanged_by_names(monkeypatch):

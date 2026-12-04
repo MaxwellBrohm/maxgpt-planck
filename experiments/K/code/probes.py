@@ -133,7 +133,8 @@ NAME_SETS = ("FB-PROBE", "FB-PROBE-CAP")
 def name_rows(fn, recs: list[dict], batch: int = 64) -> list[dict]:
     """One row per (set, ent) of the bio records given (kind "bio", "ids"): ce_m = -log p(M | F) from the prompt
     [F], ce_l = -log p(L | F M) from [F, M], full vocabulary, nats; greedy_m, greedy_l. Row: {"id":
-    f"{set}.name.{ent}", "set", "fam": "name", "ent", "ce_m", "ce_l", "greedy_m", "greedy_l"}."""
+    f"{set}.name.{ent}", "set", "fam": "name", "ent", "ce_m", "ce_l", "greedy_m", "greedy_l"}, keyed by (set, id);
+    main refuses a key twice."""
     names = {}
     for r in recs:
         if r.get("kind") != "bio" or "ids" not in r:
@@ -176,7 +177,9 @@ def splits(fn, recs: list[dict], vpool, batch: int = 64) -> list[dict]:
     "lik", "ce_c", "greedy", "cand_lp": [log p(c) over the full vocabulary for c in the record's cands]}. The final
     question's lik, ce_c and greedy are score's for the record up to float noise from batching other prompts
     together (exact with a prompt-wise fn; ce_c within 1e-6 nats on the tiny fixture model, and a near-tie can
-    move lik or greedy). vpool is unused (score's signature)."""
+    move lik or greedy). vpool is unused (score's signature). Ids repeat across sets (K-EVAL-ID and K-EVAL-S share
+    them): a row is keyed by (set, id, qi), joins to the items and to score's rows go on (set, id), and main refuses
+    a key twice."""
     jobs = [(r, i, *question_prompt(r, i)) for r in recs if "qs" in r for i in range(len(r["qs"]))]
     out = []
     for js in _chunks(jobs, batch):
@@ -256,6 +259,13 @@ def main(argv=None) -> int:
             for o in sr:
                 o.update(item_sha256=isha, weights_sha256=wsha)
             spl += sr
+    for flag, rs, key in (("--names-out", names, ("set", "id")), ("--splits-out", spl, ("set", "id", "qi"))):
+        seen = set()
+        for o in rs:
+            k = tuple(o[x] for x in key)
+            if k in seen:
+                ap.error(f"{flag}: the row {k} twice (one set's records in two --items files)")
+            seen.add(k)
     if a.names_out:
         K.write_jsonl(a.names_out, names)
     if a.splits_out:
