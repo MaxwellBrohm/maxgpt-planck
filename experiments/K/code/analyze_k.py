@@ -238,6 +238,34 @@ def summary(rows: list, items: list) -> dict:
     return out
 
 
+def ood_beside(summary: dict, check: dict, rows_sha: str) -> dict:
+    """SPEC 16 S-1 (E32 (c)): each OOD column's LIK per family (summary's rows) beside the largest reading on the same
+    file (check.json sets.OOD-<col>.oracles) of a cheap rule barred on that family (oracles.TH, MARKS out, as in
+    check_k.ceilings) and, apart, of a skill mark (MARKS: barred on F only), each named. Prints; decides nothing.
+    rows_sha: the sha256 of the k_eval_ood.jsonl the rows were scored on; check.json read on other files is refused.
+    -> {col: {fam: {"lik", "n", "rule", "rule_value", "mark", "mark_value"}}}"""
+    import check_k as C
+    import oracles as O
+    import skill as Sk
+    have = check.get("evals_sha256", {}).get("k_eval_ood.jsonl")
+    if have != rows_sha:
+        raise ValueError(f"check.json read k_eval_ood.jsonl {have}, the rows were scored on {rows_sha}")
+    out = {}
+    for col in Sk.OOD:
+        sn = "OOD-" + col
+        oracles = check.get("sets", {}).get(sn, {}).get("oracles", {})
+        fams = summary.get("sets", {}).get(sn, {}).get("family", {})
+        for fam in Sk.OOD_FAMS[col]:
+            tab = oracles.get(fam, {})
+            barred = [o for o, (fs, _) in O.TH.items() if fam in fs and o in tab]
+            rule = max([o for o in barred if o not in C.MARKS], key=lambda o: tab[o], default=None)
+            mark = max([o for o in barred if o in C.MARKS], key=lambda o: tab[o], default=None)
+            f = fams.get(fam, {})
+            out.setdefault(col, {})[fam] = {"lik": f.get("lik"), "n": f.get("n", 0), "rule": rule,
+                                            "rule_value": tab.get(rule), "mark": mark, "mark_value": tab.get(mark)}
+    return out
+
+
 def append_reading(path: str, rec: dict) -> dict:
     """SPEC 12: one line appended (time added), never overwritten; an existing file must be whole JSON lines."""
     if os.path.exists(path):
