@@ -225,3 +225,191 @@ def test_summary_chance_and_stored_bits_by_hand():
            {"ent": 1, "attr": 2, "ce_full": 2.0}, {"ent": 1, "attr": 2, "ce_full": 4.0}]
     ce = (2.0 + 3.0) / 2                                    # each key's two orders averaged, then the keys
     assert PR.stored_bits(res, 10) == pytest.approx(10 * K.N_ATTR * (11.0 - ce / math.log(2)))
+
+
+# K1 build, WP2 (name rows) and WP9's scorer part (split rows): both in their own files, never in --out
+def names_fixture():
+    """FB-PROBE records of the 40 fixture entities whose F no other of them shares, so p(M | F) names one M."""
+    w, fp = facts()
+    firsts = [int(w.names[e][0]) for e in range(40)]
+    keep = {e for e in range(40) if firsts.count(firsts[e]) == 1}
+    return w, [r for r in fp if r["ent"] in keep], keep
+
+
+def test_name_rows_by_hand():
+    w, recs, keep = names_fixture()
+    v1, v2 = (int(x) for x in pools()["V"][:2])
+    by_f = {int(w.names[e][0]): [int(x) for x in w.names[e]] for e in keep}
+    seen = []
+
+    def fn(prompts):
+        seen.extend(list(p) for p in prompts)
+        out = torch.full((len(prompts), VOCAB), -1e4)
+        for i, p in enumerate(prompts):
+            nm = by_f[p[0]] if p and p[0] in by_f else None
+            if nm is not None and p == nm[:1]:
+                out[i, nm[1]], out[i, v1], out[i, v2] = math.log(.5), math.log(.3), math.log(.2)
+            elif nm is not None and p == nm[:2]:
+                out[i, nm[2]], out[i, v1], out[i, v2] = math.log(.25), math.log(.5), math.log(.25)
+        return out
+    assert len(keep) >= 20 and len(recs) == 18 * len(keep)
+    rows = PR.name_rows(fn, recs, batch=5)
+    assert [r["ent"] for r in rows] == sorted(keep) and len({r["id"] for r in rows}) == len(keep)
+    for r in rows:
+        nm = [int(x) for x in w.names[r["ent"]]]
+        assert r["id"] == f"FB-PROBE.name.{r['ent']}" and r["set"] == "FB-PROBE" and r["fam"] == "name"
+        assert r["ce_m"] == pytest.approx(math.log(2), abs=1e-5) and r["ce_l"] == pytest.approx(math.log(4), abs=1e-5)
+        assert r["greedy_m"] == nm[1] and r["greedy_l"] == v1
+    want = sorted(x for e in keep for x in ([int(w.names[e][0])], [int(w.names[e][0]), int(w.names[e][1])]))
+    assert sorted(seen) == want
+
+
+def test_name_rows_refusals():
+    _, recs, _ = names_fixture()
+    bio = [r for r in recs if r["kind"] == "bio"]
+    fn = lambda ps: torch.zeros(len(ps), VOCAB)                       # noqa: E731
+    with pytest.raises(ValueError, match="shorter than a name"):
+        PR.name_rows(fn, [{**bio[0], "ids": bio[0]["ids"][:2]}])
+    other = {**bio[1], "ids": [bio[1]["ids"][0], bio[1]["ids"][2], bio[1]["ids"][1]] + bio[1]["ids"][3:]}
+    with pytest.raises(ValueError, match="two names"):
+        PR.name_rows(fn, [bio[0], other])
+
+
+@pytest.fixture(scope="module")
+def scored(tmp_path_factory):
+    """A tiny checkpoint and five item files: K-EVAL-ID, K-EVAL-S, OOD-ENTS, FB-PROBE (6 entities) and a K-DEV file
+    holding skill and bio records."""
+    import skill as S
+    d = tmp_path_factory.mktemp("scored")
+    m = tiny_model(vocab=VOCAB, seq_len=512)
+    ck = str(d / "ck.pt")
+    torch.save({"model": m.state_dict(), "model_cfg": m.cfg.to_dict()}, ck)
+    w, fp = facts()
+    pl, lx = pools(), lex()
+    sets = {"k_eval_id": items(),
+            "k_eval_s": E.skill_set(pl, lx, "evals", K.SEEDS["evals"], 8, tag="K-EVAL-S"),
+            "k_eval_ood": E.skill_set(pl, lx, "eval", K.SEEDS["ood"], 6, fams=S.OOD_FAMS["ENTS"], ood="ENTS",
+                                      groups=False, tag="OOD-ENTS"),
+            "fb_probe": [r for r in fp if r["ent"] < 6],
+            "k_dev": (E.mix_set(pl, lx, K.SEEDS["dev"], 12, "K-DEV")
+                      + E.bio_prompts(w, pl, list(range(6, 12)), K.SEEDS["dev"], "K-DEV", orders=1, csize=8, qa=False))}
+    paths = {}
+    for k, recs in sets.items():
+        paths[k] = str(d / f"{k}.jsonl")
+        K.write_jsonl(paths[k], recs)
+    return d, ck, sets, paths
+
+
+def run_main(scored, name, *extra):
+    d, ck, _, paths = scored
+    out = str(d / f"{name}.jsonl")
+    assert PR.main(["--ckpt", ck, *extra, "--out", out, "--items", *paths.values()]) == 0
+    return out
+
+
+def test_name_rows_change_no_other_row(scored):
+    d, _, sets, paths = scored
+    plain = run_main(scored, "plain")
+    nout = str(d / "names.jsonl")
+    named = run_main(scored, "named", "--names-out", nout)
+    assert open(plain, "rb").read() == open(named, "rb").read()
+    assert open(plain + ".summary.json", "rb").read() == open(named + ".summary.json", "rb").read()
+    rows = K.read_jsonl(nout)
+    assert [(r["set"], r["ent"]) for r in rows] == [("FB-PROBE", e) for e in range(6)]
+    assert all(r["item_sha256"] == K.sha256_file(paths["fb_probe"]) for r in rows)
+    assert len({r["weights_sha256"] for r in rows}) == 1
+    assert not any(r.get("fam") == "name" for r in K.read_jsonl(named))
+    assert any(r.get("kind") == "bio" for r in sets["k_dev"])
+
+
+def test_outputs_must_differ(scored):
+    d, ck, _, paths = scored
+    out = str(d / "same.jsonl")
+    for flag in ("--names-out", "--splits-out"):
+        with pytest.raises(SystemExit):
+            PR.main(["--ckpt", ck, flag, out, "--out", out, "--items", paths["fb_probe"]])
+    assert not (d / "same.jsonl").exists()
+
+
+def test_kprobe_reading_never_calls_names_or_splits(monkeypatch):
+    """K-PROBE's in-training reading is score's alone: name and split rows never enter it."""
+    import kprobe
+    _, fp = facts()
+    recs = items()[:16] + fp[:36]
+    m = tiny_model(vocab=VOCAB, seq_len=512)
+    want = PR.score(kprobe.logits_fn(m, "cpu"), recs, pools()["V"])
+    calls = []
+    monkeypatch.setattr(PR, "name_rows", lambda *a, **k: calls.append("name_rows") or [])
+    monkeypatch.setattr(PR, "splits", lambda *a, **k: calls.append("splits") or [])
+    got = kprobe.reading(m, recs, pools()["V"], "cpu")
+    assert calls == []
+    assert got["summary"] == PR.summarize(want)
+
+
+def hash_fn(prompts):
+    out = torch.zeros(len(prompts), VOCAB)
+    for i, p in enumerate(prompts):
+        out[i] = 3 * torch.randn(VOCAB, generator=torch.Generator().manual_seed(hash(tuple(p)) % 2 ** 31))
+    return out
+
+
+def test_splits_by_hand():
+    recs = items()
+    seen = []
+
+    def fn(prompts):
+        seen.extend(list(p) for p in prompts)
+        return hash_fn(prompts)
+    rows = PR.splits(fn, recs, pools()["V"], batch=7)
+    assert len(rows) == len(seen) == sum(len(r["qs"]) for r in recs)
+    assert any(len(r["qs"]) > 1 for r in recs)
+    by_rec = {}
+    for o, p in zip(rows, seen):
+        by_rec.setdefault(o["id"], []).append((o, p))
+    final = {o["id"]: o for o in PR.score(hash_fn, recs, pools()["V"])}
+    for rec in recs:
+        got = by_rec[rec["id"]]
+        assert [o["qi"] for o, _ in got] == list(range(len(rec["qs"])))
+        assert [o["final"] for o, _ in got] == [i == len(rec["qs"]) - 1 for i in range(len(rec["qs"]))]
+        full = PR.chat_ids(rec["turns"])
+        for (o, p), q in zip(got, rec["qs"]):
+            assert full[:len(p)] == p and full[len(p)] == q["gold"], (rec["id"], o["qi"])
+            assert p.count(K.END) == q["turn"], (rec["id"], o["qi"])
+            lp = torch.log_softmax(hash_fn([p])[0], -1)
+            assert o["cand_lp"] == pytest.approx([float(lp[c]) for c in rec["cands"]], abs=1e-5)
+            assert o["set"] == rec["set"] and o["fam"] == rec["fam"]
+        o = got[-1][0]
+        f = final[rec["id"]]
+        assert (o["lik"], o["ce_c"], o["greedy"]) == (f["lik"], f["ce_c"], f["greedy"]), rec["id"]
+    flat = PR.splits(lambda ps: torch.zeros(len(ps), VOCAB), recs, pools()["V"])
+    for o, rec in zip(flat, [r for r in recs for _ in r["qs"]]):
+        n = len(rec["cands"])
+        assert o["lik"] == pytest.approx(1 / n) and o["ce_c"] == pytest.approx(math.log(n), abs=1e-5)
+        assert o["cand_lp"] == pytest.approx([-math.log(VOCAB)] * n, abs=1e-5)
+
+
+def test_splits_refuse_a_gold_not_once_in_cands():
+    rec = items()[0]
+    g = rec["qs"][0]["gold"]
+    with pytest.raises(ValueError, match="not once"):
+        PR.splits(hash_fn, [{**rec, "cands": rec["cands"] + [g]}], pools()["V"])
+    with pytest.raises(ValueError, match="not once"):
+        PR.splits(hash_fn, [{**rec, "cands": [c for c in rec["cands"] if c != g]}], pools()["V"])
+
+
+def test_split_rows_change_no_other_row(scored):
+    d, _, sets, paths = scored
+    plain = run_main(scored, "plain2")
+    sout = str(d / "splits.jsonl")
+    split = run_main(scored, "split", "--splits-out", sout)
+    assert open(plain, "rb").read() == open(split, "rb").read()
+    assert open(plain + ".summary.json", "rb").read() == open(split + ".summary.json", "rb").read()
+    rows = K.read_jsonl(sout)
+    want = {s: sum(len(r["qs"]) for r in sets[k]) for k, s in (("k_eval_id", "K-EVAL-ID"), ("k_eval_s", "K-EVAL-S"),
+                                                               ("k_eval_ood", "OOD-ENTS"))}
+    got = {}
+    for r in rows:
+        got[r["set"]] = got.get(r["set"], 0) + 1
+    assert got == want
+    assert any("qs" in r for r in sets["k_dev"])
+    assert not any("qi" in r for r in K.read_jsonl(split))

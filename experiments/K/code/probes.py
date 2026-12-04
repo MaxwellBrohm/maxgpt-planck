@@ -8,7 +8,10 @@ causal attention, doc=None, prompts right-padded so padding never precedes a sco
   ce_c   -log softmax over C of gold (nats); ce_full over the vocabulary; ce_v renormalized over V (latent)
   gen    greedy equals gold and, for chat prompts, the next greedy token is <|end|> (strict); bio prompts: greedy only
   marker P items only: the greedy first answer token is the system marker y
-  python probes.py --ckpt CK.pt --items evals/k_eval_id.jsonl [...] --out scores.jsonl [--device cuda]
+Name rows (SPEC 9's name term [C1], --names-out) and split rows (SPEC 9's split reports, --splits-out) go to their
+own files, never into --out, so --out holds the same rows with or without them.
+  python probes.py --ckpt CK.pt [--names-out NAMES.jsonl] [--splits-out SPLITS.jsonl] --out scores.jsonl
+                   [--device cuda] --items evals/k_eval_id.jsonl [...]
 """
 from __future__ import annotations
 
@@ -124,6 +127,73 @@ def score(fn, recs: list[dict], vpool, batch: int = 64) -> list[dict]:
     return out
 
 
+NAME_SETS = ("FB-PROBE", "FB-PROBE-CAP")
+
+
+def name_rows(fn, recs: list[dict], batch: int = 64) -> list[dict]:
+    """One row per (set, ent) of the bio records given (kind "bio", "ids"): ce_m = -log p(M | F) from the prompt
+    [F], ce_l = -log p(L | F M) from [F, M], full vocabulary, nats; greedy_m, greedy_l. Row: {"id":
+    f"{set}.name.{ent}", "set", "fam": "name", "ent", "ce_m", "ce_l", "greedy_m", "greedy_l"}."""
+    names = {}
+    for r in recs:
+        if r.get("kind") != "bio" or "ids" not in r:
+            continue
+        if len(r["ids"]) < 3:
+            raise ValueError(f"{r['id']}: a bio prompt shorter than a name (F M L)")
+        key, nm = (r.get("set", ""), int(r["ent"])), [int(x) for x in r["ids"][:3]]
+        if names.setdefault(key, nm) != nm:
+            raise ValueError(f"{r['id']}: entity {key[1]} of {key[0]} has two names, {names[key]} and {nm}")
+    keys = list(names)
+    out = []
+    for ks in _chunks(keys, batch):
+        lp = torch.log_softmax(fn([p for k in ks for p in (names[k][:1], names[k][:2])]).float(), -1)
+        for n, (s, e) in enumerate(ks):
+            _, m, last = names[(s, e)]
+            pm, pl = lp[2 * n], lp[2 * n + 1]
+            out.append({"id": f"{s}.name.{e}", "set": s, "fam": "name", "ent": e,
+                        "ce_m": float(-pm[m]), "ce_l": float(-pl[last]),
+                        "greedy_m": int(pm.argmax()), "greedy_l": int(pl.argmax())})
+    return out
+
+
+SPLIT_SETS = ("K-EVAL-ID", "K-EVAL-S")
+
+
+def split_set(s: str) -> bool:
+    return s in SPLIT_SETS or s.startswith("OOD-")
+
+
+def question_prompt(rec: dict, i: int) -> tuple[list[int], int]:
+    """(the prompt ending where question i's gold is predicted, that gold): prompts_of's rule for any question."""
+    q = rec["qs"][i]
+    ans = rec["turns"][q["turn"]]["ids"]
+    base = chat_ids(rec["turns"][:q["turn"]]) + [K.ASST]
+    return (base + [ans[0]] if len(ans) == 2 else base), int(q["gold"])
+
+
+def splits(fn, recs: list[dict], vpool, batch: int = 64) -> list[dict]:
+    """One row per question i (earlier and final) of each skill record: {"id", "set", "fam", "qi": i, "final",
+    "lik", "ce_c", "greedy", "cand_lp": [log p(c) over the full vocabulary for c in the record's cands]}. The final
+    question's lik, ce_c and greedy are score's for the record. vpool is unused (score's signature)."""
+    jobs = [(r, i, *question_prompt(r, i)) for r in recs if "qs" in r for i in range(len(r["qs"]))]
+    out = []
+    for js in _chunks(jobs, batch):
+        lp = torch.log_softmax(fn([j[2] for j in js]).float(), -1)
+        for row, (r, i, _, gold) in enumerate(js):
+            c = torch.as_tensor(r["cands"])
+            cl = lp[row][c]
+            hit = (c == gold).nonzero()
+            if len(hit) != 1:
+                raise ValueError(f"{r['id']} question {i}: gold {gold} is not once among the candidates")
+            k = int(hit[0, 0])
+            top = cl == cl.max()
+            out.append({"id": r["id"], "set": r.get("set", ""), "fam": r.get("fam", r.get("kind", "")), "qi": i,
+                        "final": i == len(r["qs"]) - 1, "lik": float(top[k]) / float(top.sum()),
+                        "ce_c": float(-(cl[k] - torch.logsumexp(cl, 0))), "greedy": int(lp[row].argmax()),
+                        "cand_lp": [float(x) for x in cl]})
+    return out
+
+
 def summarize(res: list[dict]) -> dict:
     """Per (set, family): LIK, CE_C, GEN, chance = mean 1/|C|, n."""
     groups = {}
@@ -154,11 +224,16 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--names-out", help="name rows of FB-PROBE and FB-PROBE-CAP entities (k_names.jsonl)")
+    ap.add_argument("--splits-out", help="per-question rows of K-EVAL-ID, K-EVAL-S and K-EVAL-OOD (k_splits.jsonl)")
     a = ap.parse_args(argv)
+    outs = [os.path.abspath(x) for x in (a.out, a.names_out, a.splits_out) if x]
+    if len(set(outs)) != len(outs):
+        ap.error("--out, --names-out and --splits-out must name different files")
     import pools as P
     model, wsha = load(a.ckpt, a.device)
     fn = model_fn(model, a.device)
-    rows, summ = [], {}
+    rows, summ, names, spl = [], {}, [], []
     for path in a.items:
         recs = K.read_jsonl(path)
         isha = K.sha256_file(path)
@@ -167,6 +242,20 @@ def main(argv=None) -> int:
             o.update(item_sha256=isha, weights_sha256=wsha)
         rows += res
         summ[os.path.basename(path)] = summarize(res)
+        if a.names_out:
+            nr = name_rows(fn, [r for r in recs if r.get("set") in NAME_SETS], a.batch)
+            for o in nr:
+                o.update(item_sha256=isha, weights_sha256=wsha)
+            names += nr
+        if a.splits_out:
+            sr = splits(fn, [r for r in recs if split_set(r.get("set", ""))], P.get()["V"], a.batch)
+            for o in sr:
+                o.update(item_sha256=isha, weights_sha256=wsha)
+            spl += sr
+    if a.names_out:
+        K.write_jsonl(a.names_out, names)
+    if a.splits_out:
+        K.write_jsonl(a.splits_out, spl)
     K.write_jsonl(a.out, rows)
     K.write_json(a.out + ".summary.json", {"weights_sha256": wsha, "summary": summ})
     print(json.dumps(summ)[:2000])
