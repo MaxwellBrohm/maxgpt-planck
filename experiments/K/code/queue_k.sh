@@ -22,14 +22,14 @@
 #      (k_splits.jsonl); K0-cap and K1 runs score FB (and FB-PROBE-CAP for K0-cap) at the two newest rolling
 #      checkpoints too, whatever their steps (a STOP or heat pause moves them): k_eval_ckpt_<step>.jsonl beside
 #      the final's.
-#   6. "gate KIND [RUN]" runs k1read.py gate (K0-cap, K1-b, an F0 floor) without the GPU lock, reading and appending
-#      runs/K/readings.jsonl: 0 passed (a mark, skipped on a restart), 1 failed, else refused; both stop the queue.
 #   4. The dirty check and the code hash list also cover experiments/K.
 #   5. The disk guard's floor is 40 GB (K OPEN step 3: keep 40 GB free), not queue_lib's 25 (2026-11-23, K review);
 #      QUEUE_MIN_FREE_GB still sets it (the tests).
-# Plan lines: train NAME | mark TEXT | wait_mark EXP TEXT | gate KIND [RUN] | stop. Outputs under ~/planck/runs/K/: <run>/,
-# queue_k.txt (this log), status.jsonl, preflight/, check/, marks/, code_sha256_*.txt. A queue cut mid-run (power)
-# leaves the run without final_*.pt; the next start resumes it from its checkpoint (train_run's one-crash rule).
+#   6. "gate KIND [RUN]" runs k1read.py gate (K0-cap, K1-b, an F0 floor) without the GPU lock, reading and appending
+#      runs/K/readings.jsonl: 0 passed (a mark, skipped on a restart), 1 failed, else refused; both stop the queue.
+# Plan lines: train NAME | mark TEXT | wait_mark EXP TEXT | gate KIND [RUN] | stop. Outputs under ~/planck/runs/K/:
+# <run>/, queue_k.txt (this log), status.jsonl, preflight/, check/, marks/, code_sha256_*.txt. A queue cut mid-run
+# (power) leaves the run without final_*.pt; the next start resumes it from its checkpoint (train_run's one-crash rule).
 # Exit: 0 plan finished or "stop"; 1 the queue stopped (see the log); 2 usage.
 # Stopping K alone (2026-11-22, port review note 6): ~/planck/runs/K/STOP. ~/planck/STOP stops every Planck queue
 # (queue_lib.sh guards), Planck's own training included, so K's plans never ask for it. K's STOP ends a queue waiting

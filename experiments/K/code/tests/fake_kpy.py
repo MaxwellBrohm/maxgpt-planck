@@ -7,9 +7,11 @@ exits 0 at a checkpoint | refuse: exits 2 before any step, as train.py's prereg 
 a rolling checkpoint every 153 steps pruned to the newest 2, as runio.save_checkpoint (keep_last 2), plus one off the
 grid at $FAKE_PAUSE_AT as a STOP or heat pause would, then the final; ok1 leaves one rolling checkpoint.
 $FAKE_KCHECK_REFUSE and $FAKE_REFUSE (comma lists) refuse runs in kconfig check and kpreflight; $FAKE_PROBE_FAIL=1
-makes probes.py fail (any other value: only a call whose --ckpt name holds it). k1read.py gate exits with
-$FAKE_GATE {"KIND" or "KIND RUN": code} (default 0), appending a line to --readings on 0 or 1, and exits 2 on a
-readings file whose last line is torn (analyze_k.append_reading's refusal)."""
+makes probes.py fail (any other value: only a call whose --ckpt name holds it); $FAKE_PROBE_NO_NAMES and
+$FAKE_PROBE_NO_SPLITS (a --ckpt name substring) make that call write its --out and summary but no --names-out or
+--splits-out file. k1read.py gate prints one line and exits with $FAKE_GATE {"KIND" or "KIND RUN": code} (default 0),
+appending a line to --readings on 0 or 1, and exits 2 on a readings file whose last line is torn
+(analyze_k.append_reading's refusal)."""
 import glob
 import json
 import os
@@ -111,8 +113,10 @@ def probes():
     if fail == "1" or fail and fail in ck:
         return 1
     out, items = args[args.index("--out") + 1], args[args.index("--items") + 1:]
+    skip = {f for f, e in (("--names-out", "FAKE_PROBE_NO_NAMES"), ("--splits-out", "FAKE_PROBE_NO_SPLITS"))
+            if os.environ.get(e) and os.environ[e] in ck}
     for flag in ("--out", "--names-out", "--splits-out"):
-        if flag in args:
+        if flag in args and flag not in skip:
             with open(args[args.index(flag) + 1], "w") as f:
                 for p in items:
                     f.write(json.dumps({"item": os.path.basename(p), "ckpt": ck, "file": flag}) + "\n")
@@ -130,6 +134,7 @@ def k1read():
         print("refusing: the readings file ends without a newline")
         return 2
     rc = json.loads(os.environ.get("FAKE_GATE", "{}")).get(f"{kind} {run}" if run else kind, 0)
+    print(f"fake gate {kind} {run} rc {rc}")
     if rc in (0, 1):
         with open(rd, "a") as f:
             f.write(json.dumps({"reading": f"gate {kind}", "run": run, "pass": rc == 0}) + "\n")

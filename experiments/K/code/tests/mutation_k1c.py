@@ -28,6 +28,14 @@ BODY = ('            b=$(basename "$c" .pt)\n'
         '                mv "$out/k_eval_$b.jsonl.tmp" "$out/k_eval_$b.jsonl" || { qlog "K scoring of $name/$b left no file"; '
         'return 1; }\n')
 LATE = HEAD + "        for c in $cks; do\n" + BODY + "        done\n    fi\n"
+N1 = ('        [ -z "$nf" ] || mv "$nf" "$out/k_names.jsonl" || { qlog "K scoring wrote no k_names for $name"; '
+      'return 1; }\n')
+S1 = ('        [ -z "$sf" ] || mv "$sf" "$out/k_splits.jsonl" || { qlog "K scoring wrote no k_splits for $name"; '
+      'return 1; }\n')
+E1 = ('        mv "$out/k_eval.jsonl.tmp.summary.json" "$out/k_eval.summary.json" && mv "$out/k_eval.jsonl.tmp" '
+      '"$out/k_eval.jsonl"\n')
+LN = '                mv "$out/k_names_$b.jsonl.tmp" "$out/k_names_$b.jsonl" &&\n'
+LE = '                mv "$out/k_eval_$b.jsonl.tmp" "$out/k_eval_$b.jsonl" || {'
 FAIL1 = '1) qlog "gate $kind $run FAILED: queue stops for a person"; exit 1 ;;'
 M = [
     # WP3: score_k
@@ -54,7 +62,20 @@ M = [
     ("m3_late_grid_only", "queue_k.sh", "        for c in $cks; do\n",
      '        for c in "$out"/ckpt_00007344.pt "$out"/ckpt_00007497.pt; do\n', [KQ],
      "the late checkpoints assumed on the grid: a paused run's off-grid pair is never scored"),
+    ("m3_names_mv_after_eval", "queue_k.sh", N1 + S1 + E1, S1 + E1 + N1, [KQ],
+     "k_names.jsonl moved after k_eval.jsonl: a cut between leaves the final done without names"),
+    ("m3_splits_mv_after_eval", "queue_k.sh", S1 + E1, E1 + S1, [KQ], "k_splits.jsonl moved after k_eval.jsonl"),
+    ("m3_names_mv_fail_ok", "queue_k.sh", '{ qlog "K scoring wrote no k_names for $name"; return 1; }', "true", [KQ],
+     "a final call that wrote no names file goes on"),
+    ("m3_late_rowfile_first", "queue_k.sh", LN + LE,
+     '                mv "$out/k_eval_$b.jsonl.tmp" "$out/k_eval_$b.jsonl" &&\n'
+     '                mv "$out/k_names_$b.jsonl.tmp" "$out/k_names_$b.jsonl" || {', [KQ],
+     "the late row file moved before its names: a cut between is never scored again"),
+    ("m3_late_no_cuda", "queue_k.sh", '$PY probes.py --ckpt "$c" --device cuda --names-out',
+     '$PY probes.py --ckpt "$c" --names-out', [KQ], "late calls on probes.py's default device, the CPU"),
     # the queue's gate verb (WP6's grammar and exit codes)
+    ("m6_gate_no_log", "queue_k.sh", '>> "$OUT/check/gate_$(slug "$kind $run").txt" 2>&1; rc=$?',
+     '> /dev/null 2>&1; rc=$?', [KQ], "the gate reader's output kept nowhere"),
     ("m6_gate_rc_ignored", "queue_k.sh", FAIL1, '1) qlog "gate $kind $run FAILED: queue stops for a person" ;;', [KQ],
      "a failed gate lets the plan go on"),
     ("m6_mark_on_fail", "queue_k.sh", FAIL1,

@@ -440,6 +440,7 @@ def test_k0cap_scores_its_fb_sets_at_the_final_and_the_two_newest_rolling_checkp
     assert [_flag(x, "--names-out") for x in pr[1:]] == [str(out / f"k_names_ckpt_{s:08d}.jsonl.tmp")
                                                          for s in (7344, 7497)]
     assert all(x["gpu_lock_held"] for x in pr) and not any("--splits-out" in x["args"] for x in pr)
+    assert [_flag(x, "--device") for x in pr] == ["cuda"] * 3
     assert json.load(open(out / "k_eval.summary.json"))["ckpt"] == "final_00007630.pt"
     assert rc == 0, log
     for s in (7344, 7497):
@@ -507,6 +508,32 @@ def test_a_restart_after_one_late_file_makes_no_second_call_for_it(ctx):
     assert rc == 0 and (out / "SCORED").exists()
 
 
+@pytest.mark.parametrize("env,word", [("FAKE_PROBE_NO_NAMES", "k_names"), ("FAKE_PROBE_NO_SPLITS", "k_splits")])
+def test_a_final_call_that_wrote_no_row_file_stops_unscored_and_is_made_again(ctx, env, word):
+    """k_eval.jsonl is moved last: a final call whose name or split rows are missing leaves no k_eval.jsonl, so the
+    restart makes the final call again instead of skipping it."""
+    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\n")
+    out = ctx["out"] / "k1_fh_s201"
+    rc, calls, log = run(ctx, **{env: "final"})
+    assert rc == 1 and f"K scoring wrote no {word} for k1_fh_s201" in log, log
+    assert not (out / "k_eval.jsonl").exists() and not (out / "SCORED").exists() and len(_probes(calls)) == 1
+    rc, calls2, log = run(ctx)
+    assert [_ck(x) for x in _probes(calls2[len(calls):])][:1] == ["final_00007630.pt"], log
+    assert rc == 0 and all((out / f).exists() for f in ("k_names.jsonl", "k_splits.jsonl", "k_eval.jsonl", "SCORED"))
+
+
+def test_a_late_call_that_wrote_no_names_leaves_no_row_file_and_is_made_again(ctx):
+    (ctx["tmp"] / "plan.txt").write_text("train k0cap_s200\n")
+    out = ctx["out"] / "k0cap_s200"
+    rc, calls, log = run(ctx, FAKE_PROBE_NO_NAMES="ckpt_00007497")
+    assert rc == 1 and "K scoring of k0cap_s200/ckpt_00007497 left no file" in log, log
+    assert (out / "k_eval_ckpt_00007344.jsonl").exists() and not (out / "k_eval_ckpt_00007497.jsonl").exists()
+    assert not (out / "SCORED").exists()
+    rc, calls2, log = run(ctx)
+    assert [_ck(x) for x in _probes(calls2[len(calls):])] == ["ckpt_00007497.pt"], log
+    assert rc == 0 and (out / "k_names_ckpt_00007497.jsonl").exists() and (out / "SCORED").exists()
+
+
 def test_fewer_than_two_rolling_checkpoints_stop_the_queue_unscored(ctx):
     (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\ntrain k1_f0_s201\n")
     rc, calls, log = run(ctx, FAKE_PLAN={"k1_fh_s201": ["ok1"]})
@@ -534,6 +561,9 @@ def test_a_passing_gate_marks_and_the_plan_goes_on_without_the_gpu_lock(ctx):
     assert (ctx["out"] / "marks" / "gate_k1b__passed").exists()
     assert (ctx["out"] / "marks" / "gate_floor_k1_f0_s201_passed").exists()
     assert len((ctx["out"] / "readings.jsonl").read_text().splitlines()) == 2
+    ck = ctx["out"] / "check"
+    assert [(ck / f).read_text() if (ck / f).exists() else None for f in ("gate_k1b_.txt", "gate_floor_k1_f0_s201.txt")
+            ] == ["fake gate k1b None rc 0\n", "fake gate floor k1_f0_s201 rc 0\n"]
     rc, calls2, log = run(ctx)                  # a restart skips every scored run and every passed gate
     assert rc == 0 and calls2[len(calls):] == [] and "seen gate k1b" in log
 
