@@ -300,3 +300,77 @@ def test_round5_entry():
         for t in ts:
             assert f"def {t}(" in src and t in sec, t
     assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec and nn > 0
+
+
+def test_round6_entry():
+    """CHANGES AFTER CRITIQUE (ROUND 6) (2026-12-03): its grades, per-fix verdicts and dispositions, its counts against
+    the mutant lists (round 6's 14 mutants among list G under their names), every test it names (in its file), the
+    builder's figures it sets beside round 6's against the JSON, the three decisions left standing, and OPEN (c) left
+    open while this step's fixes await an independent re-check."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2e import MUTANTS_SCREENS2E
+    from mutants_screens2f import MUTANTS_SCREENS2F
+    from mutants_screens2g import MUTANTS_SCREENS2G
+    from mutants_screens2_seq import MUTANTS_SEQ
+    import screens2_rulesim as S
+    raw = entry_at("CHANGES AFTER CRITIQUE (ROUND 6) (2026-12-03")
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    for n, v in {"F1": "NOT CONFIRMED", "F2": "NOT CONFIRMED", "F3": "CONFIRMED"}.items():
+        lead = [ln.strip() for ln in raw.splitlines() if ln.startswith(f"    {n} ")]
+        assert len(lead) == 1 and lead[0].startswith(f"{n} {v} ("), (n, lead)
+    assert "    N1 (i), N2, N3, N5, M1 CONFIRMED: " in raw
+    grades = re.findall(r"^    (HIGH|MEDIUM|LOW)-(\d) ", raw, re.M)
+    nh, nm, nl = (sum(g[0] == x for g in grades) for x in ("HIGH", "MEDIUM", "LOW"))
+    assert [g[1] for g in grades] == ["1"] + [str(i) for i in range(1, 8)] and (nh, nm, nl) == (0, 1, 7)
+    assert f"Verdict: {nh} HIGH, {nm} MEDIUM, {nl} LOW, 2 NOT CONFIRMED." in sec
+    disp = {"MEDIUM-1": "REGISTERED AND FIXED: REPLAY ANCHOR", "LOW-1": "FIXED:", "LOW-2": "FIXED:", "LOW-3": "FIXED:",
+            "LOW-4": "FIXED:", "LOW-5": "NOT CHANGED: open for the parent session and Max", "LOW-6": "CORRECTED HERE",
+            "LOW-7": "CORRECTED HERE"}
+    for g, d in disp.items():
+        body = " ".join(re.split(r"\n    (?:HIGH|MEDIUM|LOW)-\d |\n  [A-Z]", raw.split(f"\n    {g} ", 1)[1])[0].split())
+        assert d in body, (g, d)
+    n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
+             MUTANTS_SCREENS2F + MUTANTS_SCREENS2G)
+    assert f"mutation_screens2.py {n2} of {n2} killed, none INVALID" in sec and f"its list is now {n2} (215 before)" in sec
+    assert f"tests/mutants_screens2g.py: {len(MUTANTS_SCREENS2G)} mutants" in sec
+    assert f"mutation_screens2_seq.py {len(MUTANTS_SEQ)} of {len(MUTANTS_SEQ)} killed" in sec
+    names = [m[0] for m in MUTANTS_SCREENS2G]
+    survivors = ["r6_look2_ref_gap_ignored", "r6_look2_k1_planned", "r6_gap_replay_blocks", "r6_resolved_skips_coverage",
+                 "r6_resolved_by_unlisted"]
+    assert len(set(names)) == len(names) and len([n for n in names if n.startswith("r6_")]) == 14
+    assert all(n in names and n in sec for n in survivors + ["r6_guard_c2_at_look2", "r6_guard_c1_both_looks"])
+    named = {"test_analyze2_io.py": ("test_a_replay_is_read_against_its_anchor",
+                                     "test_look2_reference_gap_and_a_look1_gap_carried",
+                                     "test_a_gap_replay_and_a_resolved_one", "test_a_diverged_gap_run_reads_as_diverged",
+                                     "test_a_look2_nominate_is_labelled_while_holm_waits"),
+             "test_screens2_look2.py": ("test_replay_anchors_in_the_record",),
+             "test_s017_q2_sampler.py": ("test_fingerprint_gate_reads_the_replay_anchor",),
+             "test_analyze2.py": ("test_chat_thresholds_by_look",)}
+    for f, ts in named.items():
+        src = open(os.path.join(HERE, f)).read()
+        for t in ts:
+            assert f"def {t}(" in src and t in sec, t
+    js = json.load(open(os.path.join(os.path.dirname(HERE), "screens2_rulesim.json")))
+    f = S.figures(js)
+    assert f"pool bound (df_eff) {f['bound']} ({f['df_eff']}) against" in sec
+    ub = js["bound_unstable"]
+    assert f"without S011 {ub['bound']:.4f} ({ub['df_eff']:.2f}) against" in sec
+    assert f"1.5 x: {f['pool0']}, {f['pool1']}, {f['pool2']} against" in sec
+    assert f"1.5 u: {f['pool7']}, {f['pool8']}, {f['pool9']} and {f['pool10']} against" in sec
+
+    def better(truth, mode):
+        for r, d in zip(js["rows"], js["rows_def"]):
+            if d == {"cost": 0.0, "mu": 0.0, "rho": 0.0, "truth": truth, "unstable": False}:
+                cs = r["contrasts"][mode]
+                return f"{sum(c['chat'][0] for c in cs.values()) / (r['reps'] * len(cs)):.5f}"
+    for truth, tag in (("SIA", "SIA"), ("SIA at u", "at u"), ("SIA x1.5", "x1.5")):
+        assert f"{tag} {better(truth, 'with')}, {better(truth, 'without')} against" in sec, truth
+    for d in ("4 AGREE.", "5 A MATTER OF TASTE (LOW-5).", "6 AGREE.", "NOT DECIDED HERE: round 6 overturns none of the "
+              "three, and this step changes none.", "They stand as the parent session decided them; Max may overrule"):
+        assert d in sec, d
+    assert "REPLAY ANCHOR (registered here, 2026-12-03, before any batch 2 value;" in sec
+    assert "OPEN (c): STILL OPEN." in sec and "OPEN (c): CLOSED" not in sec

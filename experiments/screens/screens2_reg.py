@@ -10,8 +10,10 @@ ENVIRONMENT; each S0xx/notes.txt QUESTIONS). Pure data and functions, no model; 
   look 2     seeds 106-110 run only for a contrast a recorded look-1 reading extended: LOOK2_FILE (committed, written
              from analyze2's look-1 output) names them; look2_runs gives the runs each extension needs (its arm and
              its reference, at their look-1 g picks); check2 refuses a 106-110 config outside that set.
-  replays    LOOK-2 ENVIRONMENT and ARM REPLAYS: <run>_rp<n> is the n-th replay of the s101 run <run> (seed 101, the
-             same keys); allowed only for base2_s101 and for the s101 runs of extending arms and non-base2 references.
+  replays    LOOK-2 ENVIRONMENT and ARM REPLAYS: <run>_rp<n> is the n-th replay of the run <run> (its seed, the same
+             keys), allowed only for base2 and the runs of extending arms and non-base2 references, each at its REPLAY
+             ANCHOR (critique round 6): its s101 run, or its lowest scored look-1 seed when a GAP or a divergence
+             ended s101.
   reruns     LOOK-2 ENVIRONMENT's one fingerprint per pair: <ref>_rr<n> reruns a look-2 REFERENCE run (seeds 106-110)
              at the extending arm's fingerprint; the earlier run is kept, registered and reported, never dropped.
 """
@@ -66,7 +68,8 @@ def base_run(arm_key: str, engine2: dict, seed: int) -> str:
 
 
 def load_look2(path: str | None = None) -> dict:
-    """{"extends": [contrast, ...], "picks": {"SID.arm": g}, "engine2": {...}, "entry": "<dated entry>"} or {}."""
+    """{"extends": [contrast, ...], "picks": {"SID.arm": g}, "engine2": {...}, "replay_anchors": {s101 run: anchor},
+    "entry": "<dated entry>"} or {}."""
     path = path or LOOK2_FILE
     if not os.path.isfile(path):
         return {}
@@ -74,6 +77,9 @@ def load_look2(path: str | None = None) -> dict:
     bad = set(d.get("extends", [])) - set(CONTRASTS)
     if bad or not d.get("entry"):
         raise ValueError(f"{path}: not batch 2 family contrasts {sorted(bad)}, or no dated entry named")
+    for k, v in (d.get("replay_anchors") or {}).items():
+        if not k.endswith("_s101") or v not in {f"{k[:-len('_s101')]}_s{s}" for s in range(101, 106)}:
+            raise ValueError(f"{path}: replay anchor {k} -> {v} is not the same run at a look-1 seed (REPLAY ANCHOR)")
     return d
 
 
@@ -88,7 +94,7 @@ def look2_runs(look2: dict) -> list[str]:
     return out
 
 
-def replay_targets(look2: dict) -> list[str]:
+def replay_runs(look2: dict) -> list[str]:
     """LOOK-2 ENVIRONMENT's base2_s101 and ARM REPLAYS' s101 runs: each extending arm, and each reference that is not
     base2 (base2v8, base2m8, base7, s019_ac, s020_raw), once each."""
     out = ["base2_s101"] if look2.get("extends") else []
@@ -100,16 +106,23 @@ def replay_targets(look2: dict) -> list[str]:
     return out
 
 
+def replay_targets(look2: dict) -> list[str]:
+    """The runs replayed: each of replay_runs at its REPLAY ANCHOR (critique round 6, MEDIUM-1), the lowest look-1 seed
+    at which it was scored, as analyze2's look 1 wrote it in the record's "replay_anchors" (s101 when not named)."""
+    anchors = look2.get("replay_anchors") or {}
+    return [anchors.get(x, x) for x in replay_runs(look2)]
+
+
 def references(look2: dict, seed: int) -> list[str]:
     return [runs_of(c, look2["picks"], look2.get("engine2", {}), seed)[1] for c in look2.get("extends", [])]
 
 
 def allowed_seed(name: str, seed: int, look2: dict) -> bool:
     """check2's seed rule beyond 1 and 101-105: 106-110 only for a run look2_runs names; a replay (_rp) only of a
-    target at seed 101; a rerun (_rr) only of a look-2 reference."""
+    target at its REPLAY ANCHOR's seed (critique round 6); a rerun (_rr) only of a look-2 reference."""
     m = REPLAY_RE.match(name)
     if m and m["kind"] == "rp":
-        return seed == 101 and m["run"].endswith("_s101") and bool(look2) and m["run"] in replay_targets(look2)
+        return seed == int(m["seed"]) and bool(look2) and m["run"] in replay_targets(look2)
     if m:
         return seed in SEEDS_L2 and bool(look2) and m["run"] in references(look2, seed)
     return seed in SEEDS_L2 and bool(look2) and name in look2_runs(look2)

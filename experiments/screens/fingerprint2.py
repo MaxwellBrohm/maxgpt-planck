@@ -7,7 +7,9 @@ when a cut run resumes: a resumed run whose fingerprint changed is a FLAG, exit 
   python fingerprint2.py gate RUNS_ROOT RUN                 exit 0, or 1 (why on stdout): a look-2 run (seed 106-110,
                          or a _rr rerun) trains only when base2_s101 and its own s101 run each have a SCORED replay
                          <run>_rp<n> at the fingerprint RUN has just recorded (LOOK-2 ENVIRONMENT, ARM REPLAYS: a
-                         fingerprint change before a later look-2 run needs new replays first)
+                         fingerprint change before a later look-2 run needs new replays first), <run> being the s101
+                         run's REPLAY ANCHOR in the committed extension record (screens2_reg.LOOK2_FILE, critique
+                         round 6: its lowest scored look-1 seed; s101 when the record names none)
 fingerprint.json: the commit the run's code clone is at, the sha256 of the queue's code hash list (every .py, .yaml,
 .sh, .txt the runs use: qlib_screens2.sh code_hashes_screens2), torch, CUDA, cuDNN, the GPU name and its driver.
 The PAIR key is everything but the time; analyze2.py pairs a look-2 arm and reference seed only when equal.
@@ -79,12 +81,15 @@ def gate(root: str, run: str) -> tuple[bool, str]:
     fp = load(os.path.join(root, run))
     if fp is None:
         return False, f"{run} has no fingerprint.json"
+    import screens2_reg as R
+    anchors = R.load_look2().get("replay_anchors") or {}      # REPLAY ANCHOR (critique round 6): s101 when not named
     for s101 in sorted({"base2_s101", f"{m['stem']}_s101"}):
-        reps = [x for x in os.listdir(root) if x.startswith(s101 + "_rp") and
+        anc = anchors.get(s101, s101)
+        reps = [x for x in os.listdir(root) if x.startswith(anc + "_rp") and
                 os.path.exists(os.path.join(root, x, "SCORED")) and load(os.path.join(root, x)) is not None and
                 key(load(os.path.join(root, x))) == key(fp)]
         if not reps:
-            return False, f"no SCORED replay of {s101} at this fingerprint (screens2.py look2 --replay N first)"
+            return False, f"no SCORED replay of {anc} at this fingerprint (screens2.py look2 --replay N first)"
     return True, "replays at this fingerprint exist"
 
 

@@ -21,7 +21,7 @@ SX = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(SX))
 REAL = ["experiments/screens/queue_screens2.sh", "experiments/screens/qlib_screens.sh", "experiments/screens/qlib_screens2.sh",
         "experiments/screens/score_sync.py", "experiments/screens/gpu_sampler2.py", "experiments/screens/fingerprint2.py",
-        "experiments/screens/screens2_waiter.sh", "experiments/E2_lr_transfer/queue_lib.sh",
+        "experiments/screens/screens2_reg.py", "experiments/screens/screens2_waiter.sh", "experiments/E2_lr_transfer/queue_lib.sh",
         "experiments/E2_lr_transfer/bpb_lines.py", "harness/durable.py"]
 TRAIN = '''import os, re, sys
 cfg = sys.argv[1]; out = re.search(r"^out_dir: (.+)$", open(cfg).read(), re.M)[1]

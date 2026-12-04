@@ -1616,3 +1616,156 @@ this file already names (E3's SD_d and u, E3 PART 3's sigma_init); nothing was t
     written here.
   OPEN (c): STILL OPEN. The owed Monte Carlo is in the record now; round 5's fixes and this entry await an independent
     re-check.
+
+CHANGES AFTER CRITIQUE (ROUND 6) (2026-12-03, Claude, Mac only; before any batch 2 value: no batch 2 run has been
+queued or run, the PC was not contacted, no model was scored. Round 6 is the independent re-check that OPEN (c) waits
+for, of round 5's fixes and of THE RULE'S MONTE CARLO AND THE STILL OWED LISTS. An agent that had built none of batch 2
+and had run neither round 5 nor the Monte Carlo step ran it, on an export of 069dab3. It read this file's SEQUENTIAL
+RULE through ARM REPLAYS, the STILL OWED blocks, KIT FIXES D, the round 5 entry and the Monte Carlo entry; SCREENS.txt
+DEVIATION 1 (3) and its DIVERGED+GAP lines; E2's notes on a GAP; analyze2.py, analyze2_lib.py, screens2_seq.py and
+test_analyze2_io.py in full, parts of analyze.py, the queue and E2's queue_lib.sh, the mutant lists b, e and f, and the
+JSON. It did not read screens2_rulesim.py, so its own simulation, written from this file's text, is independent of the
+builder's. It ran 14 mutants of its own, its probes, the 17 batch 2 screens files (195 passed), mutation_screens2.py
+(215 of 215 killed), mutation_screens2_seq.py (22 of 22) and the harness's mutation_check.py groups b2_canond (11 of
+11) and b2_smear2 (18 of 18). Verdict: 0 HIGH, 1 MEDIUM, 7 LOW, 2 NOT CONFIRMED. This step, a different agent that had
+run neither round 6 nor the Monte Carlo step, re-ran what it relies on (RE-CHECKED) and fixed or answered each item.)
+  VERDICTS ON ROUND 5'S FIXES
+    F1 NOT CONFIRMED (finding 1, a GAP run: gap(), complete(), gap_seeds). The code reads every GAP round 6 probed as
+      B9 and C9 say (an arm or base2 GAP at either look, two GAP seeds, a look-1 GAP carried to look 2), and no GAP the
+      queue writes changes which contrasts are read after data is seen. But two of its mutants survived every batch 2
+      test file (r6_look2_ref_gap_ignored, a reference GAP at look 2; r6_look2_k1_planned, look 2 spent at k1 5 after
+      a look-1 GAP), and a GAP at an s101 replay anchor left look 2 unreadable (MEDIUM-1). FIXED: both pinned by
+      test_look2_reference_gap_and_a_look1_gap_carried; MEDIUM-1 below.
+    F2 NOT CONFIRMED (finding 2, every replay read). Every replay is read and listed, a FLAG holds until
+      replay_resolved names it, and a replay at each look-2 fingerprint is enforced. But three of its mutants survived
+      every batch 2 test file (r6_gap_replay_blocks, a GAP replay blocking the contrast; r6_resolved_skips_coverage, a
+      resolved FLAG not counted at its fingerprint, which round 5's text registers; r6_resolved_by_unlisted, the
+      resolving entry not listed), and an empty replay_resolved released a FLAG (LOW-1). FIXED:
+      test_a_gap_replay_and_a_resolved_one; LOW-1 below.
+    F3 CONFIRMED (finding 3, Holm only over all 19: r5_holm_partial_family killed, holm_withheld names what is not
+      final; a contrast's label is final while Holm is withheld, as B7 has the raw verdict decide). LOW-4 below.
+    N1 (i), N2, N3, N5, M1 CONFIRMED: each test round 5's step added kills the mutant that removes its fix
+      (r5_m3_look2_ignores_pool; r5_n2_tier0_at_c1, r5_n2_tier0_no_every_seed, r5_n2_tier0_worse_no_every_seed;
+      r5_n3_bound_df4; r5_n5_arm_replay_skipped, r5_n5_ref_replay_skipped; r5_m1_raw_dropped_from_reported).
+  THE MONTE CARLO, RE-CHECKED  Round 6's simulation (its scratch, not in the repo; 1,000,000 batches per row) beside
+    the builder's JSON, the builder's figure first:
+      pool bound (df_eff) 1.2266 (26.18) against 1.2268 (26.18); without S011 1.2258 (26.16) against 1.2255 (26.16)
+      pooled check fails, known reference, true SD 1, 1.25, 1.5 x: 0.0502, 0.5041, 0.9084 against 0.0503, 0.5039,
+        0.9084
+      the same, drawn reference, true SD SD_d, u, 1.25 u, 1.5 u: 0.0843, 0.3003, 0.5702 and 0.7892 against 0.0842,
+        0.2989, 0.5711, 0.7894; either metric in the full rule (SIA, u, x1.5): 0.1614, 0.5091, 0.9554 against 0.1611,
+        0.5095, 0.9555
+      false BETTER per contrast, with and without the pool: SIA 0.00104, 0.00167 against 0.00106, 0.00169; at u
+        0.00291, 0.00499 against 0.00290, 0.00495; x1.5 0.00691, 0.01228 against 0.00699, 0.01238; any of the 12 at u
+        0.0301, 0.0508 against 0.0299, 0.0503
+      power at u, with and without: at -0.25% 0.1103, 0.1313 against 0.1107, 0.1318; at -0.5% 0.6469, 0.6627 against
+        0.6467, 0.6625; false WORSE_PROSE at u 0.0045, 0.0075 against 0.0045, 0.0075; F(CHAT)'s checks only, without
+        the pool (u, SIA, x1.5) 0.0054, 0.0017, 0.0141 against 0.0054, 0.0018, 0.0141, with it 0.0032, 0.0011, 0.0071
+        against 0.0032, 0.0011, 0.0072
+    Over 267 of its comparisons |z| is at most 2.84. The rest differ for causes round 6 names: its GUARD-FAIL leaves
+    out the CCCC-ONLY readings (it does not model PROSE's sources), and its new-init contrasts are independent where
+    the builder's share base2 among five (any of 7: 0.0250 against 0.0227). The Monte Carlo entry's numbers equal the
+    JSON but for one (LOW-7), and its error-control claims follow from them: no mu-0 row has a positive paired
+    difference, every false rate is under 0.025. So the owed Monte Carlo is in the record and independently reproduced.
+  THE THREE DECISIONS (round 6's judgement. They stand as the parent session decided them; Max may overrule any of
+  them before the freeze.)
+    4 AGREE. The pool never raised a false rate in any mu-0 row and costs about 0.02 of power at -0.25%; the
+      disclosure is complete. Its wording "only ever makes a reading more conservative" is not exact (LOW-6).
+    5 A MATTER OF TASTE (LOW-5). The reason holds when PROSE's own check failed. After a failure of F(CHAT)'s check
+      alone, at rho 0, it is weak, as both simulations draw the references independently. Round 6's alternative F
+      (re-read PROSE only after its own check fails): false GUARD-FAIL at u 0.0051, against the rule's 0.0045 and A's
+      0.0086; misses at a 1 and a 1.5 SD prose cost 0.7405 and 0.4130, against the rule's 0.7605 and 0.4396. No false
+      CHAT win either way; the disclosure is accurate and complete.
+    6 AGREE. Its p of 0 is a real rejection, and a diverged arm is not a true null. The disclosure missed that LOOK-2 P
+      FLOOR's "a look-2 p is never below 0.0310" does not hold for this case (LOW-6).
+    NOT DECIDED HERE: round 6 overturns none of the three, and this step changes none. LOW-5's alternative F is a rule
+    change, left to the parent session and Max.
+  STILL OWED, RE-CHECKED BY ROUND 6  Every test the Monte Carlo entry names exists; every mutant it names is in a list
+    and was killed in round 6's sweep (rs_closed_pool_reopened, rs_look2_reread_at_look1 and rs_name2_underscore_arm
+    among them); the harness groups b2_canond and b2_smear2 behaved as expected; "the guard at c1 or c2" (its
+    registered proxy is g_guard_raised) is killed in both explicit forms, r6_guard_c2_at_look2 and
+    r6_guard_c1_both_looks, by test_chat_thresholds_by_look. The OWED items (S017's split-path mutant, boot2's
+    install, PC PLAN steps 4 and 5, OPEN (c)) are correctly OWED.
+  FINDINGS AND WHAT THIS STEP DID
+    MEDIUM-1 A GAP at an s101 replay anchor made look 2 unreadable for good. analyze2.replays_ok read every replay
+      against its s101 run. A GAP there (base2_s101, an extending arm's s101, or a non-base2 reference's s101) has no
+      value, so its replays read "not scored", and no dated entry could release them (replay_resolved releases a FLAG
+      only); a base2_s101 GAP blocked every extending base2-paired contrast. A divergence at an s101 run (an UNSTABLE
+      arm, decision 6) did much the same (found by this step): its replays read as a FLAG with no usable seed, which
+      only a person's entry could clear. Either way a person would have chosen the way out after seeing data.
+      REGISTERED AND FIXED: REPLAY ANCHOR, below.
+    LOW-1 replay_resolved released a FLAG with an empty or null entry (check2 wants the extension record's "entry"
+      filled). FIXED: only a non-blank text entry resolves a replay.
+    LOW-2 A run that DIVERGED and is also a GAP was read +inf at look 1 but dropped as a GAP at look 2 (and listed in
+      look 1's gap_seeds), against C7 and batch 1's analyze.final, which reads DIVERGED first. Round 6 found the queue
+      cannot write that state (train_run returns at a divergence; do_train skips a run already DIVERGED or a GAP).
+      FIXED: gap() is false for a run that DIVERGED, so it reads as diverged at both looks.
+    LOW-3 Five of round 6's mutants survived all 17 batch 2 test files (F1 and F2 above). FIXED: three new tests.
+    LOW-4 While Holm is withheld a look-2 NOMINATE carried no structural label, so if a family contrast never becomes
+      final (S021's own-base FLAG has no registered resolution; a K1 FLAG) B7's ledger label never appears. Reporting
+      only. FIXED: holm_withheld's look2_notes gives each look-2 NOMINATE the label (analyze2.HOLM_WITHHELD).
+    LOW-5 Decision 5's reason is weak after a failure of F(CHAT)'s check alone (above). NOT CHANGED: open for the
+      parent session and Max (a rule change).
+    LOW-6 Disclosure wording, CORRECTED HERE (the decisions are unchanged). (a) Decision 4's "it only ever makes a
+      reading more conservative" is not exact: a re-read can turn a look-1 EQUAL into an extension that reads BETTER at
+      look 2 (the Monte Carlo entry's 1,245 of 12,000,000 readings at u, mu 0, against 26,208 the other way); the net
+      false rates still fall in every mu-0 row. (b) Its "by later seeds on an uncapped GPU" names no registered path:
+      batch 2 registers no seeds beyond 110, so a missed win is recoverable by the registered extension only, or by a
+      later batch's own registered screen. (c) LOOK-2 P FLOOR: an UNSTABLE look-2 contrast's p is 0 (its +inf seed),
+      not at least 0.0310 (screens2_seq.reading at look 2 with one +inf seed gives 0.0); such a contrast never reads
+      BETTER or EQUAL, so the floor's use, B7's label on a look-2 NOMINATE, is unchanged.
+    LOW-7 Numbers, CORRECTED HERE. The Monte Carlo entry's "at most 0.0049" (CCCC-ONLY, a 1 SD prose cost at rho 0.8,
+      SIA at u) is 0.0001 low: the largest single-contrast share in the JSON is 0.0050, in the -0.5% row (0.0049 is
+      the mu-0 row; the mean over contrasts peaks at 0.0045). The builder's report, not this file, said every paired
+      difference is 0 or below; four mu -1% rows are positive (true wins). The entry's own wording is scoped right.
+  REPLAY ANCHOR (registered here, 2026-12-03, before any batch 2 value; LOOK-2 ENVIRONMENT and ARM REPLAYS were silent
+  on a replayed run with no s101 value)  A run's replays (base2's for LOOK-2 ENVIRONMENT, the extending arm's and a
+    non-base2 reference's for ARM REPLAYS) replay its ANCHOR: its lowest look-1 seed (101 to 105) at which it was
+    scored, so its s101 unless a GAP or a divergence ended s101 (then s102, and so on). The replay <anchor>_rp<n> runs
+    the anchor's own keys and is read against the anchor by B1's bar at k 1; wherever this file says a run's s101 is
+    replayed or read against, read its anchor. GAPs and divergences are mechanical, end a run for good (no GAP run is
+    rerun) and are all known when look 1 is read, so the anchor is fixed by look 1's runs before any look-2 run, never
+    by a value. analyze2's look 1 writes it in the look-1 record and the extension record ("replay_anchors"; the s101
+    run when it is its own anchor); screens2.py look2 plans the anchor's replay; check2 allows a replay only at its
+    anchor's seed (so the s101 replay of a moved anchor is refused); the queue's look-2 gate wants the anchor's SCORED
+    replay at the run's fingerprint; look 2 reads each replay against the anchor. A run with no scored look-1 seed has
+    no anchor and its contrast is not read at look 2, as with a missing replay (an extending contrast has a scored
+    look-1 seed of each of its runs, so this is a guard only). Why this and not the alternatives: reading look 2
+    without that run's replay (E2's "decides without it") would drop the environment check of that code path, and a
+    seed chosen by a person after the GAP is the after-data choice MEDIUM-1 is about.
+  CODE, TESTS AND MUTANTS (no harness, launch config or queue shell file changed)  analyze2.py: anchor(),
+    "replay_anchors" in both records, replays_ok against each run's anchor and only a non-blank text entry resolving
+    (LOW-1), gap() false for a run that DIVERGED (LOW-2), holm_withheld's look2_notes (LOW-4). screens2_reg.py:
+    replay_runs (the s101 runs, as replay_targets gave them), replay_targets at the record's anchors, allowed_seed for
+    a replay at its anchor's seed, load_look2 refusing an anchor that is not the same run at a look-1 seed.
+    fingerprint2.py: the look-2 gate reads the committed record's anchors. screens2.py: replay()'s docstring.
+    test_analyze2_io.py: test_a_replay_is_read_against_its_anchor, test_look2_reference_gap_and_a_look1_gap_carried,
+    test_a_gap_replay_and_a_resolved_one, test_a_diverged_gap_run_reads_as_diverged,
+    test_a_look2_nominate_is_labelled_while_holm_waits. test_screens2_look2.py: test_replay_anchors_in_the_record.
+    test_s017_q2_sampler.py: test_fingerprint_gate_reads_the_replay_anchor. test_queue_screens2.py's code tree gains
+    screens2_reg.py (the gate imports it). tests/mutants_screens2g.py: 54 mutants (round 6's 14 under its names, this
+    step's fixes, this entry's pins), read by mutation_screens2.py, so its list is now 269 (215 before);
+    mutants_screens2b.py's r_replay_any re-anchored on allowed_seed's new line (its name and test unchanged).
+  RE-CHECKED (before relying on round 6)  Its five survivors, rerun on a frozen copy of 069dab3 against all 17 batch 2
+    test files, each survived (191 passed, 4 skipped: the frozen copy has no git, so 4 tests skip). Its probe of
+    MEDIUM-1, rerun there, printed the same: S010 unread at look 2, its replay "not scored", for a GAP at either
+    anchor. The lines it cites read as it says (analyze2.py 194, 199 to 203, 209 and 238 at 069dab3; this file's lines
+    504, 1568, 1579 and 1581). Its comparison script, rerun on its JSON and the builder's, printed the same 274 lines.
+    An UNSTABLE contrast's look-2 p is 0.0 (screens2_seq.reading). The 0.0050 of LOW-7 was read from the JSON's
+    figures. A probe at 069dab3 of an extending arm whose s101 DIVERGED read its scored replay as a FLAG with no usable
+    seed.
+  RUNS  On frozen copies of this commit's tree, scratch inside a sparse clone of 069dab3 holding this step's files:
+    the screens suite 1,294 passed and 5 skipped (1,286 and 5 at 069dab3, so the 8 new tests); the 17 batch 2 screens
+    files 203 passed; mutation_screens2_seq.py 22 of 22 killed; mutation_screens2.py 269 of 269 killed, none INVALID;
+    batch 1's anchors 1,074 mutants, 0 bad.
+  NOT CHANGED  harness/, data_prep/, tokenizer/ and corpus/ (byte equal to fe11516, the tree the kit ran on); every
+    config, plan, setting and registry line; queue_screens2.sh; analyze2_lib.py, analyze2_pool.py and screens2_seq.py;
+    the SEQUENTIAL RULE's boundaries, spending and SIMULATION numbers; the three decisions. The freeze, the FIXED log
+    and the start mark are not written here.
+  OPEN (c): STILL OPEN. Round 6 reproduced the owed Monte Carlo, now in the record, within Monte Carlo error, and
+    CONFIRMED round 5's F3 and its tests for N1 (i), N2, N3, N5 and M1. But F1 and F2 were NOT CONFIRMED, and
+    this step's fixes (MEDIUM-1's REPLAY ANCHOR, a registered rule coded in analyze2, screens2_reg and the queue's
+    look-2 gate; the F1 and F2 tests; LOW-1, LOW-2 and LOW-4) have had no independent re-check. (c) closes when an
+    independent round confirms this entry's fixes. LOW-5 is for the parent session and Max and does not hold (c).
+  TESTS  test_screens2_kit3.py's test_round6_entry pins this entry's grades and verdicts, its counts against the mutant
+    lists, the tests it names, the builder's figures against the JSON and OPEN (c)'s state; mutants_screens2g.py r6e_*.
