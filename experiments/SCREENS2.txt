@@ -2283,3 +2283,128 @@ run: no batch 2 run has been queued or run; written after FREEZE
     the digest from the files and runs screens2.py check; test_fixed_on_the_whole_tree recomputes all four tree ids
     and the two committed manifest copies on a whole tree (it skips in a mutation scratch copy, which holds only part
     of data_prep, tokenizer and corpus).
+
+ORDER 0 MET (2026-12-05 00:49 EST, Claude; START MARK (2): every ORDER 0 precondition and every PC PLAN step 4
+gate, each with its evidence; before any batch 2 value: no batch 2 run has been queued or run; this step did not
+contact the PC, queued nothing, launched nothing and scored no model; the PC facts below are the parent session's,
+read 2026-12-05)
+  HOW TO READ  Each item quotes ORDER 0's clause (ORDER, 0) or PC PLAN step 4's gate, gives MET or OWED, then its
+    evidence: the record entry that shows it, its commit, test counts, mutants killed, smoke lines. A fact read on
+    the PC is marked PARENT, with the time the parent session read it (EST); this step could not read the PC. START
+    MARK (3)'s verifier checks every item against the committed tree and the PC, PARENT facts included.
+  ORDER 0, CLAUSE BY CLAUSE
+    (1) "this file frozen after critique and committed": MET. FREEZE (2026-12-05),
+      674ea62d8795afbdeb0431431ce218d6cacde3b7: Max's sight of S021 and the hours quoted, OPEN (a) to (d) closed,
+      every HIGH and MEDIUM finding of rounds 1 to 9 fixed or answered in its entry; "OPEN (c): CLOSED" in CHANGES
+      AFTER CRITIQUE (ROUND 9), 6dff451.
+    (2) "each screen's flag code committed with its tests watched failing on mutants (CODE below)": MET. The harness
+      flags are in 2d72524, c5d422d and 9e24667 (harness tree a2fc1d940c9f912a2e1fbf5ab197b0d24f85b41c, equal to
+      fe11516's). BATCH 2 CODE AND SMOKES (2026-10-12): harness suite 1,113 passed, mutation_check.py 241 of 241 as
+      expected. CHANGES AFTER CRITIQUE (ROUND 4) AND THE PORT and CHANGES AFTER THE PORT REVIEW (2d72524): harness
+      suite 1,255 passed, 124 skipped (all CUDA-only), 0 failed; mutation_check.py, every group, 316 of 316 as
+      expected. BATCH 2 KIT FIXES (c5d422d, 9e24667): groups b2_imports 12 of 12 killed and b2_path 48 of 48 as
+      expected. The screens tools: mutation_screens2.py at 6dff451, 346 of 346 killed (CHANGES AFTER CRITIQUE (ROUND
+      9)). Disclosed: the record's last count of the harness's whole mutation_check.py (316) is from before c5d422d;
+      after it the record counts the two changed groups only, and this step did not run it.
+    (3) "one eager smoke per flag (labelled smoke, never read: mem_fit, tok/s, leak self-test, finite falling loss)":
+      MET. BATCH 2 CODE AND SMOKES (2026-10-12), SMOKES: base2, base2v8 and every S009 to S018 arm, 300 eager steps
+      on the 5070 (rc 0, finite and falling loss, compile off, leak self-test passed, mem_fit ok after B4 (4)'s v8
+      move of S012 top, S013 hc4 and S016 mos). KIT RESULTS, SETTINGS AND HOURS (2026-12-02), 646aa7c, SMOKES (the
+      kit at fe11516): s019_ac, s019_acd, s020_raw, s020_post, s020_kv, s017_span, s021_path and base2m8, each rc 0,
+      pass true, mem_fit ok. Disclosed: the S009 to S016 and S018 smokes ran the harness of 2026-10-12, before
+      c5d422d's lazy batch 2 imports and faster PaTH; at fe11516 the kit ran the flag-off parity (A), the CUDA tests
+      (C 99 passed, C bits, C2 35 passed) and the D and E smokes, and no flag-on smoke of those arms was repeated.
+    (4) "S017's switch at until_step run once on CUDA in an eager smoke": MET. KIT RESULTS, SETTINGS AND HOURS
+      (2026-12-02): s017_span_g1_s1 ran to step 3,830 past its switch (switch_reached true, switch_step 3,815);
+      VERIFY FINDINGS N1 (b).
+    (5) "the CUDA flag-off parity run (harness/default_parity.py --device cuda, the launch commit's harness against
+      77ab43f's, as E3 PART 3 CUDA PARITY)": MET. KIT RESULTS, SETTINGS AND HOURS (2026-12-02): RESULT A rc 0,
+      "[default_parity] PASS" (log, checkpoint, start record and imported modules identical), fe11516's harness
+      against 77ab43f's; B rc 1 with its FAIL line (the check is not blind); VERIFY FINDINGS N1 (c). The launch code's
+      harness tree equals fe11516's (FIXED, BATCH 2 PARAMETERS (2026-12-05)).
+    (6) "diag_runner.py and analyze.py extended to batch 2 and tested": MET. diag_runner2.py (test_diag_runner2.py,
+      d_flag_check_off) and analyze2.py with analyze2_lib.py and analyze2_pool.py (test_analyze2.py,
+      test_analyze2_io.py, test_analyze2_pool.py, test_analyze2_b6.py); THE RULE'S MONTE CARLO AND THE STILL OWED
+      LISTS (2026-12-03), 069dab3, STILL OWED, ITEM BY ITEM; rounds 5 to 9 after it. All in the 17 batch 2 files
+      run below.
+    (7) "no E4 no-signal pause in force (B8)": MET. START MARK (4) below.
+    (8) "the FIXED log written": MET. FIXED, BATCH 2 PARAMETERS (2026-12-05), af07abcf9649f2d41a79f2c67931984c27eba98a.
+    (9) "B4 (5)'s SEQUENTIAL RULE in analyze2 and S019's and S020's code (STILL OWED, 2026-10-12)": MET. THE RULE'S
+      MONTE CARLO AND THE STILL OWED LISTS, ITEM BY ITEM: "SEQUENTIAL RULE in analyze2 ...: DONE" and "Harness S019
+      site D and S020's smear site and value, diag_runner's flag checks, their smokes: DONE" (groups b2_canond and
+      b2_smear2; KIT RESULTS' smokes).
+    (10) "with round 2's code and Monte Carlo (STILL OWED: the PROSE guard, the pooled check across looks, LOOK-2
+      ENVIRONMENT)": MET. ITEM BY ITEM: PROSE GUARD, POOLED SIA CHECK ACROSS LOOKS and LOOK-2 ENVIRONMENT DONE, each
+      with its tests and mutants; the Monte Carlo is THE MONTE CARLO of that entry (screens2_rulesim.py, 069dab3),
+      reproduced with its own code by critique round 6 (afb81b8).
+    (11) "round 3's (STILL OWED: the pooled check's single complete-pool reading, Monte Carlo bound, df_eff and floor,
+      and its Monte Carlo; the per-arm check afresh at each look; Tier 0 on seeds 101-105; the ARM REPLAYS; S017's
+      init-isolation test; the arm names)": MET. ITEM BY ITEM: the pooled check's one complete-pool reading,
+      analyze2_pool's bound and df_eff and the FLOOR DONE; the per-arm check afresh, Tier 0 once on 101-105, holm19's
+      look-2 label, the ARM REPLAYS and the arm names (NAME2_RE) DONE; S017 as SIA DONE (r_s017_new_init and the
+      harness's test_span_flag_draws_nothing). Disclosed, as that entry says: S017's named mutant "a draw in the
+      split path" was run by hand by round 5 (killed) and is not registered, since registering it is a harness/
+      edit; OWED to whoever next changes harness/.
+    (12) "S021's REGISTERED CHECKS recorded, its flag code committed with its tests and mutants, its eager smoke and
+      its ENGINE2 edit logged, and its own-BASE check coded (2026-10-19, entry S021)": MET. The REGISTERED CHECKS
+      RECORD in S021's notes (2026-11-21; CHANGES AFTER CRITIQUE (ROUND 4) AND THE PORT, 2d72524); path.py with
+      test_screen2_path*.py and group b2_path (48 of 48 as expected, BATCH 2 KIT FIXES); the m8 smoke and the logged
+      ENGINE2 edit "S021.path": "m8" (KIT RESULTS, SETTINGS AND HOURS (2026-12-02), 646aa7c); the OWN BASE CHECK in
+      analyze2.py, test_screens2_s021.py, fixed and re-checked in rounds 7 to 9.
+    (13) "then the start mark, recorded under START MARK (2026-10-12)": OWED. A dated entry, after START MARK (3)'s
+      CONFIRMED verify, that names the launch commit and the verify entry and quotes Max's Q5 answer, "Yes, you can
+      sign it off (Recommended)", committed before the queue's first batch 2 run.
+  PC PLAN STEP 4, GATE BY GATE
+    "Max's sight of S021 and the freeze committed": MET. FREEZE (2026-12-05), 674ea62d8795afbdeb0431431ce218d6cacde3b7.
+    "the FIXED log": MET. FIXED, BATCH 2 PARAMETERS (2026-12-05), af07abcf9649f2d41a79f2c67931984c27eba98a.
+    "robustness_k5 off plans/CURRENT": MET. plans/CURRENT reads robustness_closed at this tree and on main (4df67f3,
+      SCREENS.txt ROBUSTNESS CLOSED, 2026-12-02); plans2/CURRENT2 reads screens2_select. PARENT (00:27): the newest
+      queue clones' plans/CURRENT reads robustness_closed and plans2/CURRENT2 screens2_select; batch 1's queue log
+      ends "2026-10-12 17:32:46 plan finished: robustness_k5.txt"; the GPU is idle; the queue runner is alive.
+    "harness/ on main with the suites green on an export of the index": MET. main (53c9ff2, the parent of this
+      branch's merge 8452203) holds harness/, data_prep/, tokenizer/ and corpus/ with this tree's ids (git rev-parse
+      53c9ff2:<dir>), through 2d72524, c5d422d and 9e24667. The suites on an export of this commit's index: RUNS.
+    "boot2/45_screens2.sh installed in boot.d (pc/ owner)": MET. PARENT (00:28): experiments/screens/boot2/
+      45_screens2.sh installed as ~/planck/boot.d/45_screens2.sh, 9,900 bytes, mode 755, sha256
+      7eda38b61c66b523940d1ab8fc1db3c51f1e94e8280024f2c7124a65480dcd79, equal to the file at 8452203 (the same here,
+      recomputed by this step); its dry run printed "screens2: no ~/planck/runs/SCREENS2/queue_screens2.txt:
+      SCREENS2 never ran here, nothing to resume" (home path shortened), rc 0.
+    "START MARK (3)'s independent verify, CONFIRMED": OWED.
+    "then the start mark": OWED.
+  START MARK (4)
+    An E4 no-signal pause would be, in this record, a dated entry quoting E4's report of no multi-turn signal at 5M
+      and pausing the batch 2 queue (B8), with Max's list of unrun screens; on the PC, ~/planck/PAUSE or a STOP file
+      holding the queue. Checked: no E4 experiment directory and no E4 report exist in the repository (PLAN: E4 "uses
+      RC-12 dev, so it runs after the lock"), and this file's only "no multi-turn signal" line is B8's rule. PARENT
+      (00:27): no ~/planck/STOP, ~/planck/PAUSE, boot.d/STOP or boot.d/screens.STOP. No E4 no-signal pause is in
+      force.
+    An unresolved FLAG would be a dated entry of this file that stops a step and brings Max a FLAG (NO CAP; B1's
+      REPLAY GATE; S021's own-base check; a kit step E "setting none") with no later dated entry resolving it, or a
+      FLAG in the batch 2 queue's log. Checked: every FLAG in this file is a rule, a probe or a mutant's outcome, or
+      is answered (critique R14's FLAG TO MAX, MAX'S ANSWERS); the kit read "setting m8", not none. PARENT (00:27):
+      ~/planck/runs/SCREENS2 does not exist, so no batch 2 queue log exists. No unresolved FLAG is in force.
+  RUNS  Each run alone under its lock, 2026-12-05 00:52 to 01:28: the suites in a scratch clone of af07abc with this
+    commit's five changed files copied in, the anchors and the mutants on an export of this commit's index. The
+    screens suite 1,305 passed, 5 skipped, 0 failed (42 GB free, so batch 1's C6 queue test passed this time); the 17
+    batch 2 screens files 214 passed; the harness suite 1,295 passed, 148 skipped (147 need CUDA; one is
+    test_screen2_path_speed.py's by-design "one 5M-length case is enough"), 0 failed. Batch 1's anchors: 1,074
+    mutants, 0 bad. Batch 2's anchors: 399 + seq 22 mutants, 0 bad. List K: 51 of 53 killed on the first run;
+    k_o0_freeze_sha and k_o0_fixed_sha survived, since test_order0_entry read each commit at one of its two places,
+    and it now reads both. The earlier lists' mutants that target this file or name test_screens2_kit3.py: 143 of
+    143 killed (k3_entry_switch_typo retargeted first: the FREEZE entry's "switch at 3,815" made its anchor occur
+    twice). test_fixed_on_the_whole_tree skips in the runner's partial copies, so it was mutated by hand in the
+    clone: a corpus file, the eval manifest copy and a data_prep file's mode each turned it red. The whole
+    mutation_screens2.py sweep was not rerun: no executed file changed since it killed 346 of 346 at 6dff451 (only
+    this file, test_screens2_kit3.py and the mutant lists changed, and every mutant that targets this file or names
+    that test file ran above). After the two test lines and this block were written, the test file, list K, the 143
+    and both anchor checks were rerun on the final text (FINAL below).
+  FINAL  2026-12-05 01:29 to 01:38, on that final text: test_screens2_kit3.py 19 passed in the clone and in the
+    export; batch 1's anchors 1,074 mutants, 0 bad; batch 2's anchors 399 + seq 22, 0 bad; list K 53 of 53 killed;
+    the earlier lists' 143 of 143 killed; test_fixed_on_the_whole_tree by hand: the tokenizer id in the FIXED entry,
+    a corpus file, the eval manifest copy and a data_prep file's mode each turned it red, and it passed restored.
+  NOT DONE BY THIS ENTRY: START MARK (3)'s independent verify (an agent that did not write this entry) and the start
+    mark are still owed; no batch 2 run is queued. PC PLAN step 5 bundles main, and main (53c9ff2) lacks this
+    branch's commits since 9e24667 (analyze2.py among them, the round 7 fix): the commit the start mark names must be
+    the one the bundle carries.
+  TESTS  test_screens2_kit3.py: test_freeze_entry, test_fixed_entry, test_fixed_on_the_whole_tree and
+    test_order0_entry; tests/mutants_screens2k.py: 53 mutants, read by mutation_screens2.py after list J.

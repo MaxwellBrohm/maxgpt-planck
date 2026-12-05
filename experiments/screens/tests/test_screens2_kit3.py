@@ -10,6 +10,7 @@ copies (experiments/screens/s2cuda_out/20261201_020648/), and every number of th
   numbers    every number in the entry is one of these (no free number)
 Mac CPU, no model.
 """
+import hashlib
 import json
 import os
 import re
@@ -572,3 +573,269 @@ def test_round9_entry():
     assert "(no file that the analyzer or the gate executes changed:" in sec
     assert "OPEN (c): CLOSED. Round 9 is an independent round and is CLEAN" in sec and "STILL OPEN" not in sec
     assert "reproduced independently in round 6" in sec
+
+
+# ---------------------------------------------------------------- FREEZE, FIXED and ORDER 0 MET (2026-12-05)
+PRE_FREEZE_SHA = "24846f452bb275788f9a9eef9afe3e6639dd7b7aafe3b5019164d644baa28eb5"   # SCREENS2.txt at 8452203
+FREEZE_SHA = "674ea62d8795afbdeb0431431ce218d6cacde3b7"   # the commit that adds the FREEZE entry
+FIXED_SHA = "af07abcf9649f2d41a79f2c67931984c27eba98a"     # the commit that adds the FIXED log
+MAX_Q = "yes or no on S021 and the hours"
+MAX_S021 = ("what do you need from me? whatever it is if you think its good for the project then i say yes, i care "
+            "about the quality over anything else.")
+MAX_1204 = ("yup so keep donig what your doing, let me know if you need me for something otherwise keep giong on your "
+            "own!")
+MAX_Q5 = "Yes, you can sign it off (Recommended)"
+DELEG = "whatever you think makes the best final model."
+TREES = {"harness": "a2fc1d940c9f912a2e1fbf5ab197b0d24f85b41c", "data_prep": "307117591dcb88bea0b359fc1e7a28463399ccb0",
+         "tokenizer": "f90a86b9e2d17b5ea4a365f6c2d095e84e11d3d3", "corpus": "955b979d67d347393d9272e2ecdd5e0021527247"}
+FIX_FILES = {"E2 results.json sha256": "experiments/E2_lr_transfer/results.json",
+             "E3 results.json sha256": "experiments/E3_seed_noise/results.json",
+             "results_part3.json sha256": "experiments/E3_seed_noise/results_part3.json",
+             "results_part4d.json sha256": "experiments/E3_seed_noise/results_part4d.json",
+             "tokenizer/v0/tok_v0_8k.json": "tokenizer/v0/tok_v0_8k.json",
+             "experiments/screens/ind_v0_8k.json": "experiments/screens/ind_v0_8k.json",
+             "configs/screens_base.yaml": "experiments/screens/configs/screens_base.yaml",
+             "E2 base5m.yaml": "experiments/E2_lr_transfer/configs/base5m.yaml",
+             "engine.yaml": "experiments/E2_lr_transfer/configs/engine.yaml",
+             "tokenizer manifest tokenizer/v0/tok_v0_manifest.json": "tokenizer/v0/tok_v0_manifest.json"}
+
+
+def sha_of(rel: str) -> str:
+    return hashlib.sha256(open(os.path.join(K.ROOT, rel), "rb").read()).hexdigest()
+
+
+def git_tree_id(path: str) -> str:
+    """git's tree id of a directory as committed, from the files (caches skipped): blob and tree objects hashed as git
+    hashes them, entries in git's order, mode 100755 for an executable file."""
+    ents = []
+    for n in os.listdir(path):
+        if n in ("__pycache__", ".pytest_cache", ".DS_Store") or n.endswith(".pyc"):
+            continue
+        p = os.path.join(path, n)
+        if os.path.isdir(p) and not os.path.islink(p):
+            ents.append((n + "/", b"40000 " + n.encode() + b"\0" + bytes.fromhex(git_tree_id(p))))
+        else:
+            data = open(p, "rb").read()
+            mode = b"100755" if os.stat(p).st_mode & 0o100 else b"100644"
+            ents.append((n, mode + b" " + n.encode() + b"\0" + hashlib.sha1(b"blob %d\0" % len(data) + data).digest()))
+    body = b"".join(e for _, e in sorted(ents, key=lambda x: x[0].encode()))
+    return hashlib.sha1(b"tree %d\0" % len(body) + body).hexdigest()
+
+
+def provenance() -> dict:
+    src = open(os.path.join(K.ROOT, FIX_FILES["E2 base5m.yaml"]), encoding="utf-8").read()
+    return dict(re.findall(r"^  (\w+_sha256): ([0-9a-f]{64})$", src, re.M))
+
+
+def configs59() -> list[str]:
+    """FIXED's recipe: base2_s10?.yaml and every S009 to S021 config but prereg.yaml, by repo-relative path."""
+    import glob
+    pats = ["experiments/screens/configs2/base2_s10?.yaml"] + [f"experiments/S0{n:02d}_*/configs/*.yaml"
+                                                              for n in range(9, 22)]
+    got = {os.path.relpath(p, K.ROOT) for pat in pats for p in glob.glob(os.path.join(K.ROOT, pat))}
+    return sorted(p for p in got if os.path.basename(p) != "prereg.yaml")
+
+
+def test_freeze_entry():
+    """FREEZE (2026-12-05): the file before it is byte for byte the file at 8452203 (append-only); Max's question and
+    answers verbatim with their dates; what the answer settles, worded as it is; NOT OVERRULED and his time to
+    overrule; every closed OPEN item; the freeze named by its own commit; nothing more done."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\nFREEZE (2026-12-05 ")
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_FREEZE_SHA
+    raw = entry_at("FREEZE (2026-12-05 ")
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(r"FREEZE \(2026-12-05 (\d\d):(\d\d) EST, Claude; before any batch 2 value: no batch 2 run has been "
+                 r"queued or run;", sec)
+    assert m and (0, 45) <= (int(m[1]), int(m[2])) < (6, 0)
+    assert sec.count(f'Q "{MAX_Q}" A "{MAX_S021}"') == 1
+    for d in ("put to him in the session on 2026-12-02 about 23:30 EST and again on 2026-12-03 about 02:15 and 06:35 "
+              "EST", "He answered on 2026-12-03 about 19:55 EST", "his words exactly as written, typos included",
+              "Q quotes the request as the parent session's note of his answer records it",
+              "What it settles: S021 RUNS, and the hours stand as shown.",
+              "his answer is a general yes to whatever Claude judged good for the project, given after the question "
+              "had been put three times, not a sentence about S021 by name.",
+              "Claude's recommendation, given before his answer and unchanged, was yes to both.",
+              f'his standing delegation of 2026-11-23 ("{DELEG}")', "Max's word on them: NOT OVERRULED.",
+              'on 2026-12-03 about 06:20 EST with the words "You can overrule any of them before the freeze"',
+              "in the session on 2026-12-05 (about 00:45 EST, by the parent session's account) together with the "
+              "notice that the freeze was being committed, and no answer was awaited.", f'on 2026-12-04: "{MAX_1204}"',
+              "Every one of these decisions keeps the registered rule as written.",
+              "by a dated amendment recorded before the first batch 2 value it affects",
+              "so this entry does not shorten his time", '"OPEN (c): CLOSED"',
+              "as committed by the commit that adds this entry, named in the FIXED log below",
+              "A change after this entry is a dated amendment, recorded before any run or value it affects",
+              "NOT DONE BY THIS ENTRY: the FIXED log (its own entry), START MARK (2)'s ORDER 0 entry, START MARK (3)'s "
+              "independent verify, the start mark; no batch 2 run is queued."):
+        assert sec.count(d) == 1, d
+    assert "OPEN (c): CLOSED. Round 9 is an independent round and is CLEAN" in " ".join(head.split())
+    assert "Critique round 9 (CHANGES AFTER CRITIQUE (ROUND 9), 2026-12-04: CLEAN, 0 HIGH, 0 MEDIUM, 2 LOW, 0 NOT CONFIRMED)" in sec
+    m_, s021, b2m8 = K.measured(JS)
+    for x in (f"about {s021:.3f} h per run", "(6.71 GiB of 11.94)", "x5.88 slower per token than base2m8", "(x7.77",
+              "about 77.4 h registered (56.1 h without S021)", "about 191 h with every conditional run (138.7 h",
+              "S021's share 21.3 h and 52.2 h"):
+        assert x in sec, x
+    for n in ("6.71", "x5.88", "x7.77", "77.4", "56.1", "138.7", "21.3", "52.2", "190.9"):
+        assert n in FLAT, n
+    for n in ("0.3003", "0.5836%", "0.4673%", "0.7405", "0.4130", "0.7605", "0.4396", "0.0051", "0.0045", "0.0050",
+              "0.0088", "0.0094", "0.0130"):
+        assert n in sec and n in head, n
+    assert re.search(r"\b[0-9a-f]{7,40}\b", sec.split("FROZEN.", 1)[1].split("NOT DONE", 1)[0]) is None
+
+
+def test_fixed_entry():
+    """FIXED, BATCH 2 PARAMETERS (2026-12-05): every hash recomputed from the files, the harness tree id from the files,
+    the other three tree ids as fe11516's, the 59 configs by the recipe (count, digest, check2), the parameters from
+    screens_lib, ENGINE2, the freeze commit, and the launch code defined without a hash of its own."""
+    import screens2
+    raw = entry_at("FIXED, BATCH 2 PARAMETERS (2026-12-05 ")
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    fz = re.search(r"FREEZE \(2026-12-05 (\d\d:\d\d) EST", open(K.SCREENS2, encoding="utf-8").read())[1]
+    m = re.match(r"FIXED, BATCH 2 PARAMETERS \(2026-12-05 (\d\d:\d\d) EST, Claude;", sec)
+    assert m and m[1] >= fz
+    assert f"written after FREEZE ({FREEZE_SHA}), on that commit's tree)" in sec
+    assert f"the tree of the freeze commit {FREEZE_SHA} for every executed path" in sec and sec.count(FREEZE_SHA) == 2
+    for label, rel in FIX_FILES.items():
+        assert f"{label} {sha_of(rel)}" in sec, label
+    assert sha_of(FIX_FILES["E2 results.json sha256"]) == L.E2_SHA and sha_of(FIX_FILES["E3 results.json sha256"]) == L.E3_SHA
+    pv = provenance()
+    assert pv["tokenizer_sha256"] == sha_of("tokenizer/v0/tok_v0_8k.json")
+    assert pv["tokenizer_manifest_sha256"] == sha_of("tokenizer/v0/tok_v0_manifest.json")
+    for s in (f"starter_v0_8k/manifest.json sha256 {pv['shard_manifest_sha256']}",
+              f"evalset_sha256 {pv['evalset_sha256']}", f"evalset_manifest_sha256 {pv['evalset_manifest_sha256']}"):
+        assert s in sec, s
+    assert "those three values were checked against committed copies only; checking them against the PC's files is START MARK (3)'s." in sec
+    assert git_tree_id(os.path.join(K.ROOT, "harness")) == TREES["harness"]
+    assert (f"harness tree {TREES['harness']}, data_prep {TREES['data_prep']}, tokenizer {TREES['tokenizer']}, corpus "
+            f"{TREES['corpus']} (git rev-parse") in sec
+    assert ("CHECKED at the freeze commit: all four equal fe11516's, so the kit's A and C results cover this code and "
+            "the kit does not run again.") in sec
+    assert P["lr5"] == (0.003, 1.0) and f"u {P['u']:.4f} (ub80_df7)" in sec and "lr5_for_screens [0.003, 1.0]" in sec
+    warm = int(re.search(r"^  warmup_steps: (\d+)", open(os.path.join(K.ROOT, FIX_FILES["E2 base5m.yaml"])).read(), re.M)[1])
+    assert (f"B = {L.STEPS:,} steps x {L.SLOTS:,} = {L.STEPS * L.SLOTS:,} slots; warmup {warm}, decay from "
+            f"{L.STEPS - round(0.2 * L.STEPS):,} (B1)") in sec
+    assert list(L2.SEEDS) == [101, 102, 103, 104, 105] and "k 5 in every class, seeds 101 to 105 (look 1)" in sec
+    assert L2.ENGINE2 == {"S012.top": "v8", "S013.hc4": "v8", "S016.mos": "v8", "S019.ac": "v8", "S019.acd": "v8",
+                          "S021.path": "m8"}
+    assert ("for S012 top, S013 hc4, S016 mos, S019 ac and acd; m8 (mask engine, micro 8 x accum 2, own BASE base2m8) "
+            "for S021 path;") in sec
+    files = configs59()
+    digest = hashlib.sha256("".join(sha_of(p) for p in files).encode("ascii")).hexdigest()
+    assert len(files) == 59 and sorted(os.path.relpath(p, K.ROOT) for p in L2.all_configs2()) == files
+    assert f"Configs: {len(files)} (base2_s101 to base2_s105 and 18 arms x 3 g-checks)" in sec
+    assert f"their digest {digest}, by this recipe" in sec
+    import glob
+    pre = [p for n in range(9, 22) for p in glob.glob(os.path.join(K.ROOT, f"experiments/S0{n:02d}_*/configs/prereg.yaml"))]
+    pre += glob.glob(os.path.join(K.ROOT, "experiments/screens/configs2/prereg.yaml"))
+    assert f"{len(pre)} prereg.yaml files, not in the digest" in sec and len(pre) == 14
+    assert screens2.main(["check"]) == 0
+    assert ('each passing screens2.py check (59 lines "ok", rc 0, at the freeze commit\'s tree)' in sec)
+    for d in ("This entry cannot name the commit the queue will run, and the start mark names it.",
+              "Every later commit before the start mark changes only experiments/SCREENS2.txt (append-only) and the "
+              "tests and mutant lists under experiments/screens/tests/ that pin its entries"):
+        assert d in sec, d
+    assert re.search(r"[0-9a-f]{8,}\.\.\.", sec) is None             # every hash written out in full
+
+
+def test_fixed_on_the_whole_tree():
+    """FIXED's four tree ids and its two committed manifest copies, recomputed from a whole tree (a clone, an export or
+    the worktree). A mutation scratch copy holds only part of data_prep, tokenizer and corpus, so there it skips;
+    test_fixed_entry pins the same values as strings and the harness tree from the files."""
+    import pytest
+    if not os.path.isdir(os.path.join(K.ROOT, "data_prep", "stats")):
+        pytest.skip("a partial tree (mutation scratch copy)")
+    sec = " ".join(entry_at("FIXED, BATCH 2 PARAMETERS (2026-12-05 ").split())
+    for d, tid in TREES.items():
+        assert git_tree_id(os.path.join(K.ROOT, d)) == tid and f"{d}{' tree' if d == 'harness' else ''} {tid}" in sec, d
+    pv = provenance()
+    assert sha_of("data_prep/stats/starter_v0_8k/manifest.json") == pv["shard_manifest_sha256"]
+    ev = "data_prep/stats/evalsets_v0/manifest.json"
+    assert sha_of(ev) == pv["evalset_manifest_sha256"]
+    assert json.load(open(os.path.join(K.ROOT, ev)))["evalset_sha256"] == pv["evalset_sha256"]
+
+
+ORDER0_CLAUSES = (
+    "this file frozen after critique and committed",
+    "each screen's flag code committed with its tests watched failing on mutants (CODE below)",
+    "one eager smoke per flag (labelled smoke, never read: mem_fit, tok/s, leak self-test, finite falling loss)",
+    "S017's switch at until_step run once on CUDA in an eager smoke",
+    "the CUDA flag-off parity run (harness/default_parity.py --device cuda, the launch commit's harness against 77ab43f's, "
+    "as E3 PART 3 CUDA PARITY)",
+    "diag_runner.py and analyze.py extended to batch 2 and tested",
+    "no E4 no-signal pause in force (B8)",
+    "the FIXED log written",
+    "B4 (5)'s SEQUENTIAL RULE in analyze2 and S019's and S020's code (STILL OWED, 2026-10-12)",
+    "with round 2's code and Monte Carlo (STILL OWED: the PROSE guard, the pooled check across looks, LOOK-2 ENVIRONMENT)",
+    "round 3's (STILL OWED: the pooled check's single complete-pool reading, Monte Carlo bound, df_eff and floor, and its "
+    "Monte Carlo; the per-arm check afresh at each look; Tier 0 on seeds 101-105; the ARM REPLAYS; S017's init-isolation "
+    "test; the arm names)",
+    "S021's REGISTERED CHECKS recorded, its flag code committed with its tests and mutants, its eager smoke and its "
+    "ENGINE2 edit logged, and its own-BASE check coded (2026-10-19, entry S021)",
+    "then the start mark, recorded under START MARK (2026-10-12)")
+STEP4_GATES = ("Max's sight of S021 and the freeze committed", "the FIXED log", "robustness_k5 off plans/CURRENT",
+               "harness/ on main with the suites green on an export of the index",
+               "boot2/45_screens2.sh installed in boot.d (pc/ owner)", "START MARK (3)'s independent verify, CONFIRMED",
+               "then the start mark")
+
+
+def test_order0_entry():
+    """ORDER 0 MET (2026-12-05), START MARK (2): every ORDER 0 clause, quoted from the record's ORDER 0, and every PC
+    PLAN step 4 gate, each with a status and its evidence; the entries it cites exist; the freeze and FIXED commits;
+    the boot script's hash and size from the file; START MARK (4); the counts against the mutant lists; what it does
+    not do."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2e import MUTANTS_SCREENS2E
+    from mutants_screens2f import MUTANTS_SCREENS2F
+    from mutants_screens2g import MUTANTS_SCREENS2G
+    from mutants_screens2h import MUTANTS_SCREENS2H
+    from mutants_screens2i import MUTANTS_SCREENS2I
+    from mutants_screens2j import MUTANTS_SCREENS2J
+    from mutants_screens2k import MUTANTS_SCREENS2K
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    raw = entry_at("ORDER 0 MET (2026-12-05 ")
+    sec = " ".join(raw.split())
+    before = " ".join(txt.split("\nORDER 0 MET (2026-12-05 ", 1)[0].split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    fx = re.search(r"FIXED, BATCH 2 PARAMETERS \(2026-12-05 (\d\d:\d\d) EST", txt)[1]
+    m = re.match(r"ORDER 0 MET \(2026-12-05 (\d\d:\d\d) EST, Claude; START MARK \(2\)", sec)
+    assert m and m[1] >= fx
+    order0 = " ".join(txt.split("\n  0 Preconditions: ", 1)[1].split("\n  1 Selection", 1)[0].split())
+    step4 = " ".join(txt.split("\n    4 Gates (no GPU): ", 1)[1].split("\n    5 Launch", 1)[0].split())
+    body = sec.split("ORDER 0, CLAUSE BY CLAUSE", 1)[1].split("PC PLAN STEP 4, GATE BY GATE", 1)
+    items = re.findall(r'\((\d+)\) "([^"]+)": (MET|OWED)', body[0])
+    assert [int(i[0]) for i in items] == list(range(1, len(ORDER0_CLAUSES) + 1))
+    assert tuple(i[1] for i in items) == ORDER0_CLAUSES and all(c in order0 for c in ORDER0_CLAUSES)
+    assert [i[2] for i in items] == ["MET"] * 12 + ["OWED"]
+    gates = re.findall(r'"([^"]+)": (MET|OWED)', body[1].split("START MARK (4)", 1)[0])
+    assert tuple(g[0] for g in gates) == STEP4_GATES and all(g in step4 for g in STEP4_GATES)
+    assert [g[1] for g in gates] == ["MET"] * 5 + ["OWED"] * 2
+    for t in ("BATCH 2 CODE AND SMOKES (2026-10-12)", "VERIFY FINDINGS N1", "CHANGES AFTER CRITIQUE (ROUND 4) AND THE PORT",
+              "CHANGES AFTER THE PORT REVIEW", "BATCH 2 KIT FIXES", "KIT RESULTS, SETTINGS AND HOURS (2026-12-02)",
+              "THE RULE'S MONTE CARLO AND THE STILL OWED LISTS", "CHANGES AFTER CRITIQUE (ROUND 9)",
+              "FREEZE (2026-12-05)", "FIXED, BATCH 2 PARAMETERS (2026-12-05)"):
+        assert t in sec and t.rstrip(")") in before, t
+    assert re.findall(r"FREEZE \(2026-12-05\), ([0-9a-f]{7,40})", sec) == [FREEZE_SHA] * 2
+    assert re.findall(r"FIXED, BATCH 2 PARAMETERS \(2026-12-05\), ([0-9a-f]{7,40})", sec) == [FIXED_SHA] * 2
+    boot = os.path.join(L.HERE, "boot2", "45_screens2.sh")
+    b = open(boot, "rb").read()
+    assert f"sha256 {hashlib.sha256(b).hexdigest()}" in sec and f"{len(b):,} bytes, mode 755" in sec
+    assert "nothing to resume" in b.decode() and "SCREENS2 never ran here, nothing to resume" in sec
+    for p in ("PARENT (00:27)", "PARENT (00:28)", '"2026-10-12 17:32:46 plan finished: robustness_k5.txt"',
+              "~/planck/runs/SCREENS2 does not exist"):
+        assert p in sec, p
+    n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
+             MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H + MUTANTS_SCREENS2I + MUTANTS_SCREENS2J)
+    assert f"mutation_screens2.py at 6dff451, {n2} of {n2} killed" in sec and f"{n2} of {n2} killed" in before
+    assert f"tests/mutants_screens2k.py: {len(MUTANTS_SCREENS2K)} mutants" in sec
+    assert f'"{MAX_Q5}"' in sec and f'verbatim: "{MAX_Q5}")' in before
+    sm4 = sec.split(" START MARK (4) An E4 no-signal pause would be", 1)[1].split(" RUNS ", 1)[0]
+    for d in ("No E4 no-signal pause is in force.", "No unresolved FLAG is in force."):
+        assert d in sm4, d
+    for d in ("NOT DONE BY THIS ENTRY: START MARK (3)'s independent verify (an agent that did not write this entry) and "
+              "the start mark are still owed; no batch 2 run is queued.",):
+        assert d in sec, d

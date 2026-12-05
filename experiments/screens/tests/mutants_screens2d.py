@@ -15,7 +15,8 @@ MUTANTS_SCREENS2D = [
     ("k3_entry_factor_typo", S2T, "s021_path x5.88 of base2m8", "s021_path x5.83 of base2m8", T),
     ("k3_entry_s017_two_stage_typo", S2T, "0.325 h per run", "0.352 h per run", T),
     ("k3_entry_log_sha_typo", S2T, "sha256 is a2675482e75f0a92", "sha256 is a2675482e75f0a93", T),
-    ("k3_entry_switch_typo", S2T, "switch at 3,815", "switch at 3,825", T),
+    ("k3_entry_switch_typo", S2T, "past its switch at 3,815 (switch_reached",
+     "past its switch at 3,825 (switch_reached", T),   # retargeted 2026-12-05: FREEZE also says "switch at 3,815"
     ("k3_entry_engine2_m4", S2T, 'LOGGED ENGINE2 EDIT (screens2_lib.py): "S021.path": "m8"',
      'LOGGED ENGINE2 EDIT (screens2_lib.py): "S021.path": "m4"', T),
     ("k3_entry_c_bits_typo", S2T, "46 passed and 2 skipped", "45 passed and 2 skipped", T),
