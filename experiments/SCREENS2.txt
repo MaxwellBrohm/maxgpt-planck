@@ -2126,3 +2126,93 @@ what it relies on (RE-CHECKED) and answered both LOW findings.)
     batch 2 run depends on a change that has not had an independent re-check.
   TESTS  test_screens2_kit3.py's test_round9_entry pins this entry's grades, verdicts and dispositions, its counts
     against the mutant lists, the tests it names, the decisions and OPEN (c)'s state; mutants_screens2j.py c9e_*.
+
+FREEZE (2026-12-05 00:46 EST, Claude; before any batch 2 value: no batch 2 run has been queued or run; written
+after Max's sight of S021 and of the hours, quoted below; the freeze that the header's FREEZE clause and START MARK
+(1) name)
+  MAX'S SIGHT OF S021 AND OF THE HOURS (round 4, P2; the header's FREEZE clause). What he was shown (this step's
+    FOR MAX summary, from KIT RESULTS, SETTINGS AND HOURS (2026-12-02)): S021 is PaTH in place of RoPE in every layer,
+    added on his delegation of 2026-10-06; it fits at m8 (6.71 GiB of 11.94) and trains x5.88 slower per token than
+    base2m8 (x7.77 than base2), about 2.408 h per run; batch 2's hours are about 77.4 h registered (56.1 h without
+    S021) and about 191 h with every conditional run (138.7 h without), S021's share 21.3 h and 52.2 h; planning
+    figures only, NO CAP; P-020's own-size (toy) test for PaTH stays unrun (S021's OWN-SIZE, entry S021's FOR MAX).
+    Verbatim, question and answer:
+      Q "yes or no on S021 and the hours"
+      A "what do you need from me? whatever it is if you think its good for the project then i say yes, i care about
+        the quality over anything else."
+    The question was put to him in the session on 2026-12-02 about 23:30 EST and again on 2026-12-03 about 02:15 and
+    06:35 EST, each time with the FOR MAX summary's hours table and S021's speed. The session's own messages are not
+    in the repository, so Q quotes the request as the parent session's note of his answer records it, not the whole
+    message. He answered on 2026-12-03 about 19:55 EST (the parent session's note; his words exactly as written,
+    typos included).
+    What it settles: S021 RUNS, and the hours stand as shown. Read honestly, his answer is a general yes to whatever
+    Claude judged good for the project, given after the question had been put three times, not a sentence about S021
+    by name. Claude's recommendation, given before his answer and unchanged, was yes to both. So S021 runs and the
+    hours stand on that answer and on his standing delegation of 2026-11-23 ("whatever you think makes the best
+    final model."). No "no" and no change was asked for, so no amendment waits here.
+  OPEN BEFORE THE FREEZE, each closed:
+    (a) Max's sight of the four (+) additions (S015 to S018), k 5 and B4 (5): MAX'S ANSWERS (2026-10-12), Q1 to Q3.
+    (b) Canon-ACD and S007's variants: MAX'S ANSWERS (2026-10-12), Q4 (S019, S020).
+    (c) The critique rounds: round 1 (2026-10-11, 14 findings), round 2 (3 MEDIUM, 7 LOW), round 3 (1 MEDIUM, 6 LOW),
+        each fixed or answered in its CHANGES AFTER CRITIQUE entry; round 4 (the 10-19 critique of entry S021 and its
+        notes, clean: LOW P1 to P5 only), applied in CHANGES AFTER CRITIQUE (ROUND 4) AND THE PORT. No HIGH finding of
+        any round is open, and every MEDIUM finding is fixed or answered. Round 3's fixes (N1 to N7) had their
+        independent re-check as critique round 5 (CHANGES AFTER CRITIQUE (ROUND 5), 2026-12-03: 0 HIGH, 2 MEDIUM, 5
+        LOW; N3, N4, N6, N7, M1, M2 CONFIRMED; N1, N2, N5 NOT CONFIRMED), and that entry fixed or answered its two
+        MEDIUM findings (a GAP run; every replay read) and fixed N1 (i), N2 and N5. The rule's owed Monte Carlo is in
+        THE RULE'S MONTE CARLO AND THE STILL OWED LISTS (2026-12-03: F(CHAT)'s false BETTER at most 0.0094 per
+        contrast with the pool and 0.0130 without; no HIGH). Critique round 6 (CHANGES AFTER CRITIQUE (ROUND 6),
+        2026-12-03: 0 HIGH, 1 MEDIUM, 7 LOW; round 5's F3 and its N1 (i), N2, N3, N5 and M1 tests CONFIRMED, F1 and F2
+        NOT CONFIRMED) reproduced that Monte Carlo with its own code, and that entry registered the REPLAY ANCHOR for
+        its MEDIUM finding (a GAP at an s101 replay anchor), added the tests F1 and F2 lacked and fixed LOW-1, LOW-2
+        and LOW-4. Critique round 7 (CHANGES AFTER CRITIQUE (ROUND 7), 2026-12-04: 0 HIGH, 1 MEDIUM, 4 LOW, 0 NOT
+        CONFIRMED) confirmed every fix of round 6's entry; that entry fixed its MEDIUM finding (one diverged base2 or
+        base2m8 seed crashed look 1) in analyze2.py's OWN BASE CHECK report, pinned its LOW-2 and LOW-3 with tests and
+        answered LOW-1 and LOW-4 as disclosed limitations. Critique round 8 (CHANGES AFTER CRITIQUE (ROUND 8),
+        2026-12-04: 0 HIGH, 0 MEDIUM, 4 LOW, 1 NOT CONFIRMED) confirmed round 7's analyzer fix in every case it
+        probed and its LOW-2 and LOW-3, but not the fix's test (it did not pin the OWN BASE CHECK bar's seeds); that
+        entry added the tests (no file the analyzer, planner, check2, queue or gate executes changed), pinned its
+        LOW-2 and LOW-3 with tests, corrected LOW-1's sentence of the round 7 entry and answered LOW-4 as a disclosed
+        limitation. Critique round 9 (CHANGES AFTER CRITIQUE (ROUND 9), 2026-12-04: CLEAN, 0 HIGH, 0 MEDIUM, 2 LOW,
+        0 NOT CONFIRMED) re-checked round 8's entry independently and confirmed its tests and its corrected
+        sentence; that entry answered its two LOW findings with a corrected sentence (the OWN BASE CHECK's bar drops
+        a seed where base2m8 or s005_base is not scored) and two added test assertions, changed no file that the
+        analyzer, planner, check2, queue or gate executes, and records "OPEN (c): CLOSED": the previous entry's fixes
+        passed an independent re-check, and the owed Monte Carlo is in the record and was reproduced independently in
+        round 6.
+  THE RULE DECISIONS MAX MAY OVERRULE (decided 2026-12-03 by Claude, the parent session, under his delegation of
+    2026-11-23, "whatever you think makes the best final model."; THE RULE'S MONTE CARLO AND THE STILL OWED LISTS,
+    DECISIONS 4 TO 6, where the registered rule stays and the record discloses the behaviour; round 6 agreed with 4
+    and 6 and called 5 a matter of taste, its LOW-5, with an alternative left to Max):
+      4 the pooled check keeps its registered bound (with the reference itself estimated it fails 0.3003 of batches
+        when the true SD is the class reference);
+      5 the PROSE guard keeps the re-read at the new-init SD after any failed check (0.5836% against 0.4673%);
+      6 an UNSTABLE contrast still extends to look 2 and keeps its place in Holm.
+    Decided 2026-12-04 by the parent session under the same delegation (CHANGES AFTER CRITIQUE (ROUND 7), DECISIONS,
+    and again in CHANGES AFTER CRITIQUE (ROUND 8) and (ROUND 9), DECISIONS; decisions 4 to 6 stand as recorded):
+      round 6's LOW-5, alternative F (re-read PROSE only after its own check fails), NOT ADOPTED: decision 5 stands
+        (F's guard misses 0.7405 and 0.4130 against 0.7605 and 0.4396 at a 1 and a 1.5 SD prose cost, its false
+        GUARD-FAIL 0.0051 against 0.0045; no false CHAT win either way);
+      the Monte Carlo entry's LOW (after F(PROSE)'s own pooled check fails a reading can be CCCC-ONLY, at most 0.0050
+        of readings at SIA at u and 0.0088 at SIA x1.5) KEPT AND DISCLOSED; "the largest threshold instead of the
+        largest SD" is a candidate for a later batch, not adopted.
+    Max's word on them: NOT OVERRULED. Decisions 4 to 6 were put to him in the session on 2026-12-03 about 06:20 EST
+    with the words "You can overrule any of them before the freeze". The two decisions of 2026-12-04 were put to him
+    in the session on 2026-12-05 (about 00:45 EST, by the parent session's account) together with the notice that
+    the freeze was being committed, and no answer was awaited. His words on the project between those: the answer
+    quoted above, and on 2026-12-04: "yup so keep donig what your doing, let me know if you need me for something
+    otherwise keep giong on your own!". Every one of these decisions keeps the registered rule as written. He may
+    still overrule any of them by a dated amendment recorded before the first batch 2 value it affects (the record's
+    own amendment rule, FROZEN below), so this entry does not shorten his time, although the round 7 to round 9
+    entries said "before the freeze".
+    (d) The code and smokes: the harness flags, the screens2 tools, the queue's batch 2 mode (queue_screens2.sh), the
+        analyze2 I/O, diag_runner2's flag checks and S017's sampler, committed on this branch (2d72524, c5d422d,
+        9e24667); S019's, S020's and S021's code; the 5070 smokes and the two CUDA checks of VERIFY FINDINGS N1 (KIT
+        RESULTS, SETTINGS AND HOURS (2026-12-02): A PASS, S017's switch at 3,815 on CUDA); S021's REGISTERED CHECKS
+        (its notes' RECORD, 2026-11-21), its smoke and its logged ENGINE2 edit ("S021.path": "m8").
+  FROZEN. From this entry experiments/SCREENS2.txt and every S009 to S021 notes.txt are batch 2's pre-registration as
+    committed by the commit that adds this entry, named in the FIXED log below; the header's "DRAFT, NOT FROZEN."
+    line stays as written (this file is append-only) and is superseded here. A change after this entry is a dated
+    amendment, recorded before any run or value it affects (as C9's deviations).
+  NOT DONE BY THIS ENTRY: the FIXED log (its own entry), START MARK (2)'s ORDER 0 entry, START MARK (3)'s independent
+    verify, the start mark; no batch 2 run is queued.
