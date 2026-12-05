@@ -831,7 +831,7 @@ def test_order0_entry():
     n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
              MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H + MUTANTS_SCREENS2I + MUTANTS_SCREENS2J)
     assert f"mutation_screens2.py at 6dff451, {n2} of {n2} killed" in sec and f"{n2} of {n2} killed" in before
-    n_k = len([m for m in MUTANTS_SCREENS2K if not m[0].startswith("k_am_")])   # list K as ORDER 0 MET wrote it
+    n_k = len([m for m in MUTANTS_SCREENS2K if not m[0].startswith(("k_am_", "k_vf_", "k_sm_"))])   # list K as ORDER 0 MET wrote it
     assert f"tests/mutants_screens2k.py: {n_k} mutants" in sec
     assert f'"{MAX_Q5}"' in sec and f'verbatim: "{MAX_Q5}")' in before
     sm4 = sec.split(" START MARK (4) An E4 no-signal pause would be", 1)[1].split(" RUNS ", 1)[0]
@@ -992,3 +992,106 @@ def test_launch_amendment_diff_in_git():
         assert "experiments/SCREENS2.txt" in paths
         bad = [p for p in paths if not (p == PRE_MARK_PATHS[0] or p.startswith(PRE_MARK_PATHS[1]))]
         assert bad == [], (args, bad)
+
+
+# ---------------------------------------------------------------- VERIFICATION OF ORDER 0 (START MARK (3)) (2026-12-05)
+PRE_VERIFY_SHA = "35268f03c6710c4efbe921a2fbcdcd3ad24aec2df1e7f13b90de1da6238fc0a3"   # SCREENS2.txt at 5fafd62
+AMENDED_SHA = "5fafd621e5752e3b66c72878b25a42299c80f35f"   # the amendment's commit, verifier 2's (CONFIRMED)
+VERIFY = "VERIFICATION OF ORDER 0 (START MARK (3)) (2026-12-05 "
+
+
+def test_verification_entry():
+    """VERIFICATION OF ORDER 0 (START MARK (3)) (2026-12-05): the file before it is the file at 5fafd62 (append-only);
+    both verifiers' commits, verdicts and PC read times; precondition by precondition; the FIXED values against the
+    FIXED log; the counts; every mutant it names exists in a list; finding 1 closed by the amendment; each note's
+    disposition; CONFIRMED."""
+    from mutants_screens2 import MUTANTS_SCREENS2
+    from mutants_screens2b import MUTANTS_SCREENS2B
+    from mutants_screens2c import MUTANTS_SCREENS2C
+    from mutants_screens2d import MUTANTS_SCREENS2D
+    from mutants_screens2e import MUTANTS_SCREENS2E
+    from mutants_screens2f import MUTANTS_SCREENS2F
+    from mutants_screens2g import MUTANTS_SCREENS2G
+    from mutants_screens2h import MUTANTS_SCREENS2H
+    from mutants_screens2i import MUTANTS_SCREENS2I
+    from mutants_screens2j import MUTANTS_SCREENS2J
+    from mutants_screens2k import MUTANTS_SCREENS2K
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + VERIFY)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_VERIFY_SHA
+    raw = entry_at(VERIFY)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    am = re.search(re.escape(AMEND) + r"(\d\d:\d\d) EST", txt)[1]
+    m = re.match(re.escape(VERIFY) + r"(\d\d:\d\d) EST, Claude; recorded from the reports of two independent "
+                 r"verifiers, neither the recorder of FREEZE, FIXED or ORDER 0 MET nor the parent session; before any "
+                 r"batch 2 value: no batch 2 run has been queued or run;", sec)
+    assert m and m[1] > am
+    # who and on which commits
+    for d in (f"at {VERIFIED_SHA} (ORDER 0 MET's commit)",
+              "on 2026-12-05 between 01:42:19 and 01:42:27 and between 01:45:40 and 01:45:41 EST: FINDINGS 1.",
+              f"amendment, at {AMENDED_SHA} (AMENDMENT BEFORE THE START MARK, 2026-12-05)",
+              "on 2026-12-05 from 02:54:52 to 02:55:00 EST: CONFIRMED, NOTES 4."):
+        assert sec.count(d) == 1, d
+    assert AMEND.split(" (")[0] in head and f"independent verify of {VERIFIED_SHA}" in " ".join(head.split())
+    # precondition by precondition
+    v1 = sec.split("VERIFIER 1, PRECONDITION BY PRECONDITION", 1)[1].split("VERIFIER 1, FIXED RECOMPUTED", 1)[0]
+    items = re.findall(r" \((\d+)\) [^:]+: (MET|correctly OWED)", v1)
+    assert [int(i[0]) for i in items] == list(range(1, 14))
+    assert [i[1] for i in items] == ["MET"] * 12 + ["correctly OWED"]
+    gates = re.findall(r"(sight and freeze|FIXED log|robustness_k5 off plans/CURRENT|harness on main, suites green|"
+                       r"boot2 installed) (MET)", v1)
+    assert [g[0] for g in gates] == ["sight and freeze", "FIXED log", "robustness_k5 off plans/CURRENT",
+                                     "harness on main, suites green", "boot2 installed"]
+    assert v1.count("START MARK (3)'s verify NOT CONFIRMED, by finding 1.") == 1 and "START MARK (4): MET" in v1
+    assert f"FREEZE at {FREEZE_SHA[:7]} (00:47:42)" in v1 and f"sight and freeze MET ({FREEZE_SHA[:7]})" in v1
+    assert f"FIXED log MET ({FIXED_SHA[:7]})" in v1
+    # the FIXED values against the FIXED log
+    fixed = " ".join(entry_at("FIXED, BATCH 2 PARAMETERS (2026-12-05 ").split())
+    fx = sec.split("VERIFIER 1, FIXED RECOMPUTED.", 1)[1].split("VERIFIER 1, PC STATE", 1)[0]
+    for k, v in TREES.items():
+        assert f"{k} {v}" in fx and v in fixed, k
+    dg = re.search(r"by its own glob ([0-9a-f]{64}), 14 prereg.yaml files", fx)[1]
+    assert f"their digest {dg}, by this recipe" in fixed
+    assert "7630 x 32768 = 250,019,840 slots" in fx and L.STEPS * L.SLOTS == 250_019_840 and L.STEPS == 7630
+    assert "screens2.py check 59 ok, rc 0" in fx
+    # counts
+    for d in ("01:40 to 01:48, 210 passed, 4 skipped", "02:02, 23 passed", "01:49, 19 passed",
+              "batch 1's anchors 1,074 mutants, 0 bad, batch 2's 399 + seq 22, 0 bad", "22 of 22 killed",
+              "harness mutants 4 of 4 as expected", "1,275 passed, 168 skipped", "1,295 passed, 148 skipped",
+              "test_screens2_kit3.py 20 passed, 1 skipped (the git test)", "(1,074; 445 + seq 22)",
+              "12 amendment mutants, 12 of 12 killed", "every FLAG line of the record, 38,"):
+        assert sec.count(d) == 1, d
+    # every screens mutant it names exists in a list; the harness ones in harness/mutants*.py
+    names = {x[0] for x in MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D +
+             MUTANTS_SCREENS2E + MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H + MUTANTS_SCREENS2I +
+             MUTANTS_SCREENS2J + MUTANTS_SCREENS2K}
+    import glob
+    hsrc = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(K.ROOT, "harness", "mutants*.py")))
+    for n in ("a_extends_always", "l_s019_acd_alone", "k3_engine2_s020_v8", "g_guard_raised", "z_pool_interim",
+              "rs_closed_pool_reopened", "q_no_fingerprint", "fp_gate_any_fingerprint", "r5_n5_arm_replay_skipped",
+              "a_s021_runs", "z_own_base_ignored", "l_setting_first_off"):
+        assert n in names and len(re.findall(rf"(?<!\w){n}(?!\w)", sec)) == 1, n
+    for n in ("d_reads_next", "post_before_norm", "v_reads_next", "path_rope_still_applied"):
+        assert f'mut("{n}"' in hsrc and len(re.findall(rf"(?<!\w){n}(?!\w)", sec)) == 1, n
+    # finding 1 and how it closed
+    for d in ("answered by the AMENDMENT BEFORE THE START MARK (5fafd62): L, the launch commit, is the commit that "
+              "adds this entry; S, the mark commit, adds the start mark and its pins with L its only parent; the "
+              "bundle's refs/heads/main is S;", "Verifier 2 then repeated the check of that item and CONFIRMED it."):
+        assert sec.count(d) == 1, d
+    # the notes
+    nb = sec.split("NOTES, EACH WITH ITS DISPOSITION", 1)[1].split("CHECKED BY THIS STEP", 1)[0]
+    assert re.findall(r"Verifier 2, note (\d)", nb) == ["1", "2", "3", "4"]
+    for d in ("Verifier 1, notes 1 to 7: answered by the AMENDMENT BEFORE THE START MARK",
+              "106-110): not a finding.", "C4's flag-off equivalence holds trivially, since S changes no executed file.",
+              "notice was sent at 00:31:34 EST (05:31:34Z), not \"about 00:33\"; it still preceded FREEZE's commit "
+              "(00:47:42).", "closed by this entry, which quotes verifier 1's counts and runs above.",
+              "check (iii) requires S's only parent to be L, so a split would stop the launch.",
+              "No note reopens a precondition."):
+        assert nb.count(d) == 1, d
+    assert "about 00:33 EST by the parent session's account" in " ".join(entry_at(AMEND).split())
+    # verdict
+    assert sec.count("VERDICT: CONFIRMED. Every ORDER 0 precondition (1) to (12) MET; every PC PLAN step 4 gate MET, "
+                     "START MARK (3)'s verify included; START MARK (4) MET; (13), the start mark, follows, naming the "
+                     "commit that adds this entry (L).") == 1
+    assert "NOT CONFIRMED" not in sec.split("VERDICT:", 1)[1]

@@ -2505,3 +2505,110 @@ launched nothing and scored no model)
     the checks read; mutants_screens2k.py k_am_*. test_launch_amendment_diff_in_git checks, in a checkout that holds
     the freeze commit (it skips in an export), that the freeze commit is an ancestor and that every path differing
     from it, committed or not, is this file or under experiments/screens/tests/ (watched failing by hand).
+
+VERIFICATION OF ORDER 0 (START MARK (3)) (2026-12-05 02:58 EST, Claude; recorded from the reports of two independent
+verifiers, neither the recorder of FREEZE, FIXED or ORDER 0 MET nor the parent session; before any batch 2 value: no
+batch 2 run has been queued or run; this step did not contact the PC, queued nothing, launched nothing and scored no
+model)
+  WHO AND ON WHICH COMMITS. Verifier 1 checked every ORDER 0 precondition, every PC PLAN step 4 gate and START MARK
+    (4) at 520d3ea779fccffd5ed9fb98c1d077e8da4df226 (ORDER 0 MET's commit), on its own export of that commit and a
+    clone of it, and on the PC by read-only scripts on 2026-12-05 between 01:42:19 and 01:42:27 and between 01:45:40
+    and 01:45:41 EST: FINDINGS 1. Verifier 2, a different agent, repeated the check of the one reopened item after its
+    amendment, at 5fafd621e5752e3b66c72878b25a42299c80f35f (AMENDMENT BEFORE THE START MARK, 2026-12-05), on its own
+    export, in a scratch simulation of the launch, and on the PC by one read-only pass on 2026-12-05 from 02:54:52
+    to 02:55:00 EST: CONFIRMED, NOTES 4. Neither verifier committed, pushed or launched anything; each deleted its
+    exports and clones.
+  VERIFIER 1, PRECONDITION BY PRECONDITION (the tree from its export of 520d3ea; the PC as read at 01:42)
+    (1) frozen after critique and committed: MET. FREEZE at 674ea62 (00:47:42); round 9 CLEAN with "OPEN (c):
+      CLOSED"; every round count in FREEZE (c) checked against its entry; the file append-only (520d3ea's first
+      221,581 bytes equal 8452203's and 6dff451's).
+    (2) flag code with mutants: MET. 2d72524, c5d422d and 9e24667 are ancestors; the four tree ids equal fe11516's and
+      53c9ff2's; the recorded counts (1,113 and 241 of 241, 1,255 and 316 of 316, b2_imports 12 of 12, b2_path 48 of
+      48, 346 of 346) are in their entries; all 335 harness mutants' anchors occur exactly once; four harness mutants
+      run, 4 of 4 as expected (d_reads_next, post_before_norm, v_reads_next, path_rope_still_applied).
+    (3) one eager smoke per flag: MET. The smoke table, the v8 smokes of S012 top, S013 hc4 and S016 mos; the 8 kit
+      JSONs on the PC equal their committed copies by sha256, each pass true, mem_fit ok; the pre-c5d422d disclosure
+      accurate.
+    (4) S017's switch on CUDA: MET. PC JSON and committed copy: last_step 3830, switch_step 3815, switch_reached true.
+    (5) CUDA flag-off parity: MET. PC log: ref commit 77ab43f, new commit fe11516, RESULT A rc 0 "[default_parity]
+      PASS", RESULT B rc 1 FAIL.
+    (6) diag_runner2 and analyze2 tested: MET. The named tests exist and pass in the 17 batch 2 files.
+    (7) no E4 pause: MET. No E4 directory or report; on the PC no E4 run and no STOP or PAUSE file.
+    (8) FIXED log: MET, every value recomputed (FIXED below); finding 1 concerned its LAUNCH CODE clause.
+    (9) SEQUENTIAL RULE, S019 and S020 code: MET. Killed: a_extends_always, l_s019_acd_alone, k3_engine2_s020_v8.
+    (10) PROSE guard, pooled check, LOOK-2 ENVIRONMENT: MET. Killed: g_guard_raised, z_pool_interim,
+      rs_closed_pool_reopened, q_no_fingerprint, fp_gate_any_fingerprint; the Monte Carlo in 069dab3, reproduced by
+      round 6 (afb81b8).
+    (11) round 3's items: MET. Killed: r5_n5_arm_replay_skipped; the unregistered S017 split-path mutant disclosed
+      accurately.
+    (12) S021: MET. REGISTERED CHECKS RECORD in its notes; ENGINE2 "S021.path": "m8"; PC "RESULT E setting m8".
+      Killed: a_s021_runs, z_own_base_ignored, l_setting_first_off.
+    (13) the start mark: correctly OWED; Max's Q5 answer appears in the record as quoted.
+    Step 4 gates: sight and freeze MET (674ea62); FIXED log MET (af07abc); robustness_k5 off plans/CURRENT MET (the
+      tree and 53c9ff2 read robustness_closed and screens2_select; on the PC the three newest queue clones read the
+      same; batch 1's log ends "2026-10-12 17:32:46 plan finished: robustness_k5.txt"); harness on main, suites green
+      MET (origin's main 53c9ff2 holds the same four tree ids); boot2 installed MET (9,900 bytes with mode 755, sha256
+      equal to the tree's, dry run rc 0; the installed 40_screens.sh and bootlib.sh equal the tree's); START MARK
+      (3)'s verify NOT CONFIRMED, by finding 1. START MARK (4): MET (every FLAG line of the record, 38, a rule, a
+      probe or an answered item; no batch 2 queue log on the PC).
+  VERIFIER 1, FIXED RECOMPUTED. Tree ids at 520d3ea, fe11516, 674ea62 and 53c9ff2: harness
+    a2fc1d940c9f912a2e1fbf5ab197b0d24f85b41c, tokenizer f90a86b9e2d17b5ea4a365f6c2d095e84e11d3d3, data_prep
+    307117591dcb88bea0b359fc1e7a28463399ccb0, corpus 955b979d67d347393d9272e2ecdd5e0021527247. Every file sha256 of
+    the FIXED log (E2, E3, part3, part4d, tok_v0_8k, IND, screens_base, base5m, engine, the tokenizer manifest, the
+    shard and eval manifest copies, the evalset_sha256 field) equal to the entry; E2's pick and E3's lr5_for_screens
+    [0.003, 1.0], ub80_df7 1.3532729, 7630 steps, warmup 76, 7630 x 32768 = 250,019,840 slots; the 59-config digest
+    by its own glob e40bd9fb1bd3a83abd3a9111b6a0b00c8ef3f19bebd6782a65c3d930e62b87ea, 14 prereg.yaml files;
+    screens2.py check 59 ok, rc 0; the plan's 54 train lines. On the PC (01:42): the shard and eval manifests equal
+    their copies, the evalset signature recomputed equal, all 14 eval files equal their sha256s, shard counts
+    31/1/6/6/1/11/3 as the manifest; s2cuda.log ends "DONE ok"; preflight.py --strict, read-only, from the 53c9ff2
+    clone on s009_qkshare_g0.5_s1 and s021_path_g1_s1: rc 0, "ok": true against the real data.
+  VERIFIER 1, PC STATE (01:42). No ~/planck/runs/SCREENS2; no STOP, PAUSE, boot.d/STOP, boot.d/screens.STOP,
+    boot.d/screens2.STOP, NO_BOOT_RESUME or screens2_waiter.CANCEL; GPU 0 %, 1108 MiB used, 41 C, no compute app;
+    gpu.lock not held; disk 119 GB free; the only queue process queue_runner.py; no planck_screens2.bundle yet.
+  VERIFIER 1, RUNS (Mac, 2026-12-05 EST; 38 GB free, so the whole screens suite was not rerun): the 17 batch 2 files
+    on its export 01:40 to 01:48, 210 passed, 4 skipped (test_s2cuda_kit.py, which needs commit 77ab43f);
+    test_s2cuda_kit.py and test_screens2_kit3.py in a clone of 520d3ea 02:02, 23 passed; test_screens2_kit3.py on
+    the export 01:49, 19 passed; batch 1's anchors 1,074 mutants, 0 bad, batch 2's 399 + seq 22, 0 bad; selected
+    screens mutants 01:49 to 02:00, 22 of 22 killed; harness mutants 4 of 4 as expected; the harness suite on the
+    export 1,275 passed, 168 skipped (the extra skips need git) and in the clone 1,295 passed, 148 skipped.
+  FINDING 1 AND HOW IT CLOSED. "The launch commit is unchecked, and the registered bundle step would launch the wrong
+    code" (reopening ORDER 0 (8)'s LAUNCH CODE clause and the step 4 gate of START MARK (3)'s verify): answered by
+    the AMENDMENT BEFORE THE START MARK (5fafd62): L, the launch commit, is the commit that adds this entry; S, the
+    mark commit, adds the start mark and its pins with L its only parent; the bundle's refs/heads/main is S; FIXED's
+    unmakeable sentence superseded; launch checks (i) to (v) before the mark file. Verifier 2 then repeated the check
+    of that item and CONFIRMED it.
+  VERIFIER 2, THE REPEATED CHECK (5fafd62). L and S are not circular; each of checks (i) to (v) is a command; no code
+    the queue runs reads SCREENS2.txt or experiments/screens/tests; with all five checks passing it found no way for
+    the wrong tree to launch. Simulation: two record-only scratch commits L' and S' on 5fafd62 and a bare repository
+    bundled with main = S': list-heads printed S', S' had L' as its only parent, both name-only diffs from 674ea62
+    listed exactly SCREENS2.txt and four files under experiments/screens/tests/, a fresh qcode clone checked out S'
+    with plan screens2_select, the dirty check empty before and after screens2.py check, which gave "ok
+    s009_qkshare_g0.5_s1.yaml", rc 0; the plan's first line waits for the mark. git diff --name-only 674ea62 5fafd62:
+    SCREENS2.txt, mutants_screens2d.py, mutants_screens2k.py, mutation_screens2.py, test_screens2_kit3.py; the four
+    tree ids equal fe11516's; the file append-only (520d3ea's 250,142 bytes, cmp). Runs on its export 02:53:56 to
+    02:54:06: test_screens2_kit3.py 20 passed, 1 skipped (the git test); both anchor checks 0 bad (1,074; 445 + seq
+    22); 12 amendment mutants, 12 of 12 killed. PC (02:54:52 to 02:55:00): as at 01:42 (no runs/SCREENS2, all seven
+    stop and pause files absent, GPU 0 %, 1145 MiB, 40 C, gpu.lock not held, 45_screens2.sh 9,900 bytes with mode 755,
+    its sha256 the tree's, dry run rc 0, 26 qcode clones none newer than 01:42, no launch_screens2.log, no bundle).
+  NOTES, EACH WITH ITS DISPOSITION
+    Verifier 1, notes 1 to 7: answered by the AMENDMENT BEFORE THE START MARK (notes 1 to 5 corrected there, 6 and 7
+      older than this step and disclosed); verifier 2 found each answer true.
+    Verifier 2, note 1 ("launch commit" keeps its older meaning in FRESH BASE RUNS, ORDER 0 (5) and WHO RUNS
+      106-110): not a finding. Those sentences read "the launch commit" as L or S, whose executed trees are the
+      freeze commit's (check (iv)); C4's flag-off equivalence holds trivially, since S changes no executed file.
+    Verifier 2, note 2 (the notice's time): corrected here. By the parent session's transcript the notice was sent at
+      00:31:34 EST (05:31:34Z), not "about 00:33"; it still preceded FREEZE's commit (00:47:42).
+    Verifier 2, note 3 (the amendment points to this entry in the present tense): closed by this entry, which quotes
+      verifier 1's counts and runs above.
+    Verifier 2, note 4 (L's two descriptions could name different commits): this entry's commit is L, and nothing is
+      committed between it and the mark; the mark names L's full sha and check (iii) requires S's only parent to be
+      L, so a split would stop the launch.
+    No note reopens a precondition.
+  CHECKED BY THIS STEP (the worktree at 5fafd62, no PC): HEAD 5fafd62; git diff --name-only 674ea62 HEAD lists only
+    SCREENS2.txt and four files under experiments/screens/tests/; the four tree ids equal fe11516's; 53c9ff2 is an
+    ancestor.
+  VERDICT: CONFIRMED. Every ORDER 0 precondition (1) to (12) MET; every PC PLAN step 4 gate MET, START MARK (3)'s
+    verify included; START MARK (4) MET; (13), the start mark, follows, naming the commit that adds this entry (L).
+  TESTS  test_screens2_kit3.py's test_verification_entry pins this entry: the verdicts, both verifiers' commits and
+    PC read times, the counts, the notes' dispositions; mutants_screens2k.py k_vf_* (k_fx_digest retargeted first:
+    this entry's digest made its anchor occur twice).
