@@ -166,6 +166,21 @@ def draw(n: int, cap: int, salt: int = 88) -> np.ndarray:
     return np.sort(np.random.default_rng([K.W, salt]).choice(n, cap, replace=False))
 
 
+def fam_index(recs, fams: str) -> np.ndarray:
+    """Positions in recs of the records whose family is one of fams, in order. recs: a list, or anything with its own
+    fam_index and take (check_k.Stream, 2026-12-03: the training stream is read from disk, never held whole)."""
+    if hasattr(recs, "fam_index"):
+        return recs.fam_index(fams)
+    return np.array([i for i, r in enumerate(recs) if r["fam"] in fams], dtype=np.int64)
+
+
+def take(recs, idx) -> list:
+    """The records at the increasing positions idx, in that order."""
+    if hasattr(recs, "take"):
+        return recs.take(idx)
+    return [recs[int(i)] for i in idx]
+
+
 FAM_CAP = 40_960    # K3 round 5 (REVIEW 6a G-1): items per family-alone fit (the pooled draw held 10,240 R per half)
 FAM_MODELS = "RUBFP"    # not A: its gold is always " none", so alone it learns that; A's bar is the mix's (SPEC 5)
 TA_FAMS, TA_BAR = "RUFP", .65   # K3 round 6 (REVIEW 7a S-1): the attribute-blind model, T's class and bar (SPEC 5 C4);
@@ -181,10 +196,10 @@ def ta_run(train_recs: list[dict], eval_recs: dict, lex, fam_cap: int = FAM_CAP,
     learners = learners or LEARNERS
     out = {"table": {}, "ceiling": {}, "fails": [], "n": {}, "n_train": {}, "features": []}
     for fi, fam in enumerate(TA_FAMS if fam_cap > 0 else ""):
-        own = [r for r in train_recs if r["fam"] == fam]
-        if not own:
+        own = fam_index(train_recs, fam)
+        if not len(own):
             continue
-        tr = [C.ta_item_features(own[i], lex) for i in draw(len(own), fam_cap, 890 + fi)]
+        tr = [C.ta_item_features(r, lex) for r in take(train_recs, own[draw(len(own), fam_cap, 890 + fi)])]
         ev = {n: [C.ta_item_features(r, lex) for r in v if r["fam"] == fam] for n, v in eval_recs.items()}
         ev = {n: v for n, v in ev.items() if v}
         ok = lambda F: [f for f in F if f["gold"] >= 0]                          # noqa: E731
@@ -223,10 +238,10 @@ def ta_a_run(train_recs: list[dict], eval_recs: dict, lex, cap: int = CAP, learn
     {learner: {set: {"both", "other"}}} (the " none" rate on A's both-items and on R, U and P), "fails", "n",
     "n_train", "features"}; {} without A items."""
     learners = learners or LEARNERS
-    own = [r for r in train_recs if r["fam"] in TA_A_FAMS]
-    if not any(r["fam"] == "A" for r in own):
+    own = fam_index(train_recs, TA_A_FAMS)
+    if not len(fam_index(train_recs, "A")):
         return {}
-    tr = [C.ta_item_features(own[i], lex, none=True) for i in draw(len(own), cap, 896)]
+    tr = [C.ta_item_features(r, lex, none=True) for r in take(train_recs, own[draw(len(own), cap, 896)])]
     assert all(f["gold"] >= 0 for f in tr), "an R, U, P or A item whose gold no candidate holds"
     ev = {n: [C.ta_item_features(r, lex, none=True) for r in v if r["fam"] in TA_A_FAMS] for n, v in eval_recs.items()}
     ev = {n: v for n, v in ev.items() if any(f["fam"] == "A" for f in v)}
@@ -270,18 +285,19 @@ def run(train_recs: list[dict], eval_recs: dict, lex, cap: int = CAP, learners=N
     that missed REVIEW 6a's R cue at 10,240 R items per half (0.643-0.645), which the same columns and learners show
     on 40,960 R items alone (0.663-0.667)."""
     all_train = train_recs
-    train_recs = [train_recs[i] for i in draw(len(train_recs), cap)]
+    train_recs = take(all_train, draw(len(all_train), cap))
     F = [C.item_features(r, lex) for r in train_recs]
     E = {n: [C.item_features(r, lex) for r in v] for n, v in eval_recs.items() if v}
     rep = gate(F, E, learners)
     out = {**rep, "features": F[0]["names"], "n_train": len(F), "bar": BAR, "group_bar": GROUP_BAR}
     del F
+    train_recs = [r for r in train_recs if r["fam"] == "F"]     # 2026-12-03: only the F model below reads them
     out["fam_models"] = {}
     for fi, fam in enumerate(FAM_MODELS if fam_cap > 0 else ""):
-        own = [r for r in all_train if r["fam"] == fam]
-        if not own:
+        own = fam_index(all_train, fam)
+        if not len(own):
             continue
-        Ff = [C.item_features(own[i], lex) for i in draw(len(own), fam_cap, 880 + fi)]
+        Ff = [C.item_features(r, lex) for r in take(all_train, own[draw(len(own), fam_cap, 880 + fi)])]
         rf = gate(Ff, {n: [e for e in v if e["fam"] == fam] for n, v in E.items()
                        if any(e["fam"] == fam for e in v)}, learners, tag=f" ({fam} alone)")
         out["fam_models"][fam] = {k: rf[k] for k in ("table", "ceiling", "groups", "n_groups", "n")} | {

@@ -2,7 +2,10 @@
 plans), k0read.py (K0-g's K-DEV objective and pick) k0smoke.py (K0-smoke's checks) kpreflight.py (K's preflight) and queue_k.sh (the K queue), on mutation_k.py's runner (scratch copies of
 experiments/K/code, the named test files only, KILLED = pytest exit 1, a target not occurring exactly once INVALID).
 2026-11-23: plus the K review's FIX 4 mutants (k0smoke's K-D1 fields, queue_k.sh's own safety paths and disk floor,
-and the teeth of test_kconfig's committed-tree check).
+and the teeth of test_kconfig's committed-tree check). 2026-12-04 (K round 2): plus 5 kr2_ mutants of the eval files'
+gate (kpreflight's evals rule, check_k.evals_fails). K round 2, second pass: plus 13 kr2b_ (its verifier's three
+survivors of the evals gate; the stream files' gate, kpreflight's streams rule, check_k.streams_fails), two kr2_
+retargeted (their anchors now occur in streams_fails too).
   python tests/mutation_k16.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -14,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mutation_k as MK  # noqa: E402
 
 KC, KR, KS, KP, KQ = "test_kconfig.py", "test_k0read.py", "test_k0smoke.py", "test_kpreflight.py", "test_queue_k.py"
+GE, PU, CU = "test_gen.py", "test_purity.py", "test_cues.py"
 # 2026-11-23 (K review FIX 4): targets several mutants below share
 D1 = 'D1_FIELDS = ("step", "tokens", "sup_tokens", "lr_factor", "phase")'
 PRE = 'D1_PREFIXES = ("drawn_", "dropped_")'
@@ -235,6 +239,41 @@ M = [
      [KQ], "the last memory reading recorded, not the largest"),
     ("kr_q_code_hash_no_yaml", "queue_k.sh", "-type f \\( -name '*.py' -o -name '*.yaml' -o -name '*.sh'",
      "-type f \\( -name '*.py' -o -name '*.sh'", [KQ], "the K configs left out of the code hash list"),
+    # 2026-12-03 (Track K fix F2): queue_lib's list written into the file itself, K's appended
+    ("kf_q_code_hash_no_shared", "queue_k.sh", 'code_hashes "$HASHES"', "true", [KQ],
+     "the code hash list drops queue_lib's shared code (harness, data_prep, E2, tokenizer, corpus)"),
+    ("kf_q_code_hash_dev_stdout", "queue_k.sh", 'code_hashes "$HASHES"',
+     "( code_hashes /dev/stdout; printf '%064d  HEAD\\n' 0 ) > \"$HASHES\"", [KQ],
+     "the shared list written through /dev/stdout again (on Linux a reopen: truncated, then overwritten)"),
+    # 2026-12-03 (Track K fix F1): gen.py check in bounded memory per item, the same report
+    ("kf_check_stream_held", "check_k.py", 'skill = Stream(sorted(glob.glob(os.path.join(root, "skill", "*.jsonl"))))',
+     'skill = [r for f in sorted(glob.glob(os.path.join(root, "skill", "*.jsonl"))) for r in K.read_jsonl(f)]', [GE],
+     "the whole SKILL stream held as records again"),
+    ("kf_stream_take_off_by_one", "check_k.py", "        for i, r in enumerate(self):\n",
+     "        for i, r in enumerate(self, 1):\n", [GE], "Stream.take returns the record after each drawn one"),
+    ("kf_stream_fam_index_all", "check_k.py",
+     "return np.flatnonzero(np.isin(self.fams, [ord(f) for f in fams])).astype(np.int64)",
+     "return np.arange(len(self.fams))", [GE], "Stream.fam_index ignores the family"),
+    ("kf_k5_whole_shard", "check_k.py", "            for r in _lines(f):", "            for r in K.read_jsonl(f):", [GE],
+     "fact_purity reads a K5 shard whole again"),
+    ("kf_accept_one_chunk", "purity.py", "    for part in chunks(recs, chunk):\n", "    for part in [list(recs)]:\n",
+     [GE], "accept reads the stream as one list (records and the round trip of every turn at once)"),
+    ("kf_facts_as_dicts", "purity.py", "facts.append(it.fact(item_facts(r, lex)))", "facts.append(item_facts(r, lex))",
+     [GE], "each item's facts held as a plain dict again"),
+    ("kf_round_trip_last_chunk", "purity.py", "            rt += round_trip(part, tok)",
+     "            rt = round_trip(part, tok)", [PU], "the round trip counts the last chunk only"),
+    ("kf_purity_last_chunk", "purity.py", "            pc[k] += v", "            pc[k] = v", [PU],
+     "purity counts the last chunk only"),
+    ("kf_intern_untyped", "purity.py",
+     "return (tuple, tuple(Interner._sig(e) for e in x)) if type(x) is tuple else (type(x), x)", "return x", [PU],
+     "interning stores True for 1 and (1, 2, True) for (1, 2, 1)"),
+    ("kf_take_list_reversed", "cuegate.py", "    return [recs[int(i)] for i in idx]",
+     "    return [recs[int(i)] for i in idx][::-1]", [GE], "cuegate.take on a list returns the draw reversed"),
+    ("kf_fam_index_list_all", "cuegate.py",
+     'return np.array([i for i, r in enumerate(recs) if r["fam"] in fams], dtype=np.int64)',
+     "return np.arange(len(recs))", [GE, CU], "cuegate.fam_index on a list ignores the family"),
+    ("kf_gate_f_recs_dropped", "cuegate.py", 'train_recs = [r for r in train_recs if r["fam"] == "F"]',
+     'train_recs = [r for r in train_recs if r["fam"] == "R"]', [CU], "the F model fitted on no item"),
     # Minor item: K's disk floor is 40 GB (K OPEN step 3)
     ("kr_q_disk_floor_queue_lib", "queue_k.sh", "MINFREE=${QUEUE_MIN_FREE_GB:-40}       # header item 5\n", "", [KQ],
      "queue_lib's 25 GB floor"),
@@ -258,6 +297,55 @@ M = [
     ("kr_kc_current_any", "tests/test_kconfig.py",
      '    if len(cur) != 1 or cur[0] not in PLAN_NAMES or cur[0] + ".txt" not in plans:', "    if not cur:", [KC],
      "CURRENT naming no plan kconfig wrote, or two, passes"),
+    # 2026-12-04 (K round 2, round 1's OPEN (b)): the eval files are their manifest's and the check's
+    ("kr2_pf_evals_off", "kpreflight.py", '        bad += check_k.evals_fails(data, c.get("evals_sha256", {}))',
+     "        bad += []", [KP], "kpreflight never compares the eval files with the manifest or check.json"),
+    ("kr2_evals_sha_skipped", "check_k.py", "sorted(have.items())\n            if f in want and h != want[f]]",
+     "sorted(have.items())\n            if f in want and False]", [KP], "an eval file edited after gen.py evals passes"),
+    ("kr2_evals_missing_ok", "check_k.py",
+     'bad = [f"evals: {f} is not in the data root" for f in sorted(set(want) - set(have))]', "bad = []", [KP],
+     "a set the manifest names may be missing"),
+    ("kr2_evals_extra_ok", "check_k.py",
+     'bad += [f"evals: {f} is not in evals/manifest.json" for f in sorted(set(have) - set(want))]', "bad += []", [KP],
+     "an eval file the manifest does not name passes"),
+    ("kr2_evals_checked_ignored", "check_k.py", '    if checked is not None and checked != have:\n        bad.append("evals:',
+     '    if False:\n        bad.append("evals:', [KP], "check.json may have read other eval files"),
+    # 2026-12-04 (K round 2, second pass): its verifier's three survivors, and the stream files' gate
+    ("kr2b_evals_only_k_files", "check_k.py", 'sorted(glob.glob(os.path.join(d, "*.jsonl")))',
+     'sorted(glob.glob(os.path.join(d, "k_*.jsonl")))', [KP],
+     "fb_probe, conflict and k5 never compared with the manifest (its verifier's v_evals_only_k_files)"),
+    ("kr2b_evals_checked_missing_ok", "check_k.py",
+     '    if checked is not None and checked != have:\n        bad.append("evals:',
+     '    if checked and checked != have:\n        bad.append("evals:', [KP],
+     "a check.json without evals_sha256 passes (its verifier's v_evals_checked_missing_ok)"),
+    ("kr2b_pf_evals_record_optional", "kpreflight.py", 'check_k.evals_fails(data, c.get("evals_sha256", {}))',
+     'check_k.evals_fails(data, c.get("evals_sha256"))', [KP],
+     "a check.json without evals_sha256 passes (its verifier's v_pf_evals_sha_none)"),
+    ("kr2b_pf_streams_off", "kpreflight.py",
+     '        bad += check_k.streams_fails(data, c.get("data_manifests", {}))', "        bad += []", [KP],
+     "kpreflight never compares the stream files with their manifests or check.json"),
+    ("kr2b_pf_streams_record_optional", "kpreflight.py", 'check_k.streams_fails(data, c.get("data_manifests", {}))',
+     'check_k.streams_fails(data, c.get("data_manifests"))', [KP], "a check.json without data_manifests passes"),
+    ("kr2b_streams_sha_skipped", "check_k.py", "sorted(got.items())\n                if f in want and h != want[f]]",
+     "sorted(got.items())\n                if f in want and False]", [KP],
+     "a SKILL, FACT or K5 shard edited after it was written passes (the verifier's cut shards)"),
+    ("kr2b_streams_missing_ok", "check_k.py",
+     'bad += [f"data: {rel}/{f} is not in the data root" for f in sorted(set(want) - set(got))]', "bad += []", [KP],
+     "a shard its manifest names may be missing"),
+    ("kr2b_streams_extra_ok", "check_k.py",
+     'bad += [f"data: {rel}/{f} is not in {rel}/manifest.json" for f in sorted(set(got) - set(want))]', "bad += []",
+     [KP], "a shard its manifest does not name passes"),
+    ("kr2b_streams_no_manifest_ok", "check_k.py", 'bad += [f"data: {rel} has no manifest.json"] if strict else []',
+     "bad += []", [KP], "a stream directory without a manifest passes"),
+    ("kr2b_streams_no_skill_ok", "check_k.py", '    if strict and "skill" not in have:', "    if False:", [KP],
+     "a root without a SKILL stream passes"),
+    ("kr2b_streams_checked_ignored", "check_k.py",
+     '    if checked is not None and checked != have:\n        bad.append("data:', '    if False:\n        bad.append("data:',
+     [KP], "check.json may have read other stream manifests"),
+    ("kr2b_streams_skill_dir_only", "check_k.py", 'STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa", "*/fact_k5")',
+     'STREAM_DIRS = ("skill",)', [KP], "the FACT and K5 streams never compared (the verifier's cut fact_qa shard)"),
+    ("kr2b_streams_no_k5_dir", "check_k.py", 'STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa", "*/fact_k5")',
+     'STREAM_DIRS = ("skill", "*/fact_bio", "*/fact_qa")', [KP], "the K5 streams never compared"),
 ]
 
 def main(argv=None) -> int:

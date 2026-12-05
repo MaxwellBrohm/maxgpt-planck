@@ -229,9 +229,12 @@ def test_f_balance_rules_catch_a_planted_break():
 
 
 def test_f_flags_nested_exact():
+    """K round 2 (2026-12-04): the extras of a split are drawn (skill.counts), so F's kind within the two follow groups
+    stays exact over the block by nested's carry (the flipped tie order did it before): 40 seeds at each size, with
+    odd follow groups at 154, 42, 6 and 2 (mutants kr2_nested_carry_off, kr2_counts_carry_ignored)."""
     import numpy as np
-    for n in (512, 154, 64, 2):
-        fl = S.block_flags("F", n, np.random.default_rng(n))
+    for n, seed in ((n, seed) for n in (512, 154, 64, 42, 6, 2) for seed in range(40)):
+        fl = S.block_flags("F", n, np.random.default_rng([n, seed]))
         assert all(f["kref"] == f["fref"] for f in fl)
         assert abs(sum(f["follow"] for f in fl) * 2 - n) < 2 and abs(sum(f["klate"] for f in fl) * 4 - n) < 4
         assert abs(sum(f["kref"] == "alias" for f in fl) * 2 - n) < 2

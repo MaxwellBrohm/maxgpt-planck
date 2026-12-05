@@ -870,9 +870,11 @@ DESIGN_CONSTANT = {     # K3 round 15 (REVIEW 16b T-2): the only columns SPEC 4'
 def test_every_cue_column_is_live():
     """K3 round 15 (REVIEW 16b T-2): a column that reads one value on every item makes the gate blind to its cue, as
     osize was from its introduction until G-2, through every review. Over three training blocks of 512 per family
-    (seeds 0, 2 and 6: seed 6's F block holds y_xg10, an alias 10 exchanges after the asked definition, 5 of 13,824 F
-    items in gen.py's sample; seed 2's holds cent_rank3) every column of the four models takes two or more values but
-    DESIGN_CONSTANT's, which is also exactly the constant set of gen.py's own sample (k3/r15, 1,500 items per family).
+    (seeds 0, 2 and 10: seed 10's F block holds y_xg10, an alias 10 exchanges after the asked definition, 5 of 13,824
+    F items in gen.py's sample, in 3 items; seed 6's held it before K round 2's draws, 2026-12-04, and since then
+    seeds 7, 9 and 10 of 0 to 11 do; seed 2's holds cent_rank3) every column of the four models takes two or more
+    values but DESIGN_CONSTANT's, which is also exactly the constant set of gen.py's own sample (k3/r15, 1,500 items
+    per family).
     The pooled and TA-A models are read on their key rows only: their " none" row is 0 in every key column, so a
     column stuck at 1 would still vary with it in (mutant r15_pool_is_first_one); there is_none is constant by
     construction, and TA-A's e_rank5 (the asked name never introduced) occurs only on A items, which then hold no key.
@@ -889,7 +891,7 @@ def test_every_cue_column_is_live():
     TA-A as TA, with no ellipsis outside F (ell). Mutants: one column per model read as 0 (r16_ta_e_span_dead,
     r16_ta_eq2_dead, r16_ta_after_qn_dead, r16_ta_x_last_stmt_dead, r16_ta_e_first_dead, r16_pool_is_pen_dead,
     r16_pool_own_sup_dead, r16_pool_ans_other_attr_dead, r16_f_y_kdef_ex_dead)."""
-    its = {f: [x for sd in (0, 2, 6) for x in recs(f, n=512, seed=sd)] for f in "RUBFAP"}
+    its = {f: [x for sd in (0, 2, 10) for x in recs(f, n=512, seed=sd)] for f in "RUBFAP"}
     models = {"pooled": (lambda r: C.item_features(r, lex()), "RUBFAP"),
               "F": (lambda r: C.f_item_features(r, lex()), "F"),
               "TA": (lambda r: C.ta_item_features(r, lex()), "RUFP"),

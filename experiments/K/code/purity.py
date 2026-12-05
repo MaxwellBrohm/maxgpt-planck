@@ -404,8 +404,16 @@ def threshold_fails(tab: dict, groups: dict) -> list[str]:
 
 
 def purity(recs: list[dict], pools, split: str, tok=None) -> tuple[dict, list[str]]:
-    own = pools.owner()
-    kevs = pools.kevs_set()
+    own, kevs = pools.owner(), pools.kevs_set()
+    bad = purity_counts(recs, own, kevs, split)
+    if tok is not None:
+        bad["round_trip"] = round_trip(recs, tok)
+    fails = [f"purity {k}: {v}" for k, v in bad.items() if v]
+    return dict(bad), fails
+
+
+def purity_counts(recs, own: dict, kevs: set, split: str) -> dict:
+    """purity()'s per-record counts (2026-12-03: split out so the check can add them up chunk by chunk)."""
     bad = defaultdict(int)
     for r in recs:
         ids = [x for t in r["turns"] for x in t["ids"]]
@@ -420,29 +428,102 @@ def purity(recs: list[dict], pools, split: str, tok=None) -> tuple[dict, list[st
             if t["role"] == "assistant" and t["ids"] != [K.OK]:
                 bad["candidate_not_one_token"] += own.get(t["ids"][-1], "") not in ("V", "VH") and \
                     t["ids"][-1] != K.NONE
-    if tok is not None:
-        seqs = [t["ids"] for r in recs for t in r["turns"]]
-        texts = tok.decode_batch(seqs, skip_special_tokens=False)
-        enc = tok.encode_batch(texts, add_special_tokens=False)
-        bad["round_trip"] = sum(e.ids != s for e, s in zip(enc, seqs))
-    fails = [f"purity {k}: {v}" for k, v in bad.items() if v]
-    return dict(bad), fails
+    return bad
+
+
+def round_trip(recs, tok) -> int:
+    """Turns whose ids do not survive decode then encode (each turn on its own, so any split of recs adds up)."""
+    seqs = [t["ids"] for r in recs for t in r["turns"]]
+    texts = tok.decode_batch(seqs, skip_special_tokens=False)
+    enc = tok.encode_batch(texts, add_special_tokens=False)
+    return sum(e.ids != s for e, s in zip(enc, seqs))
+
+
+class _Fact:
+    """One item's facts (item_facts) as an interned tuple behind the dict reads the rules make (f[key], f.get): the
+    training stream's facts held as dicts took about 4.5 KB an item (2026-12-03, gen.py check out of memory on the
+    PC). Values are interned by type and value, so True never stands for 1 nor (1, 2, True) for (1, 2, 1)."""
+    __slots__ = ("_k", "_v")
+
+    def __init__(self, keys: dict, vals: tuple):
+        self._k, self._v = keys, vals
+
+    def __getitem__(self, k):
+        return self._v[self._k[k]]
+
+    def get(self, k, default=None):
+        i = self._k.get(k)
+        return default if i is None else self._v[i]
+
+    def keys(self):
+        return self._k.keys()
+
+
+class Interner:
+    def __init__(self):
+        self.memo, self.keys = {}, {}
+
+    @staticmethod
+    def _sig(x):
+        return (tuple, tuple(Interner._sig(e) for e in x)) if type(x) is tuple else (type(x), x)
+
+    def value(self, x):
+        if type(x) is list:
+            return [self.value(e) for e in x]
+        if type(x) is dict:
+            return self.fact(x)
+        if type(x) is tuple:
+            x = tuple(self.value(e) for e in x)
+        try:
+            sig = self._sig(x)
+            return self.memo.setdefault(sig, x)
+        except TypeError:           # unhashable inside a tuple: kept as it is
+            return x
+
+    def fact(self, d: dict) -> _Fact:
+        ks = tuple(d)
+        keys = self.keys.get(ks)
+        if keys is None:
+            keys = self.keys[ks] = {k: i for i, k in enumerate(ks)}
+        return _Fact(keys, tuple(self.value(v) for v in d.values()))
+
+
+def chunks(recs, n: int):
+    """recs (a list or any iterable of records, such as check_k.Stream) in lists of at most n."""
+    part = []
+    for r in recs:
+        part.append(r)
+        if len(part) == n:
+            yield part
+            part = []
+    if part:
+        yield part
 
 
 def accept(recs: list[dict], pools, split: str, lex, tok=None, block: int = 512, rules: bool = True,
-           surf_fit: dict | None = None, p_questions=(2, 4)) -> dict:
+           surf_fit: dict | None = None, p_questions=(2, 4), chunk: int = 4096) -> dict:
     """rules False (OOD columns: structures absent from training, reported only): oracles, purity, the question
     counts (p_questions: P's range, PLONG (5, 7)) and, since G-2, SPEC 4's per-item rules (item_fails). surf_fit: the training stream's report["surf_counts"], so
     SURF on an eval set is the rule training teaches."""
-    facts, bad = [], []
-    for r in recs:
-        try:
-            facts.append(item_facts(r, lex))
-        except (O.ParseError, IndexError, KeyError) as e:
-            bad.append(f"{r.get('id')}: {type(e).__name__} {e}"[:200])
+    facts, bad, n = [], [], 0          # 2026-12-03: recs read chunk by chunk (check_k.Stream), facts interned, purity
+    own, kevs, it = pools.owner(), pools.kevs_set(), Interner()        # counted per chunk: bounded memory per item
+    pc, rt = defaultdict(int), 0
+    for part in chunks(recs, chunk):
+        for r in part:
+            try:
+                facts.append(it.fact(item_facts(r, lex)))
+            except (O.ParseError, IndexError, KeyError) as e:
+                bad.append(f"{r.get('id')}: {type(e).__name__} {e}"[:200])
+        for k, v in purity_counts(part, own, kevs, split).items():
+            pc[k] += v
+        if tok is not None:
+            rt += round_trip(part, tok)
+        n += len(part)
+    if tok is not None:
+        pc["round_trip"] = rt
+    pur, pfails = dict(pc), [f"purity {k}: {v}" for k, v in pc.items() if v]
     tab, groups = oracle_table(facts, surf_fit), group_table(facts)
     bal, bfails = balance(facts, block) if rules else ({}, item_fails(facts))     # G-2: per-item rules on OOD
-    pur, pfails = purity(recs, pools, split, tok)
     fails = [f"{len(bad)} items do not parse, first: {bad[0]}"] if bad else []
     if rules:
         fails += threshold_fails(tab, groups)
@@ -452,5 +533,5 @@ def accept(recs: list[dict], pools, split: str, lex, tok=None, block: int = 512,
     fails += [f"{sum(not f['all_ideal'] for f in facts)} items: a question's gold is not the world rule"] * \
         any(not f["all_ideal"] for f in facts)
     return {"pass": not fails, "fails": fails, "oracles": tab, "groups": groups, "balance": bal, "purity": pur,
-            "n": len(recs), "surf_counts": {fam: {v: surf_counts([f for f in facts if f["fam"] == fam], key)
+            "n": n, "surf_counts": {fam: {v: surf_counts([f for f in facts if f["fam"] == fam], key)
                                                   for v, (key, _) in O.VIEWS.items()} for fam in tab}}

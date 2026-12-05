@@ -7,6 +7,9 @@ items over 2,048 tokens or outside their ranges are redrawn with the same design
 """
 from __future__ import annotations
 
+import math
+from fractions import Fraction
+
 import numpy as np
 
 import fams as Fm
@@ -65,24 +68,58 @@ class Gen:
         return [int(v) for v in r.choice(self.vpool, n, replace=False)]
 
 
-def balanced(n: int, cats: list, r) -> list:
-    """Exact category counts (largest remainder), in a random order."""
-    raw = [n * f for _, f in cats]
-    cnt = [int(x) for x in raw]
-    for i in sorted(range(len(cats)), key=lambda i: -(raw[i] - cnt[i]))[:n - sum(cnt)]:
-        cnt[i] += 1
+def _frac(f) -> Fraction:
+    return Fraction(f).limit_denominator(1 << 20)
+
+
+def counts(n: int, shares: list, r, carry: list | None = None) -> list[int]:
+    """Category counts for n items at `shares` (summing to 1): each floor(n f) or one more, n in all. K round 2
+    (2026-12-04): the extras are drawn by r, never given by list position. Category i takes one with probability
+    n f_i - floor(n f_i) (a systematic draw over a random order of the categories), so its expected count is n f_i in
+    every block and no category is favoured over blocks; until then a stable sort gave every tied remainder to the
+    first category (B's k 3 cell asked intro rank 0 at 15/43 in every training block, 3.2 SE on the full stream).
+    No draw where nothing is left over. carry (nested): each category's count minus its target over the earlier
+    groups of one split; a category ahead gives its share of the extras to one behind where that keeps their total,
+    so a split repeated over groups stays within one of its whole target (F's kinds in the two follow groups)."""
+    q = [_frac(f) for f in shares]
+    assert sum(q) == 1, shares
+    cnt = [math.floor(n * x) for x in q]
+    rem = [n * x - c for x, c in zip(q, cnt)]
+    need = n - sum(cnt)
+    if not need:
+        return cnt
+    if carry is not None:
+        adj = [min(Fraction(1), max(Fraction(0), w - c)) if w else Fraction(0) for w, c in zip(rem, carry)]
+        rem = adj if sum(adj) == need else rem
+    d = math.lcm(*(w.denominator for w in rem))
+    w = [int(x * d) for x in rem]
+    u, lo = int(r.integers(0, d)), 0
+    for i in r.permutation(len(q)).tolist():          # points u, u + d, ...: one in each extra's span
+        cnt[i] += (u - lo) // d - (u - lo - w[i]) // d
+        lo += w[i]
+    return cnt
+
+
+def balanced(n: int, cats: list, r, carry: list | None = None) -> list:
+    """Exact category counts (counts(): floor or one more, the extras drawn), in a random order."""
+    cnt = counts(n, [f for _, f in cats], r, carry)
     out = [c for (c, _), m in zip(cats, cnt) for _ in range(m)]
     return [out[i] for i in r.permutation(n)]
 
 
 def nested(n: int, outer: list, inner, r) -> list:
     """(outer value, inner value) per item: outer counts exact, then inner(outer value)'s counts exact within each
-    outer group (one joint draw would round the outer marginal off by one on odd group sizes)."""
+    outer group (one joint draw would round the outer marginal off by one on odd group sizes), each inner category's
+    lead over its target carried from group to group (counts()), so its whole count is within one too."""
     top = balanced(n, outer, r)
-    out = [None] * n
+    out, ahead = [None] * n, {}
     for v, _ in outer:
         idx = [i for i, t in enumerate(top) if t == v]
-        for i, c in zip(idx, balanced(len(idx), inner(v), r)):
+        cats = inner(v)
+        got = balanced(len(idx), cats, r, [ahead.get(c, 0) for c, _ in cats])
+        for c, f in cats:
+            ahead[c] = ahead.get(c, 0) + got.count(c) - len(idx) * _frac(f)
+        for i, c in zip(idx, got):
             out[i] = (v, c)
     return out
 
@@ -150,8 +187,8 @@ def block_flags(fam: str, n: int, r, ncube: int | None = None) -> list[dict]:
                 for i, q in zip(idx, balanced(len(idx), [(0, .5), (1, .5)], r)):
                     fl[i]["qform"] = q
     elif fam == "F":            # R-1: one reference kind for the key and the foil (BD-14), nested in follow, so a
-        kinds = [("alias", .5), ("ell", .5)]        # foil alias follows in 1/4 (the tie order flips between the
-        fol = nested(n, [(1, .5), (0, .5)], lambda v: kinds if v else kinds[::-1], r)   # groups: kind exact too)
+        kinds = [("alias", .5), ("ell", .5)]        # foil alias follows in 1/4 (nested's carry between the
+        fol = nested(n, [(1, .5), (0, .5)], lambda v: kinds, r)     # groups: kind exact too; K round 2)
         late = nested(n, [(1, .25), (0, .75)], lambda v: [(0, 1.)] if v else [(1, .5), (0, .5)], r)  # key's (late,
         fst = balanced(n, [(1, .5), (0, .5)], r)          # stale) and the foil's stale exact too
         ks = balanced(n, [(2, 1 / 3), (3, 1 / 3), (4, 1 / 3)], r)      # K3 round 4: F's (k, rank) exact too

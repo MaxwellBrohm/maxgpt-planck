@@ -135,6 +135,54 @@ def test_round_trip_break_fails():
     assert U.purity(list(clean()), pools(), "train", tok)[0]["round_trip"] == 0
 
 
+def test_accept_in_chunks_counts_a_round_trip_break_in_any_chunk():
+    """2026-12-03 (fix F1): accept counts purity and the round trip chunk by chunk; a break in the last chunk counts
+    as one in the first, and the report is the one-chunk report."""
+    tok = K.load_tokenizer()
+    v = tok.get_vocab()
+    pair = next([v[s[:2]], v[s[2:]]] for s, i in sorted(v.items(), key=lambda x: x[1])[200:3000]
+                if s.startswith("\u0120") and len(s) > 3 and s[:2] in v and s[2:] in v)
+    recs = copy.deepcopy(list(clean()))
+    for r in (recs[0], recs[-1]):                   # the first chunk and the last
+        next(t for t in r["turns"] if t["role"] == "user")["ids"] = pair
+        t = next(t for t in r["turns"] if t["role"] == "assistant" and t["ids"] != [K.OK])
+        t["ids"] = t["ids"][:-1] + [K.Q]            # an answer that is not a value token
+    one = U.accept(recs, pools(), "train", lex(), tok, block=64, chunk=10 ** 6)
+    many = U.accept(recs, pools(), "train", lex(), tok, block=64, chunk=7)
+    assert many["purity"] == one["purity"] == U.purity(recs, pools(), "train", tok)[0]
+    assert many["purity"]["round_trip"] == 2 and many["purity"]["candidate_not_one_token"] == 2
+    assert "purity round_trip: 2" in many["fails"] and many == one
+
+
+def test_accept_reads_interned_facts_as_the_plain_dicts():
+    """2026-12-03 (fix F1): accept keeps each item's facts interned (purity._Fact); every table it builds from them
+    equals the one the plain item_facts dicts give, on train and eval blocks with a few rules broken."""
+    for split in ("train", "eval"):
+        recs = copy.deepcopy(list(clean(split)))
+        for r in recs[::5]:                         # break a few items so fails and counters are not all empty
+            r["turns"] = r["turns"][:-2] + r["turns"][-2:][::-1]
+        rep = U.accept(recs, pools(), split, lex(), None, block=64, chunk=5)
+        facts = []
+        for r in recs:
+            try:
+                facts.append(U.item_facts(r, lex()))
+            except (U.O.ParseError, IndexError, KeyError):
+                pass
+        tab = U.oracle_table(facts)
+        assert rep["oracles"] == tab and rep["groups"] == U.group_table(facts)
+        assert (rep["balance"], [x for x in rep["fails"] if x in U.balance(facts, 64)[1]]) == \
+            U.balance(facts, 64), split
+        assert rep["n"] == len(recs) and rep["fails"], split
+
+
+def test_interning_keeps_types_apart():
+    """2026-12-03 (fix F1): True is never stored for 1, nor (1, 2, True) for (1, 2, 1): a fail line prints them."""
+    it = U.Interner()
+    a, b = it.fact({"c": (1, 2, 1), "x": 1, "s": "R.b0"}), it.fact({"c": (1, 2, True), "x": True, "s": "R.b0"})
+    assert b["c"][2] is True and b["x"] is True and a["c"][2] is 1 and type(a["x"]) is int    # noqa: F632
+    assert a["s"] is b["s"] and a.get("none", 5) == 5 and a.get("x") == 1
+
+
 def test_thresholds_catch_a_raised_rate():
     import oracles as O
     tab = {"U": {**{o: 0.0 for o in O.NAMES}, "IDEAL": 1.0, "n": 512}}
@@ -303,6 +351,45 @@ def test_last_rate_floor_and_u_mirror_tolerance():
     assert 4.5 <= z < 4.6, z
     line = f"U: (key {a}, foil {b}, follow {w}) in {cnt[cell] + d} items, its mirror in {cnt[mir] - d}"
     assert line in U.balance(F, 512)[1], (line, z)
+
+
+def test_last_rate_is_reported_per_k_without_a_bar():
+    """K round 2, third pass (2026-12-04, D1): gen.py check's balance report holds, beside each family's pooled
+    last-statement pair, the rate, chance and n per k (item_facts' k, the item's names): "{fam}.last_k{k}"
+    (check_k.last_by_k, added in check_k so purity.py, in gen.py's CODE, keeps its bytes), reported only: SPEC 4's
+    rule is pooled. On 1,024 F items each cell is the hand count, the cells hold every item and the rest of the
+    report and the fails are purity.balance's; then every k 4 item that ends with its key's latest is moved to a k 2
+    item that does not (the pooled rate unchanged): k 2 reads more than 0.05 over chance and k 4 0, the pooled pair
+    and the fails stay. Mutants: kr3_last_k_pooled (each cell reads the whole family), kr3_last_k_barred (a cell off
+    chance by more than 0.05 fails)."""
+    import check_k as C
+    F = [dict(f) for f in big("F")]
+    rep, fails = C._balance_by_k(F, 512)
+    base, bfails = U.balance(F, 512)
+    assert fails == bfails == [] and sorted({f["k"] for f in F}) == [2, 3, 4]
+    assert {k: v for k, v in rep.items() if "last_k" not in k} == base and len(rep) == len(base) + 3
+    for k in (2, 3, 4):
+        c = [f for f in F if f["k"] == k]
+        assert rep[f"F.last_k{k}"] == (round(sum(f["is_last"] for f in c) / len(c), 4),
+                                       round(sum(f["n_key"] / f["n_st"] for f in c) / len(c), 4), len(c)), k
+    assert sum(rep[f"F.last_k{k}"][2] for k in (2, 3, 4)) == len(F)
+    G = [dict(f) for f in F]
+    out = [f for f in G if f["k"] == 4 and f["is_last"]]
+    into = [f for f in G if f["k"] == 2 and not f["is_last"]][:len(out)]
+    assert len(out) >= 20 and len(into) == len(out), (len(out), len(into))
+    for f in out:
+        f["is_last"] = False
+    for f in into:
+        f["is_last"] = True
+    rep2, fails2 = C._balance_by_k(G, 512)
+    assert fails2 == fails and rep2["F.last"] == rep["F.last"] and set(rep2) == set(rep), (fails2, rep2["F.last"])
+    assert rep2["F.last_k2"][0] - rep2["F.last_k2"][1] > 0.05 and rep2["F.last_k4"][0] == 0.0, rep2
+    H = [dict(f, is_last=False) if f["k"] > 2 else dict(f) for f in F]      # third pass, second round (its verifier's
+    rep3, fails3 = C._balance_by_k(H, 512)          # v8 survived: every fail of purity.balance reaches check.json only
+    assert fails3 == U.balance(H, 512)[1] != [] and any(x.startswith("F: last-statement rate") for x in fails3), (
+        fails3)                                     # through this wrapper): k 3 and 4 never end with the key's latest,
+    assert set(rep3) == set(rep) and rep3["F.last_k3"][0] == rep3["F.last_k4"][0] == 0.0    # F.last off chance: the
+                                                    # fail passes through as purity's. Mutant kr3_last_k_fails_dropped.
 
 
 def test_an_answer_that_is_not_a_value_token_fails():

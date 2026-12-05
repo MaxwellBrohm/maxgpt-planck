@@ -1197,3 +1197,38 @@ STATUS OF K MODELS
      them beside S_ID with no ceiling. So each OOD column is printed beside the largest reading of a cheap rule
      barred on its family on the same file (check.json sets.OOD-*.oracles), the rule named, as K-EVAL-ID's LIK is
      printed beside its ceiling. Reporting only: no rule, bar, decision, run or hour figure changes.
+  K fix note (2026-12-04, before any K run; nothing of K trained; code/notes.txt K FIX 2026-12-04 has every number):
+     (a) Sections 4's and 5's exact per-block flags are split by skill.counts: each category floor(n f) or one
+     more, n in all, the extra drawn by the block's own generator with probability n f - floor(n f) (a systematic
+     draw over a random order of the categories), never given by a category's place in the list. The largest
+     remainder split gave every tied extra to the first listed category in every block: B's 43-item k 3 cell
+     asked intro rank 0 at 15/43, 0.3488 against 1/3 over the full stream (3.17 SE; the PC's gen.py check failed
+     section 5's pooled rank rule there), B's k 4 ranks 0 and 1 at 0.2619 (2.62 SE), R's k 4 ranks 0 and 1 at
+     0.2529 (1.68 SE), every k 4 share at 170/512 or 42/128; the eval, dev and probe sets the same way. Per-block
+     exactness is unchanged (exact at 512, within one elsewhere; F's kind stays exact over its two follow groups by
+     a carry between them). Every SKILL item and every skill eval, dev and probe file is drawn anew (K-EVAL-ID,
+     K-EVAL-S, K-EVAL-OOD, K-DEV, K-PROBE, K2-A, K2-B); FB-PROBE, CONFLICT, the K5 sets and every FACT stream are
+     byte for byte the same. K-PROBE's sha256, the K0 configs' pin, is
+     a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467 (before:
+     f13852aac8e5df17c7acc295403f76e7d46f57850e4730fc644a55e6fa6e6bfc). (b) gen.py check runs the fitted cue gate
+     on one torch thread, so check.json is the same bytes on every run (at 4 threads a CPU backward added its terms
+     in a varying order). (c) kpreflight.py refuses a run whose eval files are not the ones evals/manifest.json
+     names or not the ones gen.py check read. No design, metric, bar, rule, seed, arm, run or hour figure changes.
+     [2026-12-04, the same fix's second pass, before any K run] (d) check.json is tied to every file it read, not
+     the eval files alone: gen.py check fails when a SKILL, FACT or K5 file is not the one its directory's
+     manifest.json names, or when a data file changes while it runs, and it records the sha256 of every stream
+     manifest it read and of every eval file as read before the check; kpreflight.py refuses a run whose stream
+     files are not their manifests', whose stream directory has no manifest, or whose manifests are not the ones
+     gen.py check read (a SKILL or FACT shard cut after the check passed it until now). No data file, pin, design,
+     metric, bar, rule, seed, arm, run or hour figure changes.
+     [2026-12-04, the same fix's third pass, before any K run] (e) gen.py check also fails when an eval file is not
+     the one evals/manifest.json names, and its balance report adds section 4's last-statement pair per k, reported
+     only. Section 4's last-statement rule stays pooled per family; F reads above chance at k 2 and below it at k 4
+     under one keep rate, not fixed in this data version (code/notes.txt K FIX 2026-12-04, THIRD PASS, D1: the
+     parent session's decision under Max's delegation of 2026-11-23, open to his overruling). Section 8's OOD-DFAR:
+     a record's meta describes the item before its pads, so any split of DFAR by k, intro rank or U's count cell is
+     read from the parse, and DFAR's U count cells are no reading of the no-update control (same block, D3). No data
+     file, pin, design, metric, bar, rule, seed, arm, run or hour figure changes.
+     [2026-12-04, the third pass's second round] "Stays pooled per family" above is purity.balance's reading of
+     section 4's sentence ("for its number of statements"), not its words; read per number of statements F leaves
+     0.05 (6 statements +0.104), recorded under the same D1 (THIRD PASS, SECOND ROUND). No rule or number changes.

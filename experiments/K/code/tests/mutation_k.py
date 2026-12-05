@@ -12,7 +12,13 @@ is INVALID. The unmutated copy runs first and must be green.
   T-1 to T-5 survivors, its killed one and two of the round's own). G-2: 243 (5 new: the DFAR pad, the OOD read
   of SPEC 4's per-item rules and osize). K3 round 14: 251 (8 new: REVIEW 15b's T-1, T-7 and T-8 survivors and
   three of the round's own). K3 round 15: 271 (20 new: REVIEW 16b's T-1 to T-5 survivors of these files, its
-  r16_lang_share_unnormalized, and four of the round's own).
+  r16_lang_share_unnormalized, and four of the round's own). K round 2 (2026-12-04): 302 (8 new kr2_, the round's
+  split draw and the gate's one thread; f_kind_tie_not_flipped retired for kr2_nested_carry_off; nested_inner_not_exact
+  retargeted). K round 2, second pass (2026-12-04): 308 (6 new kr2b_: check.json tied to the stream files, the
+  gate's try/finally, the carry's clamp; kr2_check_threads_not_restored and kr2_check_evals_sha_off retargeted).
+  K round 2, third pass (2026-12-04): 316 (8 new kr3_: gen.py check reads the eval files' manifest; the per-k
+  last-statement rates reported in check.json, never barred; m12_eval_surf_self_fit retargeted). Its second round
+  (2026-12-04): 318 (2 new: its verifier's v8 and v2 survivors, kr3_last_k_fails_dropped and kr3_evals_rehashed).
   K3 round 9 (REVIEW 10b R-1: a full run stopped when the Mac slept): --log FILE appends each mutant's verdict line as
   it finishes (flushed and synced) and, on a restart with the same FILE, skips every mutant the file already holds as
   killed or SURVIVED (an INVALID one, a timeout among them, runs again). Run it under caffeinate -i.
@@ -102,8 +108,9 @@ M = [
      "return True", [RF], "stale named statements sit between the reference statements (forms leak ownership)"),
     ("f_last_not_thinned", "fams.py", "LAST_KEEP = 0.35", "LAST_KEEP = 1.0", [RF],
      "the key's latest is the item's last statement above chance"),
-    ("nested_inner_not_exact", "skill.py", "for i, c in zip(idx, balanced(len(idx), inner(v), r)):",
-     "for i, c in zip(idx, balanced(n, inner(v), r)):", [RF], "F's inner flags are not exact within a group"),
+    ("nested_inner_not_exact", "skill.py", "got = balanced(len(idx), cats, r, [ahead.get(c, 0) for c, _ in cats])",
+     "got = balanced(n, cats, r, [ahead.get(c, 0) for c, _ in cats])", [RF],          # 2026-12-04 retarget
+     "F's inner flags are not exact within a group"),
     ("o12_blind_to_refs", "oracles.py", 'out["O12"] = _last(S, lambda s: s["attr"] == a and (ref(s) or s["name"] ==',
      'out["O12"] = _last(S, lambda s: s["attr"] == a and (False or s["name"] ==', [RF], "O12 becomes O4"),
     ("o13_resolves_both", "oracles.py", 's["name"] == nm or s["kind"] == blind or', 's["name"] == nm or False or',
@@ -124,8 +131,10 @@ M = [
     # BD-14 (2026-09-27, second pass): one reference kind per item; SURFe and SURFa (one kind resolved)
     ("f_kinds_independent", "skill.py", "follow=bool(w), fref=x, fstale", "follow=bool(w), fref=kinds[int("
      "r.integers(0, 2))][0], fstale", [RF], "the foil's kind drawn apart from the key's: elimination (SURFe 0.90)"),
-    ("f_kind_tie_not_flipped", "skill.py", "lambda v: kinds if v else kinds[::-1]", "lambda v: kinds", [RF],
-     "the key's reference kind is off by one in odd follow groups"),
+    # 2026-12-04 (K round 2): f_kind_tie_not_flipped retired (the flipped tie order it removed is gone: nested's
+    # carry keeps the kind exact, and kr2_nested_carry_off takes its place)
+    ("kr2_nested_carry_off", "skill.py", "got = balanced(len(idx), cats, r, [ahead.get(c, 0) for c, _ in cats])",
+     "got = balanced(len(idx), cats, r)", [RF], "the key's reference kind is off by one in odd follow groups"),
     ("surfe_view_unresolved", "oracles.py", 'FORM[s["kind"]].lower() if s["kind"] == res and s["ent"] == q["name"] '
      'else', 'FORM[s["kind"]].lower() if False else', [RF], "SURFe and SURFa resolve nothing (they equal SURF)"),
     ("surfe_bar_loose", "oracles.py", '"SURFe": ("F", .85)', '"SURFe": ("F", .99)', [RF], "SURFe's bar never binds"),
@@ -191,7 +200,7 @@ M = [
     ("cue_tie_full_credit", "cuegate.py", "hit.append((top[start + gold] / torch.zeros(nq).index_add(0, qid, top))"
      ".numpy())", "hit.append(top[start + gold].numpy())", [CU], "tied candidates each get full credit"),
     ("cue_bar_loose", "cuegate.py", '"A": .50, "P": .65}', '"A": .90, "P": .65}', [CU], "A's bar never binds"),
-    ("cue_gate_off_in_check", "check_k.py", "    if skill and cues:", "    if False:", [GE],
+    ("cue_gate_off_in_check", "check_k.py", "    if len(skill) and cues:", "    if False:", [GE],   # 2026-12-03 retarget
      "gen.py check skips the gate"),
     # K3 round 2 (2026-09-27): REVIEW 3a (B-CENTER, F-INTRO-DEFX, GATE-F-BLIND, GATE-CODE) and REVIEW 3b (T-1, T-2,
     # T-3, D-1, D-5)
@@ -428,8 +437,8 @@ M = [
     ("ta_misses_dropped", "cuegate.py", 'row = {"train": round(hits / len(tr), 4)}',
      'row = {"train": round(hits / max(1, len(ok(tr))), 4)}', [CU],
      "the TA model's training accuracy leaves out the items whose gold no candidate holds (F's alias golds)"),
-    ("fam_alone_from_pooled_draw", "cuegate.py", '        own = [r for r in all_train if r["fam"] == fam]',
-     '        own = [r for r in train_recs if r["fam"] == fam]', [CU],
+    ("fam_alone_from_pooled_draw", "cuegate.py", "        own = fam_index(all_train, fam)\n",    # 2026-12-03 retarget
+     "        own = np.intersect1d(fam_index(all_train, fam), draw(len(all_train), cap))\n", [CU],
      "T-2 (REVIEW 7b): a family-alone model fits its family's share of the pooled draw"),
     ("a_ctx_half", "skill.py", 'A_CTX = [("R", .375), ("U", .625)]', 'A_CTX = [("R", .5), ("U", .5)]', [SK],
      "A's both-items from R contexts in 1/2 (the gate broke a tie to none: A 0.548-0.567)"),
@@ -600,8 +609,8 @@ M = [
      '            out["fails"] += []', [GE], "T-3: the OOD sets' fails never reach check.json's"),
     ("r12e_kdev_split_evals", "check_k.py", '"k_dev": "eval"', '"k_dev": "evals"', [GE],
      "T-5: K-DEV checked as K-EVAL-S's split (S names its own)"),
-    ("m12_eval_surf_self_fit", "check_k.py", "rep = U.accept(recs, pl, split, lex, tok, block, surf_fit=fit)",
-     "rep = U.accept(recs, pl, split, lex, tok, block, surf_fit=None)", [GE],
+    ("m12_eval_surf_self_fit", "check_k.py", "rep = _accept(recs, pl, split, lex, tok, block, surf_fit=fit)",
+     "rep = _accept(recs, pl, split, lex, tok, block, surf_fit=None)", [GE],      # 2026-12-04 retarget (_accept)
      "T-6: SURF on the eval sets fitted on the set itself, not on the training stream"),
     ("m12_early_comp_not_p", "purity.py", '"early_comp": bool(early_comp) and (rec["fam"] in "RUP" or',
      '"early_comp": bool(early_comp) and (rec["fam"] in "RU" or', [SK], "T-7: purity's component rule skips P"),
@@ -788,6 +797,77 @@ M = [
     ("r17c_bits_one_order", "probes.py", "ce = np.mean([np.mean(v) for v in per.values()])",
      "ce = np.mean([v[0] for v in per.values()])", [PR], "stored bits read one BIO order, not the mean of 2"),
     ("r17c_b_slots", "kcommon.py", "B_SLOTS = 7_630 * 32_768", "B_SLOTS = 7_630 * 32_000", [GE], "B under 250M"),
+    # 2026-12-04 (K round 2): a split's extras drawn, never by list position; the gate on one torch thread
+    ("kr2_stable_tie_break", "skill.py",
+     "    u, lo = int(r.integers(0, d)), 0\n    for i in r.permutation(len(q)).tolist():          # points u, u + d, "
+     "...: one in each extra's span\n        cnt[i] += (u - lo) // d - (u - lo - w[i]) // d\n        lo += w[i]\n",
+     "    for i in sorted(range(len(q)), key=lambda i: -w[i])[:need]:\n        cnt[i] += 1\n", [SK],
+     "the old largest remainder: every tied extra to the first listed category (B's k 3 rank 0 at 15/43)"),
+    ("kr2_u_fixed", "skill.py", "    u, lo = int(r.integers(0, d)), 0\n", "    u, lo = 0, 0\n", [SK],
+     "the draw's start fixed: an extra goes to the first category of the random order, whatever its remainder"),
+    ("kr2_extras_fixed_order", "skill.py", "    for i in r.permutation(len(q)).tolist():", "    for i in range(len(q)):",
+     [SK], "the categories in list order: tied extras only ever in fixed pairs"),
+    ("kr2_rank_pairs_first_shift", "skill.py", "    shifts = [int(s) for s in r.permutation(np.arange(1, k))]",
+     "    shifts = list(range(1, k))", [SK], "U's partial rank-pair shifts always the first ones"),
+    ("kr2_counts_carry_ignored", "skill.py", "        rem = adj if sum(adj) == need else rem\n",
+     "        rem = rem\n", [RF], "nested's carry read nowhere: F's kind off by one over odd follow groups"),
+    ("kr2_check_threads_unpinned", "check_k.py", "        torch.set_num_threads(1) ", "        torch.set_num_threads(nt) ",
+     [GE], "the cue gate at the caller's torch thread count (4 on the PC plan: its numbers move run to run)"),
+    ("kr2_check_threads_not_restored", "check_k.py", "        finally:\n            torch.set_num_threads(nt)\n",
+     "        finally:\n            pass\n", [GE], "the check leaves its caller on one thread"),
+    ("kr2_check_evals_sha_off", "check_k.py", 'out["evals_sha256"] = {os.path.basename(k): v for k, v in h0.items()',
+     'out["evals_sha256"] = {os.path.basename(k): v[:16] for k, v in h0.items()', [GE],
+     "check.json does not name the eval files it read"),
+    # 2026-12-04 (K round 2, second pass): check.json tied to the stream files too; the carry's clamp
+    ("kr2b_check_data_manifests_off", "check_k.py", '    out["data_manifests"] = m0 ', '    out["data_manifests"] = {} ',
+     [GE], "check.json does not name the stream manifests it read"),
+    ("kr2b_check_streams_unread", "check_k.py", '    out["fails"] += streams_fails(root, strict=False, hashes=h0)\n',
+     '    out["fails"] += []\n', [GE], "gen.py check passes a stream file that is not its manifest's"),
+    ("kr2b_check_change_ignored", "check_k.py", "if data_hashes(root) != h0 or stream_manifests(root) != m0:",
+     "if False:", [GE], "a file changed while the check read the root passes"),
+    ("kr2b_check_evals_after_read", "check_k.py", "v in h0.items()      # K round 2: the eval files it read,",
+     "v in data_hashes(root).items()      # K round 2: the eval files it read,", [GE],
+     "evals_sha256 hashed after the check, not from the bytes it read (its verifier's nit)"),
+    ("kr2b_check_threads_no_finally", "check_k.py", "        finally:\n            torch.set_num_threads(nt)\n",
+     "        except BaseException:\n            raise\n        torch.set_num_threads(nt)\n", [GE],
+     "a gate that raises leaves its caller on one thread (its verifier's nit: no try/finally)"),
+    ("kr2b_carry_unclamped", "skill.py",
+     "adj = [min(Fraction(1), max(Fraction(0), w - c)) if w else Fraction(0) for w, c in zip(rem, carry)]",
+     "adj = [w - c if w else Fraction(0) for w, c in zip(rem, carry)]", [SK],
+     "the carry's clamp off (its verifier's v_carry_unclamped; equivalent on the data's inputs, killed on counts())"),
+    # 2026-12-04 (K round 2, third pass): gen.py check compares the eval files with their manifest; the per-k
+    # last-statement rates, reported only
+    ("kr3_check_evals_unread", "check_k.py", '    out["fails"] += evals_fails(root, strict=False, hashes=h0)',
+     '    out["fails"] += []', [GE],
+     "gen.py check passes eval files that are not their manifest's (its verifier's LOW)"),
+    ("kr3_check_evals_strict", "check_k.py", "evals_fails(root, strict=False, hashes=h0)",
+     "evals_fails(root, strict=True, hashes=h0)", [GE], "gen.py check fails a root without an evals manifest"),
+    ("kr3_evals_strict_default_off", "check_k.py",
+     "checked: dict | None = None, strict: bool = True, hashes: dict | None = None) -> list[str]:",
+     "checked: dict | None = None, strict: bool = False, hashes: dict | None = None) -> list[str]:", [GE],
+     "kpreflight's evals rule passes a root without an evals manifest"),
+    ("kr3_evals_hashes_dir", "check_k.py",
+     'have = {os.path.basename(k): v for k, v in hashes.items() if os.path.dirname(k) == "evals" and',
+     'have = {os.path.basename(k): v for k, v in hashes.items() if os.path.dirname(k) == "skill" and', [GE],
+     "gen.py check reads the eval files' hashes from another directory's"),
+    ("kr3_last_k_pooled", "check_k.py", 'cell = [f for f in F if f["k"] == k]', "cell = list(F)", [PU],
+     "each per-k last-statement cell reads the whole family"),
+    ("kr3_last_k_barred", "check_k.py",
+     '    return {**rep, **last_by_k(facts)}, fails\n',
+     '    return {**rep, **last_by_k(facts)}, fails + [f"{x}: off chance" for x, v in last_by_k(facts).items() if '
+     'abs(v[0] - v[1]) > 0.05]\n', [PU], "a per-k last-statement cell off chance by 0.05 fails"),
+    ("kr3_last_k_unwired", "check_k.py", 'rep = _accept(skill, pl, "train", lex, tok, block, chunk=chunk)',
+     'rep = U.accept(skill, pl, "train", lex, tok, block, chunk=chunk)', [GE],
+     "check.json's training balance report without the per-k pairs"),
+    ("kr3_last_k_not_restored", "check_k.py", "    finally:\n        U.balance = _BALANCE\n",
+     "    finally:\n        pass\n", [GE], "gen.py check leaves purity.balance replaced for its caller"),
+    # 2026-12-04 (K round 2, third pass, second round): its verifier's v8 and v2 survivors
+    ("kr3_last_k_fails_dropped", "check_k.py", '    return {**rep, **last_by_k(facts)}, fails\n',
+     '    return {**rep, **last_by_k(facts)}, []\n', [PU],
+     "the balance wrapper drops every purity.balance fail (its verifier's v8)"),
+    ("kr3_evals_rehashed", "check_k.py", "evals_fails(root, strict=False, hashes=h0)",
+     "evals_fails(root, strict=False, hashes=None)", [GE],
+     "gen.py check hashes the eval files a third time (its verifier's v2)"),
 ]
 
 
