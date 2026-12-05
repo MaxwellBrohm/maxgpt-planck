@@ -9,9 +9,9 @@ grid at $FAKE_PAUSE_AT as a STOP or heat pause would, then the final; ok1 leaves
 $FAKE_KCHECK_REFUSE and $FAKE_REFUSE (comma lists) refuse runs in kconfig check and kpreflight; $FAKE_PROBE_FAIL=1
 makes probes.py fail (any other value: only a call whose --ckpt name holds it); $FAKE_PROBE_NO_NAMES and
 $FAKE_PROBE_NO_SPLITS (a --ckpt name substring) make that call write its --out and summary but no --names-out or
---splits-out file. k1read.py gate prints one line and exits with $FAKE_GATE {"KIND" or "KIND RUN": code} (default 0),
-appending a line to --readings on 0 or 1, and exits 2 on a readings file whose last line is torn
-(analyze_k.append_reading's refusal)."""
+--splits-out file; $FAKE_PROBE_NO_SUMMARY (the same) makes it write no summary. k1read.py gate prints one line
+and exits with $FAKE_GATE {"KIND" or "KIND RUN": code} (default 0), appending a line to --readings on 0 or 1, and
+exits 2 on a readings file whose last line is torn (analyze_k.append_reading's refusal)."""
 import glob
 import json
 import os
@@ -120,7 +120,8 @@ def probes():
             with open(args[args.index(flag) + 1], "w") as f:
                 for p in items:
                     f.write(json.dumps({"item": os.path.basename(p), "ckpt": ck, "file": flag}) + "\n")
-    json.dump({"summary": {}, "ckpt": ck}, open(out + ".summary.json", "w"))
+    if not (os.environ.get("FAKE_PROBE_NO_SUMMARY") and os.environ["FAKE_PROBE_NO_SUMMARY"] in ck):
+        json.dump({"summary": {}, "ckpt": ck}, open(out + ".summary.json", "w"))
     return 0
 
 

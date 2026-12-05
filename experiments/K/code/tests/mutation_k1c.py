@@ -33,7 +33,7 @@ N1 = ('        [ -z "$nf" ] || mv "$nf" "$out/k_names.jsonl" || { qlog "K scorin
 S1 = ('        [ -z "$sf" ] || mv "$sf" "$out/k_splits.jsonl" || { qlog "K scoring wrote no k_splits for $name"; '
       'return 1; }\n')
 E1 = ('        mv "$out/k_eval.jsonl.tmp.summary.json" "$out/k_eval.summary.json" && mv "$out/k_eval.jsonl.tmp" '
-      '"$out/k_eval.jsonl"\n')
+      '"$out/k_eval.jsonl" \\\n            || { qlog "K scoring of $name left no k_eval file"; return 1; }\n')
 LN = '                mv "$out/k_names_$b.jsonl.tmp" "$out/k_names_$b.jsonl" &&\n'
 LE = '                mv "$out/k_eval_$b.jsonl.tmp" "$out/k_eval_$b.jsonl" || {'
 FAIL1 = '1) qlog "gate $kind $run FAILED: queue stops for a person"; exit 1 ;;'
@@ -73,9 +73,29 @@ M = [
      "the late row file moved before its names: a cut between is never scored again"),
     ("m3_late_no_cuda", "queue_k.sh", '$PY probes.py --ckpt "$c" --device cuda --names-out',
      '$PY probes.py --ckpt "$c" --names-out', [KQ], "late calls on probes.py's default device, the CPU"),
+    ("m3_late_fh_only", "queue_k.sh", 'k1_*) late="fb_probe" ;;', 'k1_fh_*) late="fb_probe" ;;', [KQ],
+     "only FH runs are scored at the late checkpoints; F0 and FL are not"),
+    ("m3_splits_fh_only", "queue_k.sh", "case $name in k1_*) sf=", "case $name in k1_fh_*) sf=", [KQ],
+     "only FH runs write split rows"),
+    ("m3_late_names_over_final", "queue_k.sh", LN,
+     '                cp "$out/k_names_$b.jsonl.tmp" "$out/k_names.jsonl" &&\n' + LN, [KQ],
+     "a late call's name rows overwrite the final's k_names.jsonl"),
+    ("m3_names_cap_k1_only", "queue_k.sh", 'case " $sets " in *" fb_probe "*) nf=$out/k_names.jsonl.tmp ;; esac',
+     'case $name in k0cap_*|k1_*) nf=$out/k_names.jsonl.tmp ;; esac', [KQ],
+     "a K2 to K5 run whose sets hold fb_probe writes no names"),
+    ("m3_late_empty_ok", "queue_k.sh", '[ -s "$out/k_eval_$b.jsonl" ] && continue',
+     '[ -e "$out/k_eval_$b.jsonl" ] && continue', [KQ], "an empty late row file counts as done"),
+    ("m3_final_mv_unguarded", "queue_k.sh",
+     ' \\\n            || { qlog "K scoring of $name left no k_eval file"; return 1; }', "", [KQ],
+     "a failed move of the final's files falls through to SCORED"),
     # the queue's gate verb (WP6's grammar and exit codes)
     ("m6_gate_no_log", "queue_k.sh", '>> "$OUT/check/gate_$(slug "$kind $run").txt" 2>&1; rc=$?',
      '> /dev/null 2>&1; rc=$?', [KQ], "the gate reader's output kept nowhere"),
+    ("m6_gate_mark_any_run", "queue_k.sh", 'if [ -e "$gm" ]; then',
+     'if ls "$OUT/marks/gate_${kind}_"*passed >/dev/null 2>&1; then', [KQ],
+     "a passed floor gate of one seed skips every later floor gate"),
+    ("m6_gate_log_truncate", "queue_k.sh", '>> "$OUT/check/gate_', '> "$OUT/check/gate_', [KQ],
+     "a rerun gate's output replaces the earlier attempt's"),
     ("m6_gate_rc_ignored", "queue_k.sh", FAIL1, '1) qlog "gate $kind $run FAILED: queue stops for a person" ;;', [KQ],
      "a failed gate lets the plan go on"),
     ("m6_mark_on_fail", "queue_k.sh", FAIL1,

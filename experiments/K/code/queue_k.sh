@@ -117,7 +117,8 @@ score_k() {     # score_k NAME OUT_DIR: SPEC 9's sets on the final checkpoint, F
             2>> "$out/score.err" || { qlog "K scoring failed for $name (see score.err)"; return 1; }
         [ -z "$nf" ] || mv "$nf" "$out/k_names.jsonl" || { qlog "K scoring wrote no k_names for $name"; return 1; }
         [ -z "$sf" ] || mv "$sf" "$out/k_splits.jsonl" || { qlog "K scoring wrote no k_splits for $name"; return 1; }
-        mv "$out/k_eval.jsonl.tmp.summary.json" "$out/k_eval.summary.json" && mv "$out/k_eval.jsonl.tmp" "$out/k_eval.jsonl"
+        mv "$out/k_eval.jsonl.tmp.summary.json" "$out/k_eval.summary.json" && mv "$out/k_eval.jsonl.tmp" "$out/k_eval.jsonl" \
+            || { qlog "K scoring of $name left no k_eval file"; return 1; }
     fi
     if [ -n "$late" ]; then     # outside the final's block: a restart after the final's mv still scores them
         cks=$(ls "$out"/ckpt_*.pt 2>/dev/null | sort | tail -2)

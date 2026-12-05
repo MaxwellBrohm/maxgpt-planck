@@ -18,7 +18,8 @@ BASH = next((b for b in ("/opt/homebrew/bin/bash", "/usr/local/bin/bash", "/bin/
             None)
 pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash >= 4")
 SMI = '#!/bin/bash\ncase "$*" in *temperature*) echo 50 ;; *memory.used*) echo 1000 ;; esac\n'
-RUNS = ("k0_smoke_s200", "k0g_g1_s199", "k0g_g2_s199", "k1_fh_s201", "k0cap_s200", "k1_f0_s201", "k1_fl_s201")
+RUNS = ("k0_smoke_s200", "k0g_g1_s199", "k0g_g2_s199", "k1_fh_s201", "k0cap_s200", "k1_f0_s201", "k1_fl_s201",
+        "k5_x_s201")
 
 
 def env0():
@@ -429,6 +430,10 @@ def _flag(x, f):
     return a[a.index(f) + 1] if f in a[:a.index("--items")] else None
 
 
+def _ckpts(p):
+    return {json.loads(r)["ckpt"] for r in open(p)}
+
+
 def test_k0cap_scores_its_fb_sets_at_the_final_and_the_two_newest_rolling_checkpoints(ctx):
     (ctx["tmp"] / "plan.txt").write_text("train k0cap_s200\n")
     rc, calls, log = run(ctx)
@@ -443,6 +448,7 @@ def test_k0cap_scores_its_fb_sets_at_the_final_and_the_two_newest_rolling_checkp
     assert [_flag(x, "--device") for x in pr] == ["cuda"] * 3
     assert json.load(open(out / "k_eval.summary.json"))["ckpt"] == "final_00007630.pt"
     assert rc == 0, log
+    assert [_ckpts(out / f) for f in ("k_names.jsonl", "k_eval.jsonl")] == [{"final_00007630.pt"}] * 2
     for s in (7344, 7497):
         b = f"ckpt_{s:08d}"
         assert json.load(open(out / f"k_eval_{b}.summary.json"))["ckpt"] == f"{b}.pt"
@@ -451,10 +457,11 @@ def test_k0cap_scores_its_fb_sets_at_the_final_and_the_two_newest_rolling_checkp
     assert (out / "k_names.jsonl").exists() and (out / "SCORED").exists() and not list(out.glob("*.tmp*"))
 
 
-def test_a_k1_run_scores_six_sets_with_names_and_splits_then_fb_probe_late(ctx):
-    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\n")
+@pytest.mark.parametrize("name", ["k1_f0_s201", "k1_fl_s201", "k1_fh_s201"])
+def test_a_k1_run_scores_six_sets_with_names_and_splits_then_fb_probe_late(ctx, name):
+    (ctx["tmp"] / "plan.txt").write_text(f"train {name}\n")
     rc, calls, log = run(ctx)
-    out, pr = ctx["out"] / "k1_fh_s201", _probes(calls)
+    out, pr = ctx["out"] / name, _probes(calls)
     assert _items(pr[0]) == [f"{s}.jsonl" for s in ("k_eval_id", "k_eval_s", "k_eval_ood", "fb_probe", "conflict",
                                                     "k_dev")], log
     assert _flag(pr[0], "--names-out") == str(out / "k_names.jsonl.tmp")
@@ -465,6 +472,17 @@ def test_a_k1_run_scores_six_sets_with_names_and_splits_then_fb_probe_late(ctx):
     assert rc == 0, log
     assert all((out / f).exists() for f in ("k_names.jsonl", "k_splits.jsonl", "k_eval_ckpt_00007344.jsonl",
                                             "k_names_ckpt_00007497.jsonl", "SCORED"))
+    assert [_ckpts(out / f) for f in ("k_names.jsonl", "k_eval.jsonl", "k_splits.jsonl")] == [{"final_00007630.pt"}] * 3
+
+
+def test_a_run_whose_final_sets_hold_fb_probe_writes_names_whatever_its_kind(ctx):
+    """WP3: --names-out whenever the final's sets hold fb_probe (a K5 run here), --splits-out for k1_* runs only."""
+    (ctx["tmp"] / "plan.txt").write_text("train k5_x_s201\n")
+    rc, calls, log = run(ctx)
+    out, pr = ctx["out"] / "k5_x_s201", _probes(calls)
+    assert len(pr) == 1 and "k5.jsonl" in _items(pr[0]) and "fb_probe.jsonl" in _items(pr[0]), log
+    assert _flag(pr[0], "--names-out") == str(out / "k_names.jsonl.tmp") and _flag(pr[0], "--splits-out") is None
+    assert rc == 0 and (out / "k_names.jsonl").exists() and (out / "SCORED").exists()
 
 
 def test_a_k0g_run_is_scored_as_before(ctx):
@@ -534,6 +552,28 @@ def test_a_late_call_that_wrote_no_names_leaves_no_row_file_and_is_made_again(ct
     assert rc == 0 and (out / "k_names_ckpt_00007497.jsonl").exists() and (out / "SCORED").exists()
 
 
+def test_an_empty_late_row_file_is_scored_again(ctx):
+    (ctx["tmp"] / "plan.txt").write_text("train k0cap_s200\n")
+    out = ctx["out"] / "k0cap_s200"
+    rc, calls, log = run(ctx, FAKE_PROBE_FAIL="ckpt_00007344")
+    assert rc == 1 and (out / "k_eval.jsonl").exists(), log
+    (out / "k_eval_ckpt_00007344.jsonl").write_text("")
+    rc, calls2, log = run(ctx)
+    assert [_ck(x) for x in _probes(calls2[len(calls):])] == ["ckpt_00007344.pt", "ckpt_00007497.pt"], log
+    assert rc == 0 and (out / "k_eval_ckpt_00007344.jsonl").stat().st_size > 0
+
+
+def test_a_final_call_that_left_no_summary_stops_unscored_and_is_made_again(ctx):
+    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\n")
+    out = ctx["out"] / "k1_fh_s201"
+    rc, calls, log = run(ctx, FAKE_PROBE_NO_SUMMARY="final")
+    assert rc == 1 and "K scoring of k1_fh_s201 left no k_eval file" in log, log
+    assert len(_probes(calls)) == 1 and not (out / "k_eval.jsonl").exists() and not (out / "SCORED").exists()
+    rc, calls2, log = run(ctx)
+    assert [_ck(x) for x in _probes(calls2[len(calls):])][:1] == ["final_00007630.pt"], log
+    assert rc == 0 and (out / "k_eval.summary.json").exists() and (out / "SCORED").exists()
+
+
 def test_fewer_than_two_rolling_checkpoints_stop_the_queue_unscored(ctx):
     (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\ntrain k1_f0_s201\n")
     rc, calls, log = run(ctx, FAKE_PLAN={"k1_fh_s201": ["ok1"]})
@@ -592,3 +632,24 @@ def test_a_torn_readings_file_makes_the_gate_refuse_and_the_queue_stop(ctx):
     (ctx["out"] / "readings.jsonl").write_text('{"reading": "K0-cap"}\n{"reading": "K1-')
     rc, calls, log = run(ctx)
     assert rc == 1 and "gate k1b  refused (rc 2): queue stops" in log and _trained(ctx) == ["k1_fh_s201.yaml"], log
+
+
+def test_each_floor_gate_has_its_own_mark(ctx):
+    """A passed floor gate at seed 201 never stands in for seed 202's: its failure still stops the queue."""
+    (ctx["tmp"] / "plan.txt").write_text("train k1_f0_s201\ngate floor k1_f0_s201\ntrain k1_fl_s201\n"
+                                         "gate floor k1_f0_s202\ntrain k1_fh_s201\n")
+    rc, calls, log = run(ctx, FAKE_GATE={"floor k1_f0_s202": 1})
+    assert [x["args"][1:4] for x in _gates(calls)] == [["floor", "--run", "k1_f0_s201"],
+                                                       ["floor", "--run", "k1_f0_s202"]], log
+    assert rc == 1 and "gate floor k1_f0_s202 FAILED: queue stops for a person" in log
+    assert _trained(ctx) == ["k1_f0_s201.yaml", "k1_fl_s201.yaml"]
+    assert not (ctx["out"] / "marks" / "gate_floor_k1_f0_s202_passed").exists()
+
+
+def test_a_rerun_gate_appends_to_its_output_file(ctx):
+    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\ngate k1b\n")
+    rc, calls, log = run(ctx, FAKE_GATE={"k1b": 2})
+    assert rc == 1, log
+    rc, calls, log = run(ctx)
+    assert rc == 0, log
+    assert (ctx["out"] / "check" / "gate_k1b_.txt").read_text() == "fake gate k1b None rc 2\nfake gate k1b None rc 0\n"
