@@ -2657,3 +2657,34 @@ queued or run)
     to S021) and the mark SCREENS2 SELECTION DONE. Nothing else: ORDER 2's seed sets follow their own rules.
   A mark recorded in error is never edited or deleted: a dated entry retracts it and the queue stops after the run in
     progress (START MARK (2026-10-12)).
+
+LAUNCH RECORD (2026-12-05 03:42 EST, Claude, the parent session; after the launch, as AMENDMENT BEFORE THE START MARK
+asks; this entry is appended to main after the mark commit, so it is no part of what the queue runs)
+  THE MARK COMMIT. S = 538e59865b27c4e3455f7eb5626eae0d5b411569, committed 2026-12-05 03:39:03 EST by applying the
+    patch the verification entry's recorder prepared, unchanged (test_screens2_kit3.py on the patched tree: 24
+    passed). Its message says nothing was pushed, bundled or launched by it; this entry records what followed.
+  THE LAUNCH CHECKS, each made by the parent session before the mark file was written:
+    (i) The push. Origin's main read 53c9ff2 before it; the push of S to origin's main was accepted as the
+      fast-forward "53c9ff2..538e598" at 03:39:23 EST; origin's main read S after it. A first attempt at 03:39:12
+      failed on a shell quoting error in the parent's own command before it reached the remote; nothing changed.
+    (ii) The bundle. Made in a scratch bare repository that held one ref, refs/heads/main at S. git bundle
+      list-heads printed S and refs/heads/main, on the Mac and again on the PC after the copy. Its sha256 is
+      fa38413e6a3098a7868089070110907b5e7609001ae8c435a9139e9c7088752a (41,496,318 bytes), equal on both machines.
+    (iii) git rev-list --parents -n1 S printed S and L and nothing else: L is S's only parent.
+    (iv) git diff --name-only from the freeze commit to L, and from the freeze commit to S, each printed the five
+      paths the mark quotes and nothing else; from L to S it printed the record, mutants_screens2k.py and
+      test_screens2_kit3.py. The harness, data_prep, tokenizer and corpus tree ids at S equal the kit commit's.
+    (v) The PC. At 03:39:45 EST, before the launch: no qcode clone named by S's first 12 hex digits, no runs
+      directory for this batch, no stop, pause or cancel file, no launch log, the GPU idle (1,103 MiB, 0 %), the
+      runner task Running. The launch was made at 03:39:57. After it: the launch log read "code S in
+      qcode/538e59865b27, plan screens2_select" with S written out in full; the queue log read "2026-12-05 03:40:01
+      queue start: exp SCREENS2, plan screens2_select.txt (sha256 5085bb660c2f094e), code commit" and S in full;
+      the clone's HEAD was S; the queue then waited for the mark.
+    All five passed.
+  THE MARK FILE. Written on the PC at 03:40:13 EST, after the five checks and after the mark entry's commit and
+    push. The queue logged that it had seen the mark at 03:41:01 and started ORDER 1's first run,
+    s009_qkshare_g0.5_s1, at 03:41:04. At 03:41:23 that run was training (step 130). No value of any batch 2 run
+    has been read.
+  NO RULE CHANGES. FIXED's sentence on the launch commit and PC PLAN step 5's wording stand as the amendment
+    corrected them; nothing in this entry changes a rule.
+  NOT DONE BY THIS ENTRY: no reading and no result. Its own pin test is owed with the next recorded entry.
