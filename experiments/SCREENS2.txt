@@ -2216,3 +2216,70 @@ after Max's sight of S021 and of the hours, quoted below; the freeze that the he
     amendment, recorded before any run or value it affects (as C9's deviations).
   NOT DONE BY THIS ENTRY: the FIXED log (its own entry), START MARK (2)'s ORDER 0 entry, START MARK (3)'s independent
     verify, the start mark; no batch 2 run is queued.
+
+FIXED, BATCH 2 PARAMETERS (2026-12-05 00:47 EST, Claude; B9 and ORDER 0's "the FIXED log written"; before any batch 2
+run: no batch 2 run has been queued or run; written after FREEZE
+(674ea62d8795afbdeb0431431ce218d6cacde3b7), on that commit's tree)
+  E2 results.json sha256 b08062c8b8778796f6bdaf086684fd254e4f751f814df26fcfa152c995d509ea: stage_C lrs.pick
+    [0.003, 1.0]. E3 results.json sha256 1f017ecb1e6d14dd4f676c90ca703c20e9395b217fc841f83fffcb93e57994a2:
+    e2_recheck CONFIRM, lr5_for_screens [0.003, 1.0], u 1.3533 (ub80_df7). screens_lib.params() pins both (B1:
+    SCREENS FIXED and FIXED REFILL, refilled here unchanged).
+  LR5 = (eta_5 3e-3, r_5 1): optim.lr = embed_lr = scalar_lr = 3e-3 at g = 1. B = 7,630 steps x 32,768 =
+    250,019,840 slots; warmup 76, decay from 6,104 (B1).
+  E3 PART 3 results_part3.json sha256 17b1614d0e0f26337c9e39cf7f91a7e5057c0155c84c110d9dc6f0ccd32bb71c: NEW INIT's
+    sqrt(2) x sigma_init, df 4 (B4 (2)). E3 PART 4d results_part4d.json sha256
+    8a2afd7daed170f2ebef4a9723a4dfe42f9e02aebf2b6d4e93b0e2190e3afb57: B6's SDs.
+  k 5 in every class, seeds 101 to 105 (look 1); 106 to 110 only by the SEQUENTIAL RULE (B4 (1), (5)); g-checks at
+    seed 1, g 0.5 / 1 / 2 x LR5 (B3). Each arm's g pick is recorded by the selection result entry, before its seeds.
+  Tokenizer tokenizer/v0/tok_v0_8k.json 078b24c4b0755d81985ebc122e912d7c70ff204d335519721235a405756fcfb5; IND file
+    experiments/screens/ind_v0_8k.json 0eafbca2eb050958f48add5a6271d053a16c5f57d211ae894ccc0dec85fdc338;
+    configs/screens_base.yaml 2fcfd0fc02ea1924db97b7a3fc607e99c5e02fc7b0ed2e6503358180e3f92e99; E2 base5m.yaml
+    070d32cd1985d4285ae0104ba9b21b415e00ec314f16b060c1ec013d3eface02 and engine.yaml
+    c95b65f9d796c497b735dc53cc00c6588c0c016025e711b0a481488e728269a4 (the starter mix and every engine flag at E2's
+    FIXED 1 values, as batch 1).
+    Data and eval sets (E2 base5m.yaml's provenance pins, unchanged since batch 1; the PC's preflight.py checks each
+    hash against its file per run): shard manifest data/shards/starter_v0_8k/manifest.json sha256
+    23647db746de12075cdd96929f004e41c1a5b1ed5ab7bb57b1ccef090ef41344 (equal to the committed copy
+    data_prep/stats/starter_v0_8k/manifest.json); tokenizer manifest tokenizer/v0/tok_v0_manifest.json
+    0260aad9f6c938a7a979af6bfd9b72f48ca7d00364cdd82ed86d51ff7c1713f4; eval sets data/evalsets/v0 evalset_sha256
+    fe1b55bbe3612d0c968934cbad831a17fd3d73d84aa8f1b7cb2f4523cf4d505b, evalset_manifest_sha256
+    b28e4cc445582cefaee5e6638586903899bbc5eefce9059d081332eb6b41afe2. RECHECKED at the freeze commit's tree on the
+    Mac: the tokenizer manifest against its file; the shard manifest pin against the committed copy above; the eval
+    manifest pin against the committed copy data_prep/stats/evalsets_v0/manifest.json, whose "evalset_sha256" field
+    is the evalset_sha256 above. The PC's data/shards and data/evalsets files are not on the Mac, so those three
+    values were checked against committed copies only; checking them against the PC's files is START MARK (3)'s.
+  Code at the freeze commit (as git tree ids, in place of C9's per-file .py sha256s: one id covers every file of its
+    directory, .py or not, and is what the kit's A and C results are tied to): harness tree
+    a2fc1d940c9f912a2e1fbf5ab197b0d24f85b41c, data_prep 307117591dcb88bea0b359fc1e7a28463399ccb0, tokenizer
+    f90a86b9e2d17b5ea4a365f6c2d095e84e11d3d3, corpus 955b979d67d347393d9272e2ecdd5e0021527247 (git rev-parse
+    <commit>:<dir>), each equal to fe11516's, the commit the 5070 kit ran (KIT RESULTS, SETTINGS AND HOURS
+    (2026-12-02): A, the CUDA flag-off parity against 77ab43f, PASS). CHECKED at the freeze commit: all four equal
+    fe11516's, so the kit's A and C results cover this code and the kit does not run again.
+  LAUNCH CODE. This entry cannot name the commit the queue will run, and the start mark names it. The launch code is
+    the tree of the freeze commit 674ea62d8795afbdeb0431431ce218d6cacde3b7 for every executed path (harness/,
+    data_prep/, tokenizer/, corpus/, experiments/screens outside tests/, the E2 and E3 files it reads, every batch 2
+    config, plan and setting). Every later commit before the start mark changes only experiments/SCREENS2.txt
+    (append-only) and the tests and mutant lists under experiments/screens/tests/ that pin its entries; START MARK
+    (3)'s verifier checks that the diff from the freeze commit to the commit the start mark names touches only those
+    paths.
+  Engine settings (ENGINE2, logged): v8 (micro 8 x accum 2, own BASE base2v8) for S012 top, S013 hc4, S016 mos, S019
+    ac and acd; m8 (mask engine, micro 8 x accum 2, own BASE base2m8) for S021 path; every other arm at BASE's varlen
+    micro 16. Eager everywhere (ENGINE), train.compile false.
+  Configs: 59 (base2_s101 to base2_s105 and 18 arms x 3 g-checks), each passing screens2.py check (59 lines "ok",
+    rc 0, at the freeze commit's tree); their digest
+    e40bd9fb1bd3a83abd3a9111b6a0b00c8ef3f19bebd6782a65c3d930e62b87ea, by this recipe: take the 59 files (git ls-files
+    experiments/screens/configs2/base2_s10?.yaml and experiments/S009_* to S021_*/configs/*.yaml, prereg.yaml
+    excluded), sort them by repo-relative path, write each file's sha256 as 64 lowercase hex characters, join them
+    with no separator and no trailing newline, and take the sha256 of that ASCII string. (Not batch 1's recipe,
+    "one per line", SCREENS.txt VERIFICATION OF ORDER 0 (2).) 14 prereg.yaml files, not in the digest.
+    The seed-set, own-BASE and look-2 configs are written by screens2.py seeds and look2 after the picks.
+  Smoke lines: BATCH 2 CODE AND SMOKES (2026-10-12) for S009 to S018 and base2, base2v8; KIT RESULTS, SETTINGS AND
+    HOURS (2026-12-02) for S019, S020, S017's switch, S021 and base2m8.
+  Not fixed here, by design: the g picks (selection), the look-2 extensions (look-1 entries), the pooled SIA check's
+    bound and df_eff (computed from the actual pool, POOLED SIA CHECK ACROSS LOOKS).
+  Every value above was recomputed at the freeze commit's tree by this step and equals its draft; the draft gave
+    seven file sha256s and the digest by their first 16 hex characters and three tree ids by their first 8, written
+    out in full here. test_screens2_kit3.py's test_fixed_entry recomputes the file hashes, the harness tree id and
+    the digest from the files and runs screens2.py check; test_fixed_on_the_whole_tree recomputes all four tree ids
+    and the two committed manifest copies on a whole tree (it skips in a mutation scratch copy, which holds only part
+    of data_prep, tokenizer and corpus).
