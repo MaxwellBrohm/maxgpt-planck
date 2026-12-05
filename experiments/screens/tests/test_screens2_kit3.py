@@ -1095,3 +1095,113 @@ def test_verification_entry():
                      "START MARK (3)'s verify included; START MARK (4) MET; (13), the start mark, follows, naming the "
                      "commit that adds this entry (L).") == 1
     assert "NOT CONFIRMED" not in sec.split("VERDICT:", 1)[1]
+
+
+# ---------------------------------------------------------------- BATCH 2 START MARK (2026-12-05)
+PRE_MARK_SHA = "62342d8d19e2c410218699d45edb047e293e37236e7f1740d59ea2a4cf8e93a1"   # SCREENS2.txt at L
+MARK = "BATCH 2 START MARK (2026-12-05, "
+LAUNCH_SHA = "cf7cf541ac561322abebdde8e9ac022fdfd2052b"   # L, the commit that adds VERIFICATION OF ORDER 0
+
+
+def test_start_mark():
+    """BATCH 2 START MARK (2026-12-05), START MARK (2026-10-12)'s mark: the file before it is the file at L
+    (append-only); no clock time in the entry; Max's Q5 answer on one line, as START MARK has it; L's full sha and its
+    quoted name-only diff from the freeze commit, every path the record or a test; the five entries it names, each with
+    its time and commit as the record has them; START MARK (1) to (4), each HOLDS with its pointer; the mark commit S;
+    the launch checks; what the mark permits, against the plan; the retraction rule."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + MARK)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_MARK_SHA
+    raw = entry_at(MARK)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    assert re.search(r"\b\d\d:\d\d\b", raw.split("\n  ", 1)[0]) is None          # the header carries no clock time
+    assert sec.startswith(MARK + "recorded by Claude under START MARK (2026-10-12), on Max's Q5 answer; the commit "
+                          "that adds this entry carries the time; nothing is pushed, bundled or launched by this "
+                          "entry, and no batch 2 run has been queued or run)")
+    # Max's answer, on one line, equal to START MARK's
+    assert f'\n    "{MAX_Q5}". START MARK lets Claude record this mark itself' in raw
+    assert f'verbatim: "{MAX_Q5}")' in head and sec.count(MAX_Q5) == 1
+    # L and its diff
+    vt = re.search(re.escape(VERIFY) + r"(\d\d:\d\d) EST", head)[1]
+    m = re.search(r"L = ([0-9a-f]{40}), the commit that adds VERIFICATION OF ORDER 0 \(START MARK \(3\)\) \(2026-12-05 "
+                  r"(\d\d:\d\d) EST\)\. git diff --name-only 674ea62 L, its whole output:", sec)
+    assert m and m[1] == LAUNCH_SHA and m[2] == vt and sec.count(m[1]) == 1
+    listed = re.findall(r"^      (\S+)$", raw.split("its whole output:\n", 1)[1].split("\n    Every path", 1)[0], re.M)
+    assert listed and listed == sorted(listed) and listed[0] == PRE_MARK_PATHS[0]
+    assert all(p == PRE_MARK_PATHS[0] or p.startswith(PRE_MARK_PATHS[1]) for p in listed), listed
+    assert len(listed) == len(raw.split("its whole output:\n", 1)[1].split("\n    Every path", 1)[0].splitlines())
+    # the entries it names, with their times and commits
+    times = {t: re.search(re.escape(t) + r" \(2026-12-05 (\d\d:\d\d) EST", head)[1]
+             for t in ("FREEZE", "FIXED, BATCH 2 PARAMETERS", "ORDER 0 MET", AMEND.split(" (")[0])}
+    for t, sha in (("FREEZE", FREEZE_SHA), ("FIXED, BATCH 2 PARAMETERS", FIXED_SHA), ("ORDER 0 MET", VERIFIED_SHA),
+                   (AMEND.split(" (")[0], AMENDED_SHA)):
+        assert sec.count(f"{t} (2026-12-05 {times[t]} EST), {sha};") == 1, t
+    assert sec.count(f"VERIFICATION OF ORDER 0 (START MARK (3)) (2026-12-05 {vt} EST), L.") == 1
+    # START MARK (1) to (4)
+    four = sec.split("START MARK (1) TO (4), EACH WITH ITS POINTER", 1)[1].split(" THE MARK COMMIT.", 1)[0]
+    heads = ("(1) frozen, OPEN (a) to (d) closed, committed,", "(2) every ORDER 0 precondition met and logged",
+             "(3) an independent agent's check against the committed tree and the PC,",
+             "(4) no E4 no-signal pause and no unresolved FLAG in force:")
+    pos = [four.find(" " + h) for h in heads]
+    assert -1 not in pos and pos == sorted(pos) and four.count(": HOLDS.") == 4
+    for i, p in enumerate(pos):
+        item = four[p:pos[i + 1] if i < 3 else len(four)]
+        assert item.count(": HOLDS.") == 1 and "OWED" not in item and "NOT" not in item, heads[i]
+    assert "VERDICT: CONFIRMED." in " ".join(entry_at(VERIFY).split())
+    for d in ("FREEZE, 674ea62; CHANGES AFTER CRITIQUE (ROUND 9), 6dff451, CLEAN with \"OPEN (c): CLOSED\";",
+              "ORDER 0 MET, 520d3ea: (1) to (12) MET, each with its evidence; (13) is this entry.",
+              "VERIFICATION OF ORDER 0 (START MARK (3)), L: CONFIRMED;",
+              "the amendment (5fafd62) answered it, and the repeated check CONFIRMED it.",
+              "ORDER 0 MET's START MARK (4) block;", "no later entry raises a FLAG."):
+        assert four.count(d) == 1, d
+    assert "\"OPEN (c): CLOSED\"" in head and "ORDER 0 MET's START MARK (4) block;" in sec
+    # the mark commit and the launch checks
+    for d in ("The commit that adds this entry (S) has L as its only parent and adds only this entry and its pins "
+              "(test_screens2_kit3.py's test_start_mark; mutants_screens2k.py k_sm_*).",
+              "The bundle's refs/heads/main is S, so the queue runs S, whose executed tree is L's and the freeze "
+              "commit's.", "say \"the launch commit\", L and S are the same executed tree.",
+              "If any of them fails, no mark file is written and a dated entry says why."):
+        assert sec.count(d) == 1, d
+    plan = open(os.path.join(L.HERE, "plans2", "screens2_select.txt"), encoding="utf-8").read().splitlines()
+    plan = [x for x in plan if x.strip() and not x.startswith("#")]
+    wm = re.match(r"^wait_mark SCREENS2 (.+)$", plan[0])[1]
+    assert sec.count(f"launch checks (i) to (v) before it writes marks/{wm.replace(' ', '_')} on the PC, and records "
+                     "them with their outputs in a dated entry after the launch.") == 1
+    assert "LAUNCH CHECKS, each made by the parent session before the mark file" in " ".join(entry_at(AMEND).split())
+    # what the mark permits
+    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+           if x.strip() and not x.startswith("#")][0]
+    ntrain = sum(1 for x in plan if x.startswith("train "))
+    assert plan[-1] == "mark SCREENS2 SELECTION DONE" and ntrain == len(plan) - 2
+    assert sec.count(f"The queue's ORDER 1, selection at seed 1: plans2/CURRENT2 {cur}, whose first line waits for "
+                     f"{wm}, then its {ntrain} train lines (every arm's g-check in the registry's order, S009 to "
+                     f"S021) and the {plan[-1]}. Nothing else: ORDER 2's seed sets follow their own rules.") == 1
+    assert sec.endswith("A mark recorded in error is never edited or deleted: a dated entry retracts it and the queue "
+                        "stops after the run in progress (START MARK (2026-10-12)).")
+
+
+def test_start_mark_in_git():
+    """Where the tree is a git checkout holding L: the file at L is the file before the mark (so the sha the mark
+    names is the commit it describes), L is HEAD or HEAD's only parent, and git diff --name-only 674ea62 L is exactly
+    the list the mark quotes. Skips in an export or a mutation scratch copy."""
+    import subprocess
+    import pytest
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(*a):
+        return subprocess.run(["git", "-C", K.ROOT, *a], capture_output=True, text=True, env=env)
+    raw = entry_at(MARK)
+    lsha = re.search(r"L = ([0-9a-f]{40}),", " ".join(raw.split()))[1]
+    top = git("rev-parse", "--show-toplevel")
+    if top.returncode or os.path.realpath(top.stdout.strip()) != os.path.realpath(K.ROOT) or \
+            git("cat-file", "-e", lsha + "^{commit}").returncode:
+        pytest.skip("no repository with L at this tree")
+    at_l = subprocess.run(["git", "-C", K.ROOT, "show", f"{lsha}:experiments/SCREENS2.txt"], capture_output=True,
+                          env=env).stdout
+    assert hashlib.sha256(at_l).hexdigest() == PRE_MARK_SHA
+    head = git("rev-parse", "HEAD").stdout.strip()
+    parents = git("rev-list", "--parents", "-n1", "HEAD").stdout.split()[1:]
+    assert head == lsha or parents == [lsha], (head, parents)
+    listed = re.findall(r"^      (\S+)$", raw.split("its whole output:\n", 1)[1].split("\n    Every path", 1)[0], re.M)
+    assert git("diff", "--name-only", FREEZE_SHA, lsha).stdout.split() == listed

@@ -2612,3 +2612,48 @@ model)
   TESTS  test_screens2_kit3.py's test_verification_entry pins this entry: the verdicts, both verifiers' commits and
     PC read times, the counts, the notes' dispositions; mutants_screens2k.py k_vf_* (k_fx_digest retargeted first:
     this entry's digest made its anchor occur twice).
+
+BATCH 2 START MARK (2026-12-05, recorded by Claude under START MARK (2026-10-12), on Max's Q5 answer; the commit that
+adds this entry carries the time; nothing is pushed, bundled or launched by this entry, and no batch 2 run has been
+queued or run)
+  MAX'S ANSWER. Q5 of 2026-10-12, as START MARK (2026-10-12) records it, verbatim:
+    "Yes, you can sign it off (Recommended)". START MARK lets Claude record this mark itself when its four conditions
+    hold; they hold (below).
+  THE LAUNCH COMMIT. L = cf7cf541ac561322abebdde8e9ac022fdfd2052b, the commit that adds VERIFICATION OF
+    ORDER 0 (START MARK (3)) (2026-12-05 02:58 EST). git diff --name-only 674ea62 L, its whole output:
+      experiments/SCREENS2.txt
+      experiments/screens/tests/mutants_screens2d.py
+      experiments/screens/tests/mutants_screens2k.py
+      experiments/screens/tests/mutation_screens2.py
+      experiments/screens/tests/test_screens2_kit3.py
+    Every path is experiments/SCREENS2.txt or under experiments/screens/tests/, so for every executed path L's tree is
+    the freeze commit's.
+  THE ENTRIES IT NAMES. FREEZE (2026-12-05 00:46 EST), 674ea62d8795afbdeb0431431ce218d6cacde3b7; FIXED, BATCH 2
+    PARAMETERS (2026-12-05 00:47 EST), af07abcf9649f2d41a79f2c67931984c27eba98a; ORDER 0 MET
+    (2026-12-05 00:49 EST), 520d3ea779fccffd5ed9fb98c1d077e8da4df226; AMENDMENT BEFORE THE START MARK: THE LAUNCH
+    COMMIT AND THE BUNDLE (2026-12-05 02:18 EST), 5fafd621e5752e3b66c72878b25a42299c80f35f; VERIFICATION OF ORDER 0
+    (START MARK (3)) (2026-12-05 02:58 EST), L.
+  START MARK (1) TO (4), EACH WITH ITS POINTER
+    (1) frozen, OPEN (a) to (d) closed, committed, every HIGH and MEDIUM finding of rounds 1 to 9 fixed or answered
+      in a dated entry and inside (3)'s check: HOLDS. FREEZE, 674ea62; CHANGES AFTER CRITIQUE (ROUND 9), 6dff451,
+      CLEAN with "OPEN (c): CLOSED"; the verification's item (1).
+    (2) every ORDER 0 precondition met and logged in a dated entry with its evidence: HOLDS. ORDER 0 MET, 520d3ea:
+      (1) to (12) MET, each with its evidence; (13) is this entry.
+    (3) an independent agent's check against the committed tree and the PC, CONFIRMED in a dated entry: HOLDS.
+      VERIFICATION OF ORDER 0 (START MARK (3)), L: CONFIRMED; finding 1 reopened ORDER 0 (8) and the step 4 verify
+      gate, the amendment (5fafd62) answered it, and the repeated check CONFIRMED it.
+    (4) no E4 no-signal pause and no unresolved FLAG in force: HOLDS. ORDER 0 MET's START MARK (4) block; both
+      verifiers' PC reads (01:42 and 02:54:52 to 02:55:00 EST): no ~/planck/runs/SCREENS2, no STOP or PAUSE file;
+      no later entry raises a FLAG.
+  THE MARK COMMIT. The commit that adds this entry (S) has L as its only parent and adds only this entry and its pins
+    (test_screens2_kit3.py's test_start_mark; mutants_screens2k.py k_sm_*). The bundle's refs/heads/main is S, so
+    the queue runs S, whose executed tree is L's and the freeze commit's. Where FRESH BASE RUNS, ORDER 0 (5) and WHO
+    RUNS 106-110 say "the launch commit", L and S are the same executed tree.
+  LAUNCH CHECKS. The parent session makes the AMENDMENT BEFORE THE START MARK's launch checks (i) to (v) before it
+    writes marks/SCREENS2_PRECONDITIONS_OK on the PC, and records them with their outputs in a dated entry after the
+    launch. If any of them fails, no mark file is written and a dated entry says why.
+  WHAT THE MARK PERMITS. The queue's ORDER 1, selection at seed 1: plans2/CURRENT2 screens2_select, whose first line
+    waits for SCREENS2 PRECONDITIONS OK, then its 54 train lines (every arm's g-check in the registry's order, S009
+    to S021) and the mark SCREENS2 SELECTION DONE. Nothing else: ORDER 2's seed sets follow their own rules.
+  A mark recorded in error is never edited or deleted: a dated entry retracts it and the queue stops after the run in
+    progress (START MARK (2026-10-12)).

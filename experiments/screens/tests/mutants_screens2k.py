@@ -3,13 +3,15 @@ test_screens2_kit3.py's test_freeze_entry, test_fixed_entry and test_order0_entr
 (the spec's -k), and three edits of files the tests hash (a config, a harness file, the boot script). Then k_am_*:
 the AMENDMENT BEFORE THE START MARK (2026-12-05), each pin of test_launch_amendment and the script and plan lines it
 reads, and test_order0_entry's count of the list as ORDER 0 MET wrote it. Then k_vf_*: the VERIFICATION OF ORDER 0
-(START MARK (3)) (2026-12-05), each pin of test_verification_entry. Read by mutation_screens2.py after
+(START MARK (3)) (2026-12-05), each pin of test_verification_entry. Then k_sm_*: the BATCH 2 START MARK
+(2026-12-05), each pin of test_start_mark. Read by mutation_screens2.py after
 MUTANTS_SCREENS2J; each must make its test fail."""
 S2T = "experiments/SCREENS2.txt"
 TK = "test_screens2_kit3.py::"
 FZ, FX, O0 = TK + "test_freeze_entry", TK + "test_fixed_entry", TK + "test_order0_entry"
 AM = TK + "test_launch_amendment"
 VF = TK + "test_verification_entry"
+SM = TK + "test_start_mark"
 MUTANTS_SCREENS2K = [
     ('k_fz_before_edited', S2T,
      "S021, PaTH, joined 2026-10-19 under Max's delegation of 2026-10-06",
@@ -397,4 +399,74 @@ MUTANTS_SCREENS2K = [
     ('k_vf_o0_count_filter', 'experiments/screens/tests/test_screens2_kit3.py',
      '("k_am_", "k_vf_", "k_sm_")',
      '("k_am_", "k_sm_")', O0),
+    # k_sm_*: BATCH 2 START MARK (2026-12-05), each pin of test_start_mark
+    ('k_sm_before_edited', S2T,
+     'so a split would stop the launch.',
+     'so a split would stop a launch.', SM),
+    ('k_sm_header_time', S2T,
+     'adds this entry carries the time; nothing is pushed',
+     'adds this entry carries the time 03:20 EST; nothing is pushed', SM),
+    ('k_sm_q5_corrected', S2T,
+     '"Yes, you can sign it off (Recommended)". START MARK lets',
+     '"Yes, you can sign it off". START MARK lets', SM),
+    ('k_sm_q5_wrapped', S2T,
+     '    "Yes, you can sign it off (Recommended)". START MARK lets',
+     '    "Yes, you can sign it off\n    (Recommended)". START MARK lets', SM),
+    ('k_sm_l_sha', S2T,
+     'L = cf7cf541ac561322abebdde8e9ac022fdfd2052b, the commit',
+     'L = cf7cf541ac561322abebdde8e9ac022fdfd2052c, the commit', SM),
+    ('k_sm_vtime', S2T,
+     '(START MARK (3)) (2026-12-05 02:58 EST). git diff',
+     '(START MARK (3)) (2026-12-05 02:59 EST). git diff', SM),
+    ('k_sm_diff_extra', S2T,
+     '      experiments/screens/tests/test_screens2_kit3.py\n    Every path',
+     '      experiments/screens/tests/test_screens2_kit3.py\n      harness/arch2.py\n    Every path', SM),
+    ('k_sm_freeze_sha', S2T,
+     'EST), 674ea62d8795afbdeb0431431ce218d6cacde3b7; FIXED, BATCH 2',
+     'EST), 674ea62d8795afbdeb0431431ce218d6cacde3b8; FIXED, BATCH 2', SM),
+    ('k_sm_fixed_time', S2T,
+     'PARAMETERS (2026-12-05 00:47 EST), af07abcf',
+     'PARAMETERS (2026-12-05 00:48 EST), af07abcf', SM),
+    ('k_sm_amend_sha', S2T,
+     '(2026-12-05 02:18 EST), 5fafd621e5752e3b66c72878b25a42299c80f35f;',
+     '(2026-12-05 02:18 EST), 5fafd621e5752e3b66c72878b25a42299c80f35e;', SM),
+    ('k_sm_item_owed', S2T,
+     'no unresolved FLAG in force: HOLDS.',
+     'no unresolved FLAG in force: OWED.', SM),
+    ('k_sm_item3_pointer', S2T,
+     '(START MARK (3)), L: CONFIRMED;',
+     '(START MARK (3)), L: FINDINGS 1;', SM),
+    ('k_sm_o0_pointer', S2T,
+     'ORDER 0 MET, 520d3ea:\n      (1) to (12) MET,',
+     'ORDER 0 MET, 520d3ea:\n      (1) to (11) MET,', SM),
+    ('k_sm_only_parent', S2T,
+     '(S) has L as its only parent',
+     '(S) has L as its first parent', SM),
+    ('k_sm_bundle', S2T,
+     "The bundle's refs/heads/main is S, so\n    the queue runs S,",
+     "The bundle's refs/heads/main is L, so\n    the queue runs S,", SM),
+    ('k_sm_same_tree', S2T,
+     'L and S are the same executed tree.',
+     'L is the executed tree.', SM),
+    ('k_sm_mark_file', S2T,
+     'writes marks/SCREENS2_PRECONDITIONS_OK on the PC',
+     'writes marks/SCREENS2_START_OK on the PC', SM),
+    ('k_sm_fails', S2T,
+     'If any of them fails, no mark file is written and a dated entry says why.',
+     'If any of them fails, a dated entry says why.', SM),
+    ('k_sm_ntrain', S2T,
+     'then its 54 train lines',
+     'then its 55 train lines', SM),
+    ('k_sm_order2', S2T,
+     "Nothing else: ORDER 2's seed sets follow their own rules.",
+     "ORDER 2's seed sets follow at once.", SM),
+    ('k_sm_retract', S2T,
+     'progress (START MARK (2026-10-12)).',
+     'progress.', SM),
+    ('k_sm_plan_train_added', 'experiments/screens/plans2/screens2_select.txt',
+     'mark SCREENS2 SELECTION DONE',
+     'train s009_qkshare_g0.5_s1\nmark SCREENS2 SELECTION DONE', SM),
+    ('k_sm_o0_count_filter', 'experiments/screens/tests/test_screens2_kit3.py',
+     '("k_am_", "k_vf_", "k_sm_")',
+     '("k_am_", "k_vf_")', O0),
 ]
