@@ -393,6 +393,11 @@ def test_a_look2_nominate_is_labelled_while_holm_waits(tmp_path, monkeypatch):
         put(runs, f"s010_relu2_g1_s{s}", 0.0, i + 8, "c2")
     o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
     assert o["contrasts"]["S010"]["verdict"] == "TIE" and o["holm_withheld"]["look2_notes"] == {}
+    # critique round 9, LOW-2: a look-2 INCONCLUSIVE carries no label (look-2 arm seeds 0.02 worse, built from runs)
+    for i, s in enumerate(R.SEEDS_L2):
+        put(runs, f"s010_relu2_g1_s{s}", 0.02, i + 8, "c2")
+    o = Z.look2(runs, {**rec, "contrasts": {c: r for c, r in rec["contrasts"].items() if c != "S009"}}, E3, P3)
+    assert o["contrasts"]["S010"]["verdict"] == "INCONCLUSIVE" and o["holm_withheld"]["look2_notes"] == {}
     # critique round 8, LOW-2: a look-2 REJECT carries no label either (C7's verdict stubbed: under this fixture's noise
     # no all-positive look-1 split is INCONCLUSIVE, so a natural look-2 REJECT of an extended contrast is not built here)
     monkeypatch.setattr(Z.A2.A, "arm_verdict", lambda r: ("REJECT", []))
