@@ -2408,3 +2408,100 @@ read 2026-12-05)
     the one the bundle carries.
   TESTS  test_screens2_kit3.py: test_freeze_entry, test_fixed_entry, test_fixed_on_the_whole_tree and
     test_order0_entry; tests/mutants_screens2k.py: 53 mutants, read by mutation_screens2.py after list J.
+
+AMENDMENT BEFORE THE START MARK: THE LAUNCH COMMIT AND THE BUNDLE (2026-12-05 02:18 EST, Claude; START MARK (3)'s
+finding answered before the start mark; before any batch 2 value: no batch 2 run has been queued or run; the
+amendment's substance is the parent session's, decided 2026-12-05; this step did not contact the PC, queued nothing,
+launched nothing and scored no model)
+  THE VERIFY. START MARK (3)'s independent verify of 520d3ea779fccffd5ed9fb98c1d077e8da4df226 (an agent that wrote
+    none of FREEZE, FIXED or ORDER 0 MET; the tree from its export of that commit; the PC read by read-only scripts on
+    2026-12-05 from 01:42:19 to 01:42:27 and from 01:45:40 to 01:45:41 EST): FINDINGS 1. Every ORDER 0 precondition
+    (1) to (12) MET and (13), the start mark, correctly OWED; every PC PLAN step 4 gate MET except "START MARK (3)'s
+    independent verify, CONFIRMED", NOT CONFIRMED by finding 1; START MARK (4) MET. Its PC facts (01:42): no
+    ~/planck/runs/SCREENS2; no STOP, PAUSE, boot.d/STOP, boot.d/screens.STOP, boot.d/screens2.STOP, NO_BOOT_RESUME or
+    screens2_waiter.CANCEL; the GPU idle; the only queue process queue_runner.py; boot.d/45_screens2.sh 9,900 bytes,
+    mode 755, its sha256 the tree's, its dry run rc 0; the shard and eval manifests and every eval file equal to
+    their pins; no planck_screens2.bundle in planck-kit yet. Its counts and runs are quoted by the VERIFICATION OF
+    ORDER 0 entry.
+  FINDING 1, IN FULL. "The launch commit is unchecked, and the registered bundle step would launch the wrong code."
+    It reopens ORDER 0 (8)'s LAUNCH CODE clause and the step 4 gate "START MARK (3)'s verify". FIXED's LAUNCH CODE
+    asks START MARK (3)'s verifier to check the diff from the freeze commit to the commit the start mark names, and
+    PC PLAN step 5 reads "git bundle create planck-kit/planck_screens2.bundle main". What is wrong: the commit the
+    start mark names does not exist until after that verify, so no verifier can make that check. What step 5 would
+    do as written: in this repository the local branch main is 68588f4 (2026-11-03, no plans2/), so the launch
+    refuses; read as origin's main it is 53c9ff2, whose analyze2.py differs from the freeze tree, so it is not the
+    launch code, and on the PC ~/planck/qcode/53c9ff2cac9f already exists (Track K's clone, with its own
+    planck_root), so launch_screens2.sh would skip the clone and run batch 2 from it; and ORDER 0 MET's rule, that the
+    commit the start mark names is the one the bundle carries, would be met by naming 53c9ff2, against LAUNCH CODE.
+    The verifier's fix: before the start mark, a dated amendment that moves main to the launch commit (a fast-forward
+    of 53c9ff2) and bundles that, checks that git bundle list-heads shows refs/heads/main equal to the commit the mark
+    names, and makes the start mark entry quote git diff --name-only 674ea62 <launch>, which must list only
+    experiments/SCREENS2.txt and experiments/screens/tests/. The diff from 674ea62 to 520d3ea is already within those
+    paths; a short re-check of this one item closes it.
+  CHECKED BY THIS STEP before recording it (the committed tree at 520d3ea, no PC): FIXED's LAUNCH CODE and PC PLAN
+    step 5 read as the finding quotes them; launch_screens2.sh takes REF from git bundle list-heads refs/heads/main,
+    clones the bundle into ~/planck/qcode/<first 12 hex of REF> only when that directory holds no .git, then checks
+    out REF and runs that clone's screens2_waiter.sh; queue_screens2.sh logs "code commit" as that clone's HEAD. The
+    local branch main is 68588f4, with no experiments/screens/plans2/; it is an ancestor of origin's main (49 commits
+    behind 53c9ff2), not a diverged branch. git diff --name-only 53c9ff2 674ea62 lists experiments/screens/analyze2.py
+    among the executed paths. 53c9ff2 is an ancestor of 520d3ea. The finding holds.
+  THE AMENDMENT (the parent session's, 2026-12-05, before any batch 2 run)
+    NAMES. L, "the launch commit": the commit the start mark entry names, which is the last commit before the mark
+      (the commit that adds the VERIFICATION OF ORDER 0 entry). S, "the mark commit": the commit that adds the start
+      mark entry and its pins; its only parent is L. A commit cannot name its own hash, so the mark names L, never S.
+    WHAT THE QUEUE RUNS. The bundle's refs/heads/main is S, so the queue's log line "code commit" reads S. For every
+      executed path S's tree is the freeze commit's (674ea62d8795afbdeb0431431ce218d6cacde3b7): git diff --name-only
+      674ea62 S lists only experiments/SCREENS2.txt and files under experiments/screens/tests/.
+    WHAT THE START MARK ENTRY CARRIES. L's full sha; the output of git diff --name-only 674ea62 L, quoted, which must
+      list only experiments/SCREENS2.txt and files under experiments/screens/tests/; and the statement that S adds
+      only the mark entry and its pins.
+    SUPERSEDED. FIXED's LAUNCH CODE sentence "START MARK (3)'s verifier checks that the diff from the freeze commit to
+      the commit the start mark names touches only those paths" asked for a check no verifier could make before the
+      mark existed. In its place: the independent re-check confirms the diff from the freeze commit to this
+      amendment's own commit; the mark quotes the diff to L; the parent session checks S against L at launch (LAUNCH
+      CHECKS) and records the outcome in a dated entry after the launch.
+    PC PLAN STEP 5. "main" in "git bundle create planck-kit/planck_screens2.bundle main" is a ref named main that
+      points at S. The working repository's own local branch named main is not used (an old checkout the project
+      never touches). The bundle is made from a scratch bare repository whose refs/heads/main is S, after origin's
+      main has been fast-forwarded to S by a push (S descends from 53c9ff2).
+    LAUNCH CHECKS, each made by the parent session before the mark file marks/SCREENS2_PRECONDITIONS_OK is written
+      on the PC, and recorded with their outputs in a dated entry after the launch (that entry is appended to main
+      after S and is not part of what the queue runs):
+      (i) the push moved origin's main from 53c9ff2 to S as a fast-forward;
+      (ii) git bundle list-heads on the shipped bundle shows refs/heads/main equal to S;
+      (iii) S's only parent is L;
+      (iv) the two name-only diffs above, 674ea62 to L and 674ea62 to S, each listing only experiments/SCREENS2.txt
+        and files under experiments/screens/tests/;
+      (v) on the PC, no directory ~/planck/qcode/<first 12 hex of S> exists before the launch (launch_screens2.sh
+        reuses an existing clone, as the verifier found for 53c9ff2's), and after it launch_screens2.log reads "code
+        <S> in qcode/<first 12 hex of S>, plan screens2_select" and the queue log's "queue start" line names "code
+        commit <S>".
+      If any of (i) to (v) fails, the mark file is not written and a dated entry says why.
+    ORDER 0 MET'S BUNDLE RULE, CORRECTED. Its sentence "the commit the start mark names must be the one the bundle
+      carries" is corrected by this entry to: the bundle carries S, whose only parent is the commit the mark names.
+  ANSWERS TO THE VERIFY'S NOTES (corrections made by this entry; the earlier entries are not edited)
+    Note 1. FREEZE's "this step's FOR MAX summary" is the FOR MAX summary of KIT RESULTS, SETTINGS AND HOURS
+      (2026-12-02), as the parent session kept and revised it through round 9 outside the repository.
+    Note 2. FREEZE (d) also rests on the SEQUENTIAL RULE in analyze2, which OPEN (d) names; it is met (ORDER 0 (9),
+      ITEM BY ITEM).
+    Note 3. ORDER 0 MET's harness gate said the suites ran "on an export of this commit's index"; they ran in a
+      scratch clone of af07abc with the five changed files copied in (its RUNS block), and the verifier ran them again
+      on an export and on a clone of 520d3ea (its counts are quoted by the VERIFICATION OF ORDER 0 entry).
+    Note 4. Max's sentence of 2026-12-04 is quoted by the parent session's account, like the notice; the session's
+      messages are not in the repository.
+    Also corrected: the notice FREEZE gives as "about 00:45 EST" was sent at about 00:33 EST by the parent session's
+      account, before FREEZE's commit (00:47).
+    Note 5. boot2/45_screens2.sh is installed on the PC from the draft, byte-equal (sha256
+      7eda38b61c66b523940d1ab8fc1db3c51f1e94e8280024f2c7124a65480dcd79); it is not added under pc/wsl/boot.d before
+      the start, because commits before the start change only the record and its pins; the repository copy is owed in
+      a later commit of its own, which main may take after the start since the queue runs its own clone at S.
+    Notes 6 and 7 (one duplicated mutant name in batch 1's lists; the whole harness mutation_check not rerun since
+      c5d422d, every anchor valid): older than this step, disclosed, nothing changed.
+  STILL OWED: the independent re-check of this amendment (START MARK (3)'s finding 1, closed only by a CONFIRMED
+    re-check of the diff from the freeze commit to this amendment's commit and of the rules above); the VERIFICATION
+    OF ORDER 0 entry; the start mark. No batch 2 run is queued.
+  TESTS  test_screens2_kit3.py's test_launch_amendment pins this entry: L and S, the five launch checks, each
+    corrected sentence, the freeze commit, the verify's commit and read times, and the launch and queue script lines
+    the checks read; mutants_screens2k.py k_am_*. test_launch_amendment_diff_in_git checks, in a checkout that holds
+    the freeze commit (it skips in an export), that the freeze commit is an ancestor and that every path differing
+    from it, committed or not, is this file or under experiments/screens/tests/ (watched failing by hand).

@@ -831,7 +831,8 @@ def test_order0_entry():
     n2 = len(MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
              MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H + MUTANTS_SCREENS2I + MUTANTS_SCREENS2J)
     assert f"mutation_screens2.py at 6dff451, {n2} of {n2} killed" in sec and f"{n2} of {n2} killed" in before
-    assert f"tests/mutants_screens2k.py: {len(MUTANTS_SCREENS2K)} mutants" in sec
+    n_k = len([m for m in MUTANTS_SCREENS2K if not m[0].startswith("k_am_")])   # list K as ORDER 0 MET wrote it
+    assert f"tests/mutants_screens2k.py: {n_k} mutants" in sec
     assert f'"{MAX_Q5}"' in sec and f'verbatim: "{MAX_Q5}")' in before
     sm4 = sec.split(" START MARK (4) An E4 no-signal pause would be", 1)[1].split(" RUNS ", 1)[0]
     for d in ("No E4 no-signal pause is in force.", "No unresolved FLAG is in force."):
@@ -839,3 +840,155 @@ def test_order0_entry():
     for d in ("NOT DONE BY THIS ENTRY: START MARK (3)'s independent verify (an agent that did not write this entry) and "
               "the start mark are still owed; no batch 2 run is queued.",):
         assert d in sec, d
+
+
+# ---------------------------------------------------------------- AMENDMENT BEFORE THE START MARK (2026-12-05)
+PRE_AMEND_SHA = "3a342fea6fc18b63221597ce23b3e8db8ba2983f3a1b979253da118757f1dd01"   # SCREENS2.txt at 520d3ea
+VERIFIED_SHA = "520d3ea779fccffd5ed9fb98c1d077e8da4df226"   # the commit START MARK (3)'s verify read (FINDINGS 1)
+AMEND = "AMENDMENT BEFORE THE START MARK: THE LAUNCH COMMIT AND THE BUNDLE (2026-12-05 "
+PRE_MARK_PATHS = ("experiments/SCREENS2.txt", "experiments/screens/tests/")
+
+
+def test_launch_amendment():
+    """AMENDMENT BEFORE THE START MARK (2026-12-05): the file before it is the file at 520d3ea (append-only); the
+    verify's verdict, commit and PC read times; finding 1 as it is; L and S; what the queue runs and what the mark
+    carries; the superseded FIXED sentence and the corrected ORDER 0 MET sentence, each quoted from its entry; step 5's
+    ref; the five launch checks against the launch and queue scripts they read; the answers to the notes; what is owed."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + AMEND)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_AMEND_SHA
+    raw = entry_at(AMEND)
+    sec = " ".join(raw.split())
+    flat_head = " ".join(head.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    o0 = re.search(r"ORDER 0 MET \(2026-12-05 (\d\d:\d\d) EST", txt)[1]
+    m = re.match(re.escape(AMEND) + r"(\d\d:\d\d) EST, Claude; START MARK \(3\)'s finding answered before the start "
+                 r"mark; before any batch 2 value: no batch 2 run has been queued or run; the amendment's substance is "
+                 r"the parent session's, decided 2026-12-05;", sec)
+    assert m and m[1] > o0
+    # the verify
+    for d in (f"START MARK (3)'s independent verify of {VERIFIED_SHA}",
+              "on 2026-12-05 from 01:42:19 to 01:42:27 and from 01:45:40 to 01:45:41 EST): FINDINGS 1.",
+              "Every ORDER 0 precondition (1) to (12) MET and (13), the start mark, correctly OWED;",
+              "every PC PLAN step 4 gate MET except \"START MARK (3)'s independent verify, CONFIRMED\", NOT CONFIRMED by "
+              "finding 1; START MARK (4) MET.", "no planck_screens2.bundle in planck-kit yet."):
+        assert sec.count(d) == 1, d
+    # finding 1
+    for d in ('"The launch commit is unchecked, and the registered bundle step would launch the wrong code."',
+              "the commit the start mark names does not exist until after that verify, so no verifier can make that "
+              "check.", "the local branch main is 68588f4 (2026-11-03, no plans2/), so the launch refuses;",
+              "read as origin's main it is 53c9ff2, whose analyze2.py differs from the freeze tree",
+              "~/planck/qcode/53c9ff2cac9f already exists (Track K's clone, with its own planck_root), so "
+              "launch_screens2.sh would skip the clone and run batch 2 from it;",
+              "would be met by naming 53c9ff2, against LAUNCH CODE.", "The finding holds."):
+        assert sec.count(d) == 1, d
+    # L and S
+    for d in ('L, "the launch commit": the commit the start mark entry names, which is the last commit before the mark '
+              "(the commit that adds the VERIFICATION OF ORDER 0 entry).",
+              'S, "the mark commit": the commit that adds the start mark entry and its pins; its only parent is L.',
+              "A commit cannot name its own hash, so the mark names L, never S.",
+              "The bundle's refs/heads/main is S, so the queue's log line \"code commit\" reads S.",
+              f"For every executed path S's tree is the freeze commit's ({FREEZE_SHA}): git diff --name-only 674ea62 S "
+              "lists only experiments/SCREENS2.txt and files under experiments/screens/tests/.",
+              "WHAT THE START MARK ENTRY CARRIES. L's full sha; the output of git diff --name-only 674ea62 L, quoted, "
+              "which must list only experiments/SCREENS2.txt and files under experiments/screens/tests/; and the "
+              "statement that S adds only the mark entry and its pins."):
+        assert sec.count(d) == 1, d
+    assert FREEZE_SHA.startswith("674ea62") and sec.count(FREEZE_SHA) == 1
+    # the superseded FIXED sentence and the corrected ORDER 0 MET sentence, each as its entry has it
+    old_fixed = ("START MARK (3)'s verifier checks that the diff from the freeze commit to the commit the start mark "
+                 "names touches only those paths")
+    assert " ".join(entry_at("FIXED, BATCH 2 PARAMETERS (2026-12-05 ").split()).count(old_fixed) == 1
+    assert sec.count(f'SUPERSEDED. FIXED\'s LAUNCH CODE sentence "{old_fixed}" asked for a check no verifier could '
+                     "make before the mark existed.") == 1
+    assert sec.count("In its place: the independent re-check confirms the diff from the freeze commit to this "
+                     "amendment's own commit; the mark quotes the diff to L; the parent session checks S against L at "
+                     "launch (LAUNCH CHECKS) and records the outcome in a dated entry after the launch.") == 1
+    old_o0 = "the commit the start mark names must be the one the bundle carries"
+    assert " ".join(entry_at("ORDER 0 MET (2026-12-05 ").split()).count(old_o0) == 1
+    assert sec.count(f'Its sentence "{old_o0}" is corrected by this entry to: the bundle carries S, whose only parent '
+                     "is the commit the mark names.") == 1
+    # step 5's ref, as PC PLAN and launch_screens2.sh write it
+    step5 = "git bundle create planck-kit/planck_screens2.bundle main"
+    launch = open(os.path.join(L.HERE, "launch_screens2.sh"), encoding="utf-8").read()
+    queue = open(os.path.join(L.HERE, "queue_screens2.sh"), encoding="utf-8").read()
+    assert f"5 Launch: {step5};" in flat_head and step5 in launch
+    for d in (f'"main" in "{step5}" is a ref named main that points at S.',
+              "The working repository's own local branch named main is not used",
+              "The bundle is made from a scratch bare repository whose refs/heads/main is S, after origin's main has "
+              "been fast-forwarded to S by a push (S descends from 53c9ff2)."):
+        assert sec.count(d) == 1, d
+    # the five launch checks, in order, against the scripts they read
+    lc = sec.split("LAUNCH CHECKS, each made by the parent session before the mark file ", 1)[1]
+    mark = re.search(r"^wait_mark SCREENS2 (.+)$", open(os.path.join(L.HERE, "plans2", "screens2_select.txt"),
+                                                         encoding="utf-8").read(), re.M)[1]
+    assert lc.startswith(f"marks/{mark.replace(' ', '_')} is written on the PC, and recorded with their outputs in a "
+                         "dated entry after the launch (that entry is appended to main after S and is not part of what "
+                         "the queue runs):")
+    checks = re.findall(r"\((i|ii|iii|iv|v)\) (.+?)(?= \((?:ii|iii|iv|v)\) |$)", lc.split(" If any of ", 1)[0])
+    assert [c[0] for c in checks] == ["i", "ii", "iii", "iv", "v"]
+    c = dict(checks)
+    assert c["i"] == "the push moved origin's main from 53c9ff2 to S as a fast-forward;"
+    assert c["ii"] == "git bundle list-heads on the shipped bundle shows refs/heads/main equal to S;"
+    assert c["iii"] == "S's only parent is L;"
+    assert c["iv"] == ("the two name-only diffs above, 674ea62 to L and 674ea62 to S, each listing only "
+                       "experiments/SCREENS2.txt and files under experiments/screens/tests/;")
+    assert c["v"].startswith("on the PC, no directory ~/planck/qcode/<first 12 hex of S> exists before the launch "
+                             "(launch_screens2.sh reuses an existing clone, as the verifier found for 53c9ff2's)")
+    assert 'git bundle list-heads "$B" refs/heads/main' in launch and "Q=$HOME/planck/qcode/${REF:0:12}" in launch
+    assert '[ -d "$Q/.git" ] || git clone -q "$B" "$Q"' in launch
+    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+           if x.strip() and not x.startswith("#")][0]
+    assert 'echo "code $REF in qcode/${REF:0:12}, plan $PLAN"' in launch
+    assert (f'launch_screens2.log reads "code <S> in qcode/<first 12 hex of S>, plan {cur}" and the queue log\'s '
+            '"queue start" line names "code commit <S>".') in c["v"]
+    assert 'REF=$(git -C "$CODE" rev-parse HEAD' in queue and "queue start: exp $EXP, plan" in queue
+    assert queue.count("code commit $REF\"") == 1
+    assert lc.count("If any of (i) to (v) fails, the mark file is not written and a dated entry says why.") == 1
+    # the answers to the notes, and the notice's time
+    for d in ("Note 1. FREEZE's \"this step's FOR MAX summary\" is the FOR MAX summary of KIT RESULTS, SETTINGS AND "
+              "HOURS (2026-12-02), as the parent session kept and revised it through round 9 outside the repository.",
+              "Note 2. FREEZE (d) also rests on the SEQUENTIAL RULE in analyze2, which OPEN (d) names; it is met "
+              "(ORDER 0 (9), ITEM BY ITEM).",
+              "Note 3. ORDER 0 MET's harness gate said the suites ran \"on an export of this commit's index\"; they "
+              "ran in a scratch clone of af07abc with the five changed files copied in (its RUNS block)",
+              "Note 4. Max's sentence of 2026-12-04 is quoted by the parent session's account, like the notice;",
+              "Also corrected: the notice FREEZE gives as \"about 00:45 EST\" was sent at about 00:33 EST by the parent "
+              "session's account, before FREEZE's commit (00:47).",
+              "Note 5. boot2/45_screens2.sh is installed on the PC from the draft, byte-equal (sha256 "
+              f"{hashlib.sha256(open(os.path.join(L.HERE, 'boot2', '45_screens2.sh'), 'rb').read()).hexdigest()}); "
+              "it is not added under pc/wsl/boot.d before the start,",
+              "Notes 6 and 7 (one duplicated mutant name in batch 1's lists; the whole harness mutation_check not "
+              "rerun since c5d422d, every anchor valid): older than this step, disclosed, nothing changed."):
+        assert sec.count(d) == 1, d
+    fz = " ".join(entry_at("FREEZE (2026-12-05 ").split())
+    assert "this step's FOR MAX summary" in fz and "(about 00:45 EST, by the parent session's account)" in fz
+    assert "scratch clone of af07abc with this commit's five changed files copied in" in " ".join(
+        entry_at("ORDER 0 MET (2026-12-05 ").split())
+    assert sec.count("STILL OWED: the independent re-check of this amendment") == 1
+    assert sec.count("the VERIFICATION OF ORDER 0 entry; the start mark. No batch 2 run is queued.") == 1
+
+
+def test_launch_amendment_diff_in_git():
+    """Where the tree is a git checkout holding the freeze commit (a clone, the worktree), every path that differs from
+    674ea62, committed or not, is this file or under experiments/screens/tests/ (the amendment's own commit, then L
+    and S), and this file is among them; and the freeze commit is an ancestor of HEAD (so 53c9ff2, its merge's
+    parent, is one too). Skips in an export or a mutation scratch copy."""
+    import subprocess
+    import pytest
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(*a):
+        return subprocess.run(["git", "-C", K.ROOT, *a], capture_output=True, text=True, env=env)
+    top = git("rev-parse", "--show-toplevel")
+    if top.returncode or os.path.realpath(top.stdout.strip()) != os.path.realpath(K.ROOT) or \
+            git("cat-file", "-e", FREEZE_SHA + "^{commit}").returncode:
+        pytest.skip("no repository with the freeze commit at this tree")
+    assert git("merge-base", "--is-ancestor", FREEZE_SHA, "HEAD").returncode == 0
+    for args in (("diff", "--name-only", FREEZE_SHA, "HEAD"), ("diff", "--name-only", FREEZE_SHA)):
+        r = git(*args)
+        assert r.returncode == 0
+        paths = r.stdout.split()
+        assert "experiments/SCREENS2.txt" in paths
+        bad = [p for p in paths if not (p == PRE_MARK_PATHS[0] or p.startswith(PRE_MARK_PATHS[1]))]
+        assert bad == [], (args, bad)
