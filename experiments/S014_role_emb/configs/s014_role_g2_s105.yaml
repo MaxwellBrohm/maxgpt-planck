@@ -1,0 +1,7 @@
+# SCREENS2 S014 arm role, g 2 x LR5, seed 105: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s014_role_g2_s105
+out_dir: ../../../planck_root/runs/SCREENS2/s014_role_g2_s105
+seed: 105
+optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+model: {role_segments: [2, 3, 4, 6]}

@@ -2889,3 +2889,356 @@ queued, marked or pushed). Selection runs at seed 1: read for C3 picks only, nev
     clone, 24 passed and 3 skipped on the export; batch 1's anchors 1,074, 0 bad; batch 2's 561 + seq 22, 0 bad;
     list L 64 of 64 killed; the earlier lists' 294 of 294 killed; the six git-test hand mutants each red, all
     passing restored.
+
+EXTENSION 1 RESULT (2026-12-06 15:23 EST, Claude; ORDER 1's B3 extension runs read for the picks, recorded before any
+seed of batch 2; Mac CPU, no GPU, no model; the PC read by the parent session only, its copies re-checked here;
+nothing launched, queued, marked or pushed). Extension runs at seed 1: read for C3 picks only, never as verdicts (B3
+as C3, E3 change 3).
+  THE LAUNCH OF EXTENSION 1, as the parent session's checks file gives it (2026-12-06 09:04:01 to 09:05:00 EST; N =
+    0483e135336895e3a833b261eb12a32d955655d2, the SELECTION RESULT commit; S = the mark commit):
+    (i) The push. Origin's main read 7c6b06a before it; the push of N to origin's main was a fast-forward at 09:04:06
+      EST, and origin's main read N after it.
+    (ii) The bundle. git bundle list-heads printed N and refs/heads/main on the Mac and again on the PC after the copy;
+      its sha256 e2631df4eaac413a2566dc414badf926d9bf676adcc2e77edf05d37092564825, equal on both machines.
+    (iii) S is an ancestor of N. git diff --name-status S N printed 19 paths: ADDED the 10 extension configs,
+      plans2/screens2_ext1.txt, mutants_screens2l.py, s2select2_lib.py and s2select2_record.py; MODIFIED the record,
+      plans2/CURRENT2, mutants_screens2k.py, mutation_screens2.py and test_screens2_kit3.py; nothing else. No .py or
+      .sh under experiments/screens outside tests/ changed since S. The harness, data_prep, tokenizer and corpus tree
+      ids at N: a2fc1d940c9f912a2e1fbf5ab197b0d24f85b41c, 307117591dcb88bea0b359fc1e7a28463399ccb0,
+      f90a86b9e2d17b5ea4a365f6c2d095e84e11d3d3, 955b979d67d347393d9272e2ecdd5e0021527247 (FIXED's). CURRENT2 at N:
+      screens2_ext1.
+    (iv) The PC before the launch (09:04:22 to 09:04:33 EST): no qcode clone named by N's first 12 hex digits; the
+      marks SCREENS2_PRECONDITIONS_OK and SCREENS2_SELECTION_DONE and no other; the queue log's last line "2026-12-06
+      07:24:05 plan finished: screens2_select.txt"; no stop file and no queue process; the GPU at 1,951 MiB and 6 %.
+    (v) The launch at 09:04:32 EST. After it (09:05:00): the launch log read "code N in qcode/0483e1353368, plan
+      screens2_ext1" with N written out in full; the clone's HEAD was N; the queue log's start line is the one quoted
+      under QUEUE below; the first train line came at 09:04:39, and at 09:04:59 that run was training (step 130).
+  ON WHAT. The parent session copied runs/SCREENS2 from the PC at about 15:14 EST: queue_screens2.txt (457 lines),
+    status.jsonl (64 lines), marks/, the code lists code_sha256_20261205_034001.txt and code_sha256_20261206_090435.txt
+    and, for each of the 64 runs, the 12 file kinds of SELECTION RESULT's copy (no QRUN in any): 775 files, no
+    checkpoint. Re-checked here: every file's sha256 against the PC's list, 775 OK, and the tar's sha256
+    28572d178b9a3349466345078f494c558982e3727b4cc610fabb40c5792cad83, the PC's. Against SELECTION RESULT's copy (653
+    files): none missing; 651 byte-equal; queue_screens2.txt and status.jsonl differ only by appended lines (their
+    first 383 and 54 lines are the earlier copies byte for byte); 122 new (the 10 runs' 120, the new code list, the new
+    mark). queue_screens2.txt sha256 098dd8b796f573d0a8df3dcfc3bb4e8c0088f78e32f7ad1dd5d5b74fc6d451a0, status.jsonl
+    6123080e1a4439976ee51d8270ba0d7dce62ae9afeaaec527b7dcfe22d686669. The new code list's 781 sha256s equal the files
+    of N, each by git show N:<path>.
+  MARKS. marks/SCREENS2_PRECONDITIONS_OK, marks/SCREENS2_SELECTION_DONE and marks/SCREENS2_EXTENSION_1_DONE are on the
+    PC (all three in the copy).
+  QUEUE. "2026-12-06 09:04:35 queue start: exp SCREENS2, plan screens2_ext1.txt (sha256 4c29221b676735f3), code commit
+    0483e135336895e3a833b261eb12a32d955655d2" (N); "seen SCREENS2: SCREENS2 SELECTION DONE" at 09:04:35; the first run,
+    s018_base7_g4_s1, trained from 09:04:39; "2026-12-06 14:57:22 MARK SCREENS2 EXTENSION 1 DONE" and "2026-12-06
+    14:57:22 plan finished: screens2_ext1.txt", 5.880 h of wall clock from the queue start. The log's 74 new lines (384
+    to 457) are the start, the seen line, for each of the 10 runs in the plan's order "waiting for gpu.lock", "gpu.lock
+    held", train, "done <run> rc 0" and 3 score lines, then the mark and the finish: every run done rc 0 on the first
+    try; no crash, resume, DIVERGED, GAP, heat, stop or refusal line. Each "gpu.lock held" came in the same second as
+    its "waiting for gpu.lock" (0 s for all 10), so no run waited for the lock.
+  STATUS. status.jsonl: 10 new lines (55 to 64), one per run in the plan's order, each "done and scored".
+  RUN DIRECTORIES. The parent's find on the PC (depth 2): no DIVERGED, GAP, HEAT, STOP, crashes.txt or rc12_eval.jsonl
+    under runs/SCREENS2 (none is among the copies, and analyze2's RC-12 guard read them again). In all 10 new copies:
+    SCORED; an empty score.err, fingerprint.err and sampler.err; a train.out with no Traceback, nan or Error whose last
+    line begins "[train] finished at step 7630"; log.jsonl 763 records, the last at step 7,630, every logged loss and
+    gnorm finite (S012 top's top_loss too); bpb.jsonl 39 lines, the final checkpoint (7,630) and the 2 rolling ones
+    (7,344 and 7,497), every value finite; diag.jsonl 50 IND readings, every one finite. gpu_others.jsonl: no other
+    process on the card in 9 runs; in s021_path_g4_s1 one sample (13:05:01) saw an nvidia-smi call that was not the
+    queue's. The same checks on the 54 earlier copies passed again. Every item was clean, so the picks below were
+    computed.
+  HOURS PER RUN (as SELECTION RESULT: lock = "gpu.lock held" to the run's status line, train = "train" to "done",
+    median log.jsonl tok/s from the third record; expected = SELECTION RESULT's HOURS EXPECTED):
+    run                lock  train tok/s  expected
+    s018_base7_g4_s1   0.312 0.282  248k  0.276
+    s018_smear7_g4_s1  0.321 0.291  241k  0.284
+    s010_relu2_g4_s1   0.388 0.355  196k  0.344
+    s012_top_g0.25_s1  0.426 0.394  177k  0.380
+    s014_role_g4_s1    0.385 0.352  198k  0.328
+    s016_mos_g4_s1     0.536 0.492  142k  0.525
+    s017_span_g4_s1    0.340 0.308  225k  0.341
+    s020_raw_g4_s1     0.354 0.322  216k  0.353
+    s020_post_g4_s1    0.362 0.330  212k  0.360
+    s021_path_g4_s1    2.449 2.385   29k  2.468
+  Total 5.874 GPU hours held for the 10 extension runs (5.513 h training, 0.361 h scoring and gaps) against 5.66 h
+    expected. 5 runs held the lock 0.036 to 0.057 h longer than expected (s018_base7_g4_s1, s018_smear7_g4_s1,
+    s010_relu2_g4_s1, s012_top_g0.25_s1, s014_role_g4_s1): their tok/s were 11% to 15% below the median of their arms'
+    g-checks from start to end of training; the copies do not say why (no heat line, no other process on the card). The
+    other 5 were within 0.019 h. A run past its estimate is reported, never a reason to cut (ORDER).
+  READINGS AND PICKS (analyze2.py picks --runs <the copies>, on an export of N, whose executed tree is S's and the
+    freeze commit's; SELECTION RESULT's form. Underneath, analyze.c3_pick and E2's e2pick on each arm's whole axis, the
+    extension point included: F = the final checkpoint, split all; argmin F(CHAT) at 4 decimals, ties to the lower LR;
+    the PROSE guard moves a pick one grid step toward the axis's best F(PROSE) when the pick's is more than 1% above
+    it; one factor-2 point beyond an edge pick, at most 2). The 10 extended arms:
+    arm           F(CHAT) / F(PROSE) at g x LR5 (final checkpoint, split all) on the whole axis       pick
+    S018 base7    g 0.5  1.16784/1.39624  g 1    1.16998/1.39782  g 2    1.15919/1.39665  g 4    1.16290/1.40063  g 2
+    S018 smear7   g 0.5  1.16432/1.39495  g 1    1.15791/1.39184  g 2    1.15183/1.39134  g 4    1.15334/1.39270  g 2
+    S010 relu2    g 0.5  1.14687/1.37613  g 1    1.14570/1.37824  g 2    1.14555/1.38067  g 4    1.15368/1.39066  g 2
+    S012 top      g 0.25 1.17394/1.40236  g 0.5  1.15441/1.38986  g 1    1.15813/1.38858  g 2    1.15795/1.39416  g 0.5
+    S014 role     g 0.5  1.15208/1.38276  g 1    1.15222/1.38159  g 2    1.14908/1.38307  g 4    1.15819/1.39397  g 2
+    S016 mos      g 0.5  1.17708/1.40277  g 1    1.16066/1.39165  g 2    1.15288/1.38683  g 4    1.15794/1.39389  g 2
+    S017 span     g 0.5  1.15387/1.38374  g 1    1.14584/1.38191  g 2    1.14527/1.38392  g 4    1.15728/1.39418  g 2
+    S020 raw      g 0.5  1.14100/1.37789  g 1    1.14304/1.37641  g 2    1.13880/1.37931  g 4    1.15217/1.38672  g 2
+    S020 post     g 0.5  1.14098/1.37819  g 1    1.14781/1.38268  g 2    1.14062/1.38101  g 4    1.15052/1.38685  g 2
+    S021 path     g 0.5  1.13404/1.37430  g 1    1.13193/1.36888  g 2    1.13181/1.37417  g 4    1.14877/1.38359  g 2
+  EACH EXTENSION POINT read F(CHAT) above its arm's edge pick at 4 decimals, so every argmin stayed where SELECTION
+    RESULT found it and is no longer an edge of the longer axis: S018 base7 g 4 1.1629 against g 2 1.1592; S018 smear7
+    g 4 1.1533 against g 2 1.1518; S010 relu2 g 4 1.1537 against g 2 1.1456; S012 top g 0.25 1.1739 against g 0.5
+    1.1544; S014 role g 4 1.1582 against g 2 1.1491; S016 mos g 4 1.1579 against g 2 1.1529; S017 span g 4 1.1573
+    against g 2 1.1453; S020 raw g 4 1.1522 against g 2 1.1388; S020 post g 4 1.1505 against g 2 1.1406; S021 path g 4
+    1.1488 against g 2 1.1318. analyze2: at_edge None, extend_with [], extensions_used 1, decided True, for all 10.
+  THE 8 ARMS DECIDED BY SELECTION RESULT are unchanged: S009 qkshare, S011 mult, S013 dwa, S013 hc4, S015 meta, S019
+    ac, S019 acd, S020 kv read the same 24 readings and analyze2 gives the same output for each as SELECTION RESULT
+    recorded (g 1, at_edge None, extensions_used 0, decided True).
+  THE PROSE GUARD moved no pick. The pick's F(PROSE) above its whole axis's best, in %: S009 qkshare 0.000; S018 base7
+    0.029; S018 smear7 0.000; S010 relu2 0.330; S011 mult 0.000; S012 top 0.092; S013 dwa 0.000; S013 hc4 0.000; S014
+    role 0.108; S015 meta 0.000; S016 mos 0.000; S017 span 0.145; S019 ac 0.000; S019 acd 0.000; S020 raw 0.211; S020
+    post 0.205; S020 kv 0.000; S021 path 0.386. No extension point is its axis's PROSE best, so every figure is
+    SELECTION RESULT's; a pick at 0.000 is also its axis's PROSE best; every other pick is inside the 1% guard.
+  THE TIE RULE decided nothing: no arm's argmin F(CHAT) equals another point's at 4 decimals. The closest are still one
+    unit apart: S010 relu2 g 2 1.1456 against g 1 1.1457, and S021 path g 2 1.1318 against g 1 1.1319.
+  DECIDED, every arm (analyze2.decided returns all 18 picks): g 2, extensions_used 1: S018 base7, S018 smear7, S010
+    relu2, S014 role, S016 mos, S017 span, S020 raw, S020 post, S021 path (9 arms); g 0.5, extensions_used 1: S012 top
+    (1 arm); g 1, extensions_used 0: S009 qkshare, S011 mult, S013 dwa, S013 hc4, S015 meta, S019 ac, S019 acd, S020 kv
+    (8 arms). No pick is again at an edge, so no arm takes its second extension (SELECTION RESULT, AFTER ITS MARK: "an
+    arm whose pick is again at the edge (g 4; S012 top g 0.25) gets its second and last extension"; here none is).
+  OWN RECOMPUTATION. A short script of this step's own read each of the 64 runs' bpb.jsonl (final checkpoint, split
+    all, sets CHAT and PROSE) and applied C3's text on each arm's whole axis: it gives the same readings, argmins,
+    guard figures, picks, edges and extension counts as analyze2 for all 18 arms. The test below builds a runs root
+    holding only those two readings per run and gets analyze2's output above exactly.
+  THE FIVE RULE DECISIONS MAX MAY STILL OVERRULE (FREEZE's decisions 4, 5 and 6, round 6's LOW-5, the Monte Carlo
+    entry's CCCC-ONLY LOW) concern the verdict rule at look 1 and look 2. None is C3's pick, its 1% PROSE guard or its
+    tie rule, so no reading or pick above depends on them.
+  WHAT FOLLOWS: THE SEED SETS (ORDER 2; B4; B6's MATCHED LR). Every arm's pick is decided and recorded here, so, as
+    SELECTION RESULT's AFTER ITS MARK says, "screens2.py seeds writes ORDER 2's seed sets with B6's g 1 IND-only runs
+    beside every pick other than g 1". FIXED: "Each arm's g pick is recorded by the selection result entry, before its
+    seeds". Run here: screens2.py seeds --wait "SCREENS2 EXTENSION 1 DONE" --pick S009.qkshare=1 S018.base7=2
+    S018.smear7=2 S010.relu2=2 S011.mult=1 S012.top=0.5 S013.dwa=1 S013.hc4=1 S014.role=2 S015.meta=1 S016.mos=2
+    S017.span=2 S019.ac=1 S019.acd=1 S020.raw=2 S020.post=2 S020.kv=1 S021.path=2.
+  THE WAIT LINE. screens2.py seeds waits for "SCREENS2 SELECTION DONE" unless --wait names another mark. Batch 1's
+    seeds plan after its extension waited for the extension's mark (S006 EXTENSION RESULT: "wait_mark SCREENS SCREENS
+    S006 EXTENSION DONE"), and so does this one. Both marks are on the PC (07:24:05 and 14:57:22), so the plan starts
+    when launched and no wait is for a mark that will never be written.
+  PLAN experiments/screens/plans2/screens2_seeds.txt (written by screens2.plan2, as the extension plan was), sha256
+    d1abf70fdce777fddf1fa5a2bf2b6866aeee6c63a60e5fa41b6935bce0a67efa, 158 lines: the header, the wait line, 155 train
+    lines and the mark. Seed-major, 101 to 105 (ORDER 2: "for seed 101: base2_s101, then every arm (and its own BASE,
+    its IND-only runs); then 102, ... 105"), each seed set 31 runs: base2, the own BASEs base2m8 (for S021 path, m8)
+    and base2v8 (for S012 top, S013 hc4, S016 mos, S019 ac and acd, v8), then the 18 arms in the registry's order, each
+    at its pick, and after each of the 10 picks other than g 1 its g 1 IND-only run (B6: "every arm whose pick is not g
+    1 also runs at g 1 on its five seeds as IND-only runs (never in a bpb verdict)"). By kind: 15 BASE runs (5 each of
+    base2, base2m8 and base2v8), 90 arm runs at the picks and 50 IND-only runs. Its first 12 and last 3 lines:
+      # SCREENS2 seed sets, seed-major (ORDER 2) (screens2.py). train = screens check, preflight, train, score
+      wait_mark SCREENS2 SCREENS2 EXTENSION 1 DONE
+      train base2_s101
+      train base2m8_s101
+      train base2v8_s101
+      train s009_qkshare_g1_s101
+      train s018_base7_g2_s101
+      train s018_base7_g1_s101
+      train s018_smear7_g2_s101
+      train s018_smear7_g1_s101
+      train s010_relu2_g2_s101
+      train s010_relu2_g1_s101
+      ...
+      train s021_path_g2_s105
+      train s021_path_g1_s105
+      mark SCREENS2 SEEDS DONE
+  Its wait line's mark is on the PC (14:57:22), so the plan starts when launched; it ends at its own mark, with nothing
+    after it (look 1's readings need a dated entry). plans2/CURRENT2 = screens2_seeds (edited here; a comment above it
+    names the plan's two marks).
+  NEW CONFIGS: 150, each written by screens2.py seeds and passing check2 as it was written. base2_s101 to base2_s105
+    are FIXED's and unchanged (screens2.write2 refuses different content); every other config the plan names is new.
+    Each arm config differs from the arm's seed-1 g-check at the same g in name, out_dir and seed only; each base2m8
+    and base2v8 config from base2 at its seed in name, out_dir and its setting's keys only. Their digest by FIXED's
+    recipe (sha256s in path order, joined, sha256): 1b62ad36d583f67f920ddda340bf6f69d0a8ff1333b1edd7301645bf5cbbbc79.
+    screens2.py check: 155 ok on the plan's runs; 219 ok over every batch 2 config (FIXED's 59, SELECTION RESULT's 10
+    and these 150), rc 0. New files: 151 (these configs and the plan); changed: plans2/CURRENT2, besides this record
+    and its tests. The configs, in path order:
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s101.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s102.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s103.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s104.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s105.yaml
+      experiments/S010_relu2/configs/s010_relu2_g1_s101.yaml
+      experiments/S010_relu2/configs/s010_relu2_g1_s102.yaml
+      experiments/S010_relu2/configs/s010_relu2_g1_s103.yaml
+      experiments/S010_relu2/configs/s010_relu2_g1_s104.yaml
+      experiments/S010_relu2/configs/s010_relu2_g1_s105.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s101.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s102.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s103.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s104.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s105.yaml
+      experiments/S011_multipliers/configs/s011_mult_g1_s101.yaml
+      experiments/S011_multipliers/configs/s011_mult_g1_s102.yaml
+      experiments/S011_multipliers/configs/s011_mult_g1_s103.yaml
+      experiments/S011_multipliers/configs/s011_mult_g1_s104.yaml
+      experiments/S011_multipliers/configs/s011_mult_g1_s105.yaml
+      experiments/S012_top_aux/configs/s012_top_g0.5_s101.yaml
+      experiments/S012_top_aux/configs/s012_top_g0.5_s102.yaml
+      experiments/S012_top_aux/configs/s012_top_g0.5_s103.yaml
+      experiments/S012_top_aux/configs/s012_top_g0.5_s104.yaml
+      experiments/S012_top_aux/configs/s012_top_g0.5_s105.yaml
+      experiments/S012_top_aux/configs/s012_top_g1_s101.yaml
+      experiments/S012_top_aux/configs/s012_top_g1_s102.yaml
+      experiments/S012_top_aux/configs/s012_top_g1_s103.yaml
+      experiments/S012_top_aux/configs/s012_top_g1_s104.yaml
+      experiments/S012_top_aux/configs/s012_top_g1_s105.yaml
+      experiments/S013_hyperconn/configs/s013_dwa_g1_s101.yaml
+      experiments/S013_hyperconn/configs/s013_dwa_g1_s102.yaml
+      experiments/S013_hyperconn/configs/s013_dwa_g1_s103.yaml
+      experiments/S013_hyperconn/configs/s013_dwa_g1_s104.yaml
+      experiments/S013_hyperconn/configs/s013_dwa_g1_s105.yaml
+      experiments/S013_hyperconn/configs/s013_hc4_g1_s101.yaml
+      experiments/S013_hyperconn/configs/s013_hc4_g1_s102.yaml
+      experiments/S013_hyperconn/configs/s013_hc4_g1_s103.yaml
+      experiments/S013_hyperconn/configs/s013_hc4_g1_s104.yaml
+      experiments/S013_hyperconn/configs/s013_hc4_g1_s105.yaml
+      experiments/S014_role_emb/configs/s014_role_g1_s101.yaml
+      experiments/S014_role_emb/configs/s014_role_g1_s102.yaml
+      experiments/S014_role_emb/configs/s014_role_g1_s103.yaml
+      experiments/S014_role_emb/configs/s014_role_g1_s104.yaml
+      experiments/S014_role_emb/configs/s014_role_g1_s105.yaml
+      experiments/S014_role_emb/configs/s014_role_g2_s101.yaml
+      experiments/S014_role_emb/configs/s014_role_g2_s102.yaml
+      experiments/S014_role_emb/configs/s014_role_g2_s103.yaml
+      experiments/S014_role_emb/configs/s014_role_g2_s104.yaml
+      experiments/S014_role_emb/configs/s014_role_g2_s105.yaml
+      experiments/S015_meta_tokens/configs/s015_meta_g1_s101.yaml
+      experiments/S015_meta_tokens/configs/s015_meta_g1_s102.yaml
+      experiments/S015_meta_tokens/configs/s015_meta_g1_s103.yaml
+      experiments/S015_meta_tokens/configs/s015_meta_g1_s104.yaml
+      experiments/S015_meta_tokens/configs/s015_meta_g1_s105.yaml
+      experiments/S016_mos_head/configs/s016_mos_g1_s101.yaml
+      experiments/S016_mos_head/configs/s016_mos_g1_s102.yaml
+      experiments/S016_mos_head/configs/s016_mos_g1_s103.yaml
+      experiments/S016_mos_head/configs/s016_mos_g1_s104.yaml
+      experiments/S016_mos_head/configs/s016_mos_g1_s105.yaml
+      experiments/S016_mos_head/configs/s016_mos_g2_s101.yaml
+      experiments/S016_mos_head/configs/s016_mos_g2_s102.yaml
+      experiments/S016_mos_head/configs/s016_mos_g2_s103.yaml
+      experiments/S016_mos_head/configs/s016_mos_g2_s104.yaml
+      experiments/S016_mos_head/configs/s016_mos_g2_s105.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g1_s101.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g1_s102.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g1_s103.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g1_s104.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g1_s105.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g2_s101.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g2_s102.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g2_s103.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g2_s104.yaml
+      experiments/S017_seqlen_curr/configs/s017_span_g2_s105.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g1_s101.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g1_s102.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g1_s103.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g1_s104.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g1_s105.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g2_s101.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g2_s102.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g2_s103.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g2_s104.yaml
+      experiments/S018_smear_depth/configs/s018_base7_g2_s105.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g1_s101.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g1_s102.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g1_s103.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g1_s104.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g1_s105.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s101.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s102.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s103.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s104.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s105.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s101.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s102.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s103.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s104.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s105.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s101.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s102.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s103.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s104.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s105.yaml
+      experiments/S020_smear_forms/configs/s020_kv_g1_s101.yaml
+      experiments/S020_smear_forms/configs/s020_kv_g1_s102.yaml
+      experiments/S020_smear_forms/configs/s020_kv_g1_s103.yaml
+      experiments/S020_smear_forms/configs/s020_kv_g1_s104.yaml
+      experiments/S020_smear_forms/configs/s020_kv_g1_s105.yaml
+      experiments/S020_smear_forms/configs/s020_post_g1_s101.yaml
+      experiments/S020_smear_forms/configs/s020_post_g1_s102.yaml
+      experiments/S020_smear_forms/configs/s020_post_g1_s103.yaml
+      experiments/S020_smear_forms/configs/s020_post_g1_s104.yaml
+      experiments/S020_smear_forms/configs/s020_post_g1_s105.yaml
+      experiments/S020_smear_forms/configs/s020_post_g2_s101.yaml
+      experiments/S020_smear_forms/configs/s020_post_g2_s102.yaml
+      experiments/S020_smear_forms/configs/s020_post_g2_s103.yaml
+      experiments/S020_smear_forms/configs/s020_post_g2_s104.yaml
+      experiments/S020_smear_forms/configs/s020_post_g2_s105.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g1_s101.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g1_s102.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g1_s103.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g1_s104.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g1_s105.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g2_s101.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g2_s102.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g2_s103.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g2_s104.yaml
+      experiments/S020_smear_forms/configs/s020_raw_g2_s105.yaml
+      experiments/S021_path_attn/configs/s021_path_g1_s101.yaml
+      experiments/S021_path_attn/configs/s021_path_g1_s102.yaml
+      experiments/S021_path_attn/configs/s021_path_g1_s103.yaml
+      experiments/S021_path_attn/configs/s021_path_g1_s104.yaml
+      experiments/S021_path_attn/configs/s021_path_g1_s105.yaml
+      experiments/S021_path_attn/configs/s021_path_g2_s101.yaml
+      experiments/S021_path_attn/configs/s021_path_g2_s102.yaml
+      experiments/S021_path_attn/configs/s021_path_g2_s103.yaml
+      experiments/S021_path_attn/configs/s021_path_g2_s104.yaml
+      experiments/S021_path_attn/configs/s021_path_g2_s105.yaml
+      experiments/screens/configs2/base2m8_s101.yaml
+      experiments/screens/configs2/base2m8_s102.yaml
+      experiments/screens/configs2/base2m8_s103.yaml
+      experiments/screens/configs2/base2m8_s104.yaml
+      experiments/screens/configs2/base2m8_s105.yaml
+      experiments/screens/configs2/base2v8_s101.yaml
+      experiments/screens/configs2/base2v8_s102.yaml
+      experiments/screens/configs2/base2v8_s103.yaml
+      experiments/screens/configs2/base2v8_s104.yaml
+      experiments/screens/configs2/base2v8_s105.yaml
+  HOURS EXPECTED for screens2_seeds (each arm run at g: B = 250,019,840 slots over the median tok/s of the arm's seed-1
+    run at that g, plus that run's lock time beyond training; each BASE run: B over its smoke tok/s, base2 251,838,
+    base2v8 270,703, base2m8 190,729, plus the mean lock time beyond training of the 63 measured runs other than
+    S021's, 0.033 h): about 79.50 h of lock time, 15.90 h per seed set (4.98 h of BASE runs, 46.22 h of arm runs at the
+    picks, 28.30 h of IND-only runs; 24.68 h of it S021's). The extension runs that ran slower than their g-checks
+    would put this higher if the PC stays slower. Planning figures only; NO CAP, so nothing is cut for them.
+  AFTER ITS MARK (the rules, nothing decided here): look 1's readings by analyze2.py look1 (B4 (5)'s SEQUENTIAL RULE,
+    B1's REPLAY GATE, B7), recorded in their own dated entry; then ORDER 3 (look 2) by its own rule, its plan written
+    by screens2.py look2 after that entry.
+  NOT DONE BY THIS ENTRY: no verdict and no comparison of any arm with BASE (no base2 run exists yet) or of one screen
+    with another; E2's "After E3" label is not read; no value beyond C3's two readings, the guard and the tie rule, and
+    the health facts above. Nothing is launched, bundled, pushed or marked: the next launch is the parent session's,
+    after an independent check of this entry.
+  TESTS  test_screens2_kit3.py's test_extension1_result pins this entry (the recorded facts in tests/s2ext1_record.py,
+    the tables and the seeds plan recomputed by tests/s2ext1_lib.py, the picks through analyze2.picks on a fixture of
+    the 64 runs' readings, the plan line by line, the 150 configs by name and by their rules, CURRENT2, the counts,
+    times and launch facts); added_after_fixed now reads SELECTION RESULT's and this entry's lists, test_fixed_entry
+    holds every config beyond the 59 to the entry that lists it, and test_selection_result holds its 10 configs, its
+    plan and the plans2 files by name, with this entry's files the only others; new mutants in
+    tests/mutants_screens2m.py (list M), read by mutation_screens2.py after list L.
+  RUNS  Each run alone under its lock, 2026-12-06 15:31 to 16:08 EST, on an export of 0483e13 and a scratch clone of
+    it, each with this step's 159 changed and new paths copied in. df read 61Gi free before the screens suite. The
+    screens suite in the clone: 1,314 passed, 5 skipped (batch 1 tests that need a PC copy or name a plan that is not
+    current), 0 failed. The 17 batch 2 files on the export: 216 passed, 7 skipped (the three git tests,
+    test_s2cuda_kit.py's four). test_screens2_kit3.py: 28 passed in the clone; 25 passed and 3 skipped (the git
+    tests) on the export. Batch 1's anchors: 1,074 mutants, 0 bad. Batch 2's anchors with list M: 631 + seq 22, 0
+    bad, after 8 of list L's anchors were retargeted first (6 now occurred twice, in SELECTION RESULT and in this
+    entry, and were made to hit SELECTION RESULT's text only; l_sr_current2_back's CURRENT2 line and l_t_*'s two
+    function texts had changed), each still aimed at the pin it was written for. List M: 69 of 70 killed on the first
+    run; m_x_lib_fixture_prose survived (analyze2's output shows no F(PROSE), so a fixture with F(PROSE) written as
+    F(CHAT) gave the same picks); the test now reads the fixture back against the recorded readings, and the
+    rerun below kills it. The earlier lists' mutants that target a file this step changed or added or name
+    test_screens2_kit3.py: 358 of 358 killed. The git tests by hand in the clone: an executed file changed, a frozen
+    config changed and the selection plan deleted each turned test_launch_amendment_diff_in_git red; S written as L
+    turned test_launch_record_in_git and test_start_mark_in_git red; L written as the amendment's commit turned
+    test_start_mark_in_git red; restored, all three passed. Not run: the whole mutation_screens2.py sweep (no file
+    the analyzer, planner, check2, queue, gate or harness executes changed), the harness suite and its
+    mutation_check.py (harness/ unchanged).
+  FINAL  2026-12-06 16:17 to 16:33 EST, on the text with the RUNS block and the fixture pin: test_screens2_kit3.py 28
+    passed in the clone, 25 passed and 3 skipped on the export; batch 1's anchors 1,074, 0 bad; batch 2's 631 + seq
+    22, 0 bad; list M 70 of 70 killed; the earlier lists' 358 of 358 killed; the six git-test hand mutants each red,
+    all passing restored.

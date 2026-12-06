@@ -647,13 +647,22 @@ def configs59() -> list[str]:
     return sorted(names)
 
 
+CONFIG_LINE = re.compile(r"^      (experiments/(?:S0\d\d_\w+/configs|screens/configs2)/\S+\.yaml)$", re.M)
+
+
+def listed_by(title: str) -> list[str]:
+    """The configs one dated entry lists as added (one path a line, six spaces in), or [] before that entry."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    if "\n" + title not in txt:
+        return []
+    return sorted(CONFIG_LINE.findall(entry_at(title)))
+
+
 def added_after_fixed() -> list[str]:
     """The configs the dated entries after FIXED add, as each lists them (SELECTION RESULT (2026-12-06): its 10
-    extension configs)."""
-    txt = open(K.SCREENS2, encoding="utf-8").read()
-    if "\n" + SEL not in txt:
-        return []
-    return sorted(re.findall(r"^      (experiments/S0\d\d_\w+/configs/\S+\.yaml)$", entry_at(SEL), re.M))
+    extension configs; EXTENSION 1 RESULT (2026-12-06): its 150 seed-set configs). A config listed twice is in it
+    twice, so it cannot match the tree."""
+    return sorted(listed_by(SEL) + listed_by(EXT1))
 
 
 def test_freeze_entry():
@@ -744,8 +753,12 @@ def test_fixed_entry():
     files = configs59()
     digest = hashlib.sha256("".join(sha_of(p) for p in files).encode("ascii")).hexdigest()
     assert len(files) == 59 and all(os.path.isfile(os.path.join(K.ROOT, p)) for p in files)
-    assert sorted(os.path.relpath(p, K.ROOT) for p in L2.all_configs2()) == configs_by_recipe() == sorted(
-        files + added_after_fixed()) and not set(files) & set(added_after_fixed())
+    every = sorted(os.path.relpath(p, K.ROOT) for p in L2.all_configs2())
+    assert every == sorted(files + added_after_fixed()) and not set(files) & set(added_after_fixed())
+    # FIXED's recipe reads base2_s10?.yaml only in configs2: the own-BASE seed configs a later entry adds are the
+    # only files of the tree outside it
+    assert set(configs_by_recipe()) <= set(every) and all(re.fullmatch(
+        r"experiments/screens/configs2/base2(m8|v8)_s10[1-5]\.yaml", p) for p in set(every) - set(configs_by_recipe()))
     assert f"Configs: {len(files)} (base2_s101 to base2_s105 and 18 arms x 3 g-checks)" in sec
     assert f"their digest {digest}, by this recipe" in sec
     import glob
@@ -1245,6 +1258,17 @@ SEL = "SELECTION RESULT (2026-12-06 "
 POST_MARK_CONFIG = re.compile(r"^experiments/(screens/configs2|S0(09|1\d|2[01])_[a-z0-9_]+/configs)/[^/]+\.yaml$")
 
 
+EXT1 = "EXTENSION 1 RESULT (2026-12-06 "
+
+
+def later_plans() -> list[str]:
+    """The plans2 plans the entries after SELECTION RESULT add, in order (EXTENSION 1 RESULT: screens2_seeds)."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    if "\n" + EXT1 not in txt:
+        return []
+    return re.findall(r"^  PLAN experiments/screens/plans2/(\w+)\.txt \(written by", entry_at(EXT1), re.M)
+
+
 def mark_commit() -> str:
     """S, the mark commit, as the LAUNCH RECORD writes it out in full."""
     return re.search(r"THE MARK COMMIT\. S = ([0-9a-f]{40}), committed", " ".join(entry_at(LAUNCH).split()))[1]
@@ -1443,12 +1467,13 @@ def test_selection_result(tmp_path):
            if x.strip() and not x.startswith("#")]
     com = " ".join(x[2:].strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
                    if x.startswith("#"))
-    assert cur == [SL.EXT_PLAN] and f"waits for {sel[-1][5:].replace(' ', '_')} and stops at " \
-        f"{SL.EXT_MARK.replace(' ', '_')}" in com
-    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == ["CURRENT2", SL.EXT_PLAN + ".txt",
-                                                                    "screens2_select.txt"]       # no seed plan yet
-    listed = added_after_fixed()
-    assert len(listed) == 10
+    later = later_plans()                              # the plans the entries after this one add, by name
+    assert cur == [later[-1] if later else SL.EXT_PLAN] and f"waits for {sel[-1][5:].replace(' ', '_')} and stops " \
+        f"at {SL.EXT_MARK.replace(' ', '_')}" in com
+    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == sorted(
+        ["CURRENT2", SL.EXT_PLAN + ".txt", "screens2_select.txt"] + [x + ".txt" for x in later])  # no seed plan here
+    listed = listed_by(SEL)
+    assert len(listed) == 10 and not set(listed) & set(listed_by(EXT1))
     for r in ext:
         (k,) = [k for k in pk if pk[k]["extend_with"] and SL.run(*k.split("."), pk[k]["extend_with"][0]) == r]
         sid, a = k.split(".")
@@ -1464,7 +1489,7 @@ def test_selection_result(tmp_path):
         assert all(abs(mine[x] - v) < 1e-12 for x, v in L.lrs(*P["lr5"], g).items())
         assert open(p).readline() == f"# SCREENS2 {sid} arm {a}, g {L.num(g)} x LR5, seed 1 (screens2.py)\n"
     assert "screens2.py check: 10 ok on the plan's runs; 69 ok over every batch 2 config (the 59 of FIXED and these " \
-           "10), rc 0." in sec and len(L2.all_configs2()) == 69
+           "10), rc 0." in sec and len(L2.all_configs2()) == 69 + len(listed_by(EXT1))
     assert "New files: 11 (the 10 configs and the plan); changed: plans2/CURRENT2" in sec
     # the expected hours
     eh = SL.ext_hours(pk)
@@ -1491,3 +1516,266 @@ def test_selection_result(tmp_path):
         assert sec.count(d) == 1, d
     import screens2
     assert 'sys.exit(f"seeds: every arm needs its pick first' in open(screens2.__file__, encoding="utf-8").read()
+
+
+# ---------------------------------------------------------------- EXTENSION 1 RESULT (2026-12-06)
+PRE_EXT1_SHA = "3f54f431e16efaef59e1ca326efc47690accc58055a8606d89368363e2b6c7f5"     # SCREENS2.txt at 0483e13
+EXT1_N = "0483e135336895e3a833b261eb12a32d955655d2"                                   # SELECTION RESULT's commit
+
+
+def test_extension1_result(tmp_path):
+    """EXTENSION 1 RESULT (2026-12-06): the file before it is the file at 0483e13 (append-only); the launch facts of
+    the parent's checks; the queue's lines, the copies' counts and the marks; the hours table beside SELECTION
+    RESULT's expected hours, recomputed from the recorded queue times (s2ext1_record.py); every pick through
+    analyze2.picks on a fixture of the 64 runs' two C3 readings, and again by C3's text; the 8 decided arms as
+    SELECTION RESULT read them; the guard, the tie rule, the decided lists; the seeds plan line by line as
+    screens2.seeds2 must write it from the picks, with the extension's mark as its wait; its 150 configs by name, each
+    listed here and each by its rule; CURRENT2 and the plans2 files; the expected hours; every figure with 3 or more
+    decimals is one of these; no verdict word."""
+    import statistics
+    import analyze2
+    import s2ext1_lib as XL
+    import s2ext1_record as REC2
+    import s2select2_lib as SL
+    import s2select2_record as REC1
+    import screens2
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + EXT1)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_EXT1_SHA
+    raw = entry_at(EXT1)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(EXT1) + r"(\d\d:\d\d) EST, Claude; ORDER 1's B3 extension runs read for the picks, "
+                 r"recorded before any seed of batch 2; Mac CPU, no GPU, no model;", sec)
+    assert m and REC2.MARK[11:16] <= m[1] <= "23:59"
+    assert sec.count("Extension runs at seed 1: read for C3 picks only, never as verdicts (B3 as C3, E3 change 3).") == 1
+    # the launch, as the parent's checks file gives it
+    plan_e_p = os.path.join(L.HERE, "plans2", SL.EXT_PLAN + ".txt")
+    plan_e = open(plan_e_p, encoding="utf-8").read().splitlines()
+    n = re.search(r"N = ([0-9a-f]{40}), the SELECTION RESULT commit; S = the mark commit\):", sec)
+    assert n and n[1] == EXT1_N and sec.count(EXT1_N) == 2
+    assert REC2.START == (f"2026-12-06 09:04:35 queue start: exp SCREENS2, plan {SL.EXT_PLAN}.txt (sha256 "
+                          f"{hashlib.sha256(open(plan_e_p, 'rb').read()).hexdigest()[:16]}), code commit {EXT1_N}")
+    for d in ("Origin's main read 7c6b06a before it; the push of N to origin's main was a fast-forward at 09:04:06 EST, "
+              "and origin's main read N after it.", "git bundle list-heads printed N and refs/heads/main on the Mac "
+              "and again on the PC after the copy; its sha256 e2631df4eaac413a2566dc414badf926d9bf676adcc2e77edf05d3709"
+              "2564825, equal on both machines.", "(iii) S is an ancestor of N. git diff --name-status S N printed 19 "
+              "paths: ADDED the 10 extension configs, plans2/screens2_ext1.txt, mutants_screens2l.py, s2select2_lib.py "
+              "and s2select2_record.py; MODIFIED the record, plans2/CURRENT2, mutants_screens2k.py, "
+              "mutation_screens2.py and test_screens2_kit3.py; nothing else. No .py or .sh under experiments/screens "
+              "outside tests/ changed since S.", f"ids at N: {TREES['harness']}, {TREES['data_prep']}, "
+              f"{TREES['tokenizer']}, {TREES['corpus']} (FIXED's). CURRENT2 at N: {SL.EXT_PLAN}.",
+              "no qcode clone named by N's first 12 hex digits;", "the marks SCREENS2_PRECONDITIONS_OK and "
+              "SCREENS2_SELECTION_DONE and no other;", f'the queue log\'s last line "{REC1.QEND} plan finished: '
+              'screens2_select.txt";', "no stop file and no queue process; the GPU at 1,951 MiB and 6 %.",
+              f'the launch log read "code N in qcode/{EXT1_N[:12]}, plan {SL.EXT_PLAN}" with N written out in full; '
+              "the clone's HEAD was N;", f"the first train line came at {REC2.RUNS[0][3][11:]}, and at 09:04:59 that "
+              "run was training (step 130)."):
+        assert sec.count(d) == 1, d
+    order = ["09:04:01", "09:04:06", "09:04:22", "09:04:32", "09:04:33", REC2.START[11:19], REC2.RUNS[0][3][11:],
+             "09:04:59", "09:05:00"]
+    assert order == sorted(order) and all(t in sec for t in order) and REC2.RUNS[0][3][11:] == "09:04:39"
+    # the queue, the copies, the marks
+    names = [x.split()[1] for x in plan_e if x.startswith("train ")]
+    assert [r[0] for r in REC2.RUNS] == names and len(names) == 10 == len(REC2.VALUES) == len(REC2.TPS)
+    assert plan_e[1] == "wait_mark SCREENS2 " + REC2.SEEN.split(" seen SCREENS2: ", 1)[1]
+    assert plan_e[-1] == "mark " + REC2.MARK.split(" MARK ", 1)[1] and REC2.MARK[:19] == REC2.FINISH[:19]
+    assert REC2.FINISH[19:] == f" plan finished: {SL.EXT_PLAN}.txt" and REC2.SEEN[:19] == REC2.START[:19]
+    t = [SL.ts(x) for r in REC2.RUNS for x in r[1:]]
+    assert t == sorted(t) and SL.ts(REC2.SEEN[:19]) <= t[0] and t[-1] <= SL.ts(REC2.MARK[:19])
+    assert SL.ts(REC1.QEND) <= SL.ts(REC2.START[:19])
+    old_q, new_q = 3 + 7 * len(REC1.RUNS) + 2, 2 + 7 * len(names) + 2
+    assert (old_q, new_q, len(REC1.RUNS)) == (383, 74, 54)
+    wall = (SL.ts(REC2.MARK[:19]) - SL.ts(REC2.START[:19])).total_seconds() / 3600
+    for d in (f'QUEUE. "{REC2.START}" (N); "seen SCREENS2: SCREENS2 SELECTION DONE" at {REC2.SEEN[11:19]}; the first '
+              f"run, {names[0]}, trained from {REC2.RUNS[0][3][11:]}; \"{REC2.MARK}\" and \"{REC2.FINISH}\", "
+              f"{wall:.3f} h of wall clock from the queue start.", f"The log's {new_q} new lines ({old_q + 1} to "
+              f"{old_q + new_q}) are the start, the seen line, for each of the {len(names)} runs in the plan's order",
+              "(0 s for all 10), so no run waited for the lock.", f"queue_screens2.txt ({old_q + new_q} lines), "
+              f"status.jsonl ({len(REC1.RUNS) + len(names)} lines)", f"status.jsonl: {len(names)} new lines "
+              f"({len(REC1.RUNS) + 1} to {len(REC1.RUNS) + len(names)}), one per run in the plan's order, each "
+              '"done and scored".', "775 files, no checkpoint.", "775 OK", "28572d178b9a3349466345078f494c558982e3727"
+              "b4cc610fabb40c5792cad83, the PC's.", "Against SELECTION RESULT's copy (653 files): none missing; 651 "
+              "byte-equal;", f"(their first {old_q} and {len(REC1.RUNS)} lines are the earlier copies byte for byte); "
+              "122 new (the 10 runs' 120, the new code list, the new mark).", "098dd8b796f573d0a8df3dcfc3bb4e8c0088f78e"
+              "32f7ad1dd5d5b74fc6d451a0", "6123080e1a4439976ee51d8270ba0d7dce62ae9afeaaec527b7dcfe22d686669",
+              "The new code list's 781 sha256s equal the files of N", "marks/SCREENS2_PRECONDITIONS_OK, "
+              "marks/SCREENS2_SELECTION_DONE and marks/SCREENS2_EXTENSION_1_DONE are on the PC",
+              "log.jsonl 763 records, the last at step 7,630", "bpb.jsonl 39 lines", "diag.jsonl 50 IND readings",
+              "(7,344 and 7,497)", "The same checks on the 54 earlier copies passed again. Every item was clean, so "
+              "the picks below were computed."):
+        assert sec.count(d) == 1, d
+    assert 653 - 2 == 651 and 653 + 122 == 775 and 122 == 12 * len(names) + 2
+    assert "653 files, no checkpoint." in " ".join(entry_at(SEL).split())
+    # hours, against SELECTION RESULT's expected hours
+    pk1 = analyze2.picks(SL.fixture(str(tmp_path / "sel")))
+    eh = SL.ext_hours(pk1)
+    assert list(eh) == names == SL.extension_runs(pk1)
+    for ln in XL.hours_lines(eh):
+        assert ln in raw.splitlines(), ln
+    hs = XL.hours()
+    assert all(h[3] == 0 for h in hs.values())
+    lock, trn = sum(h[0] for h in hs.values()), sum(h[1] for h in hs.values())
+    assert (f"Total {lock:.3f} GPU hours held for the 10 extension runs ({trn:.3f} h training, {lock - trn:.3f} h "
+            f"scoring and gaps) against {sum(eh.values()):.2f} h expected.") in sec
+    slow = [x for x in names if hs[x][0] - eh[x] > 0.03]
+    med = {x: statistics.median(REC1.TPS[x.rsplit("_g", 1)[0] + f"_g{g}_s1"] for g in ("0.5", "1", "2")) for x in slow}
+    pct = [100 * (1 - hs[x][2] / med[x]) for x in slow]
+    assert (f"{len(slow)} runs held the lock {min(hs[x][0] - eh[x] for x in slow):.3f} to "
+            f"{max(hs[x][0] - eh[x] for x in slow):.3f} h longer than expected ({', '.join(slow)}): their tok/s were "
+            f"{min(pct):.0f}% to {max(pct):.0f}% below the median of their arms' g-checks") in sec
+    assert (f"The other {10 - len(slow)} were within {max(abs(hs[x][0] - eh[x]) for x in names if x not in slow):.3f}"
+            " h. A run past its estimate is reported, never a reason to cut (ORDER).") in sec and len(slow) == 5
+    # the picks, from the readings alone
+    root = XL.fixture(str(tmp_path / "all"))
+    for x, v in XL.VALUES.items():                                               # the fixture holds the readings
+        got = {r["set"]: r["bpb"] for r in map(json.loads, open(os.path.join(root, x, "bpb.jsonl")))}
+        assert (got["CHAT"], got["PROSE"]) == v and len(os.listdir(os.path.join(root, x))) == 1, x
+    assert sorted(os.listdir(root)) == sorted(XL.VALUES) and len(XL.VALUES) == 64
+    pk = analyze2.picks(root)
+    assert list(pk) == list(pk1) == [f"{a}.{b}" for a, b in SL.arms()] and len(pk) == 18
+    picks = analyze2.decided(pk)
+    lab = lambda k: k.replace(".", " ")                                          # noqa: E731
+    for k, r in pk.items():
+        if pk1[k]["decided"]:
+            assert r == pk1[k] and r["pick"] == 1.0, k                           # SELECTION RESULT's 8, unchanged
+        else:
+            assert r["axis"] == sorted(pk1[k]["axis"] + pk1[k]["extend_with"]) and r["extensions_used"] == 1, k
+            assert r["pick"] == r["argmin"] == pk1[k]["pick"] and r["at_edge"] is None and r["extend_with"] == [], k
+            assert r["decided"] and not r["guard_moved"] and r["ready"], k
+    for ln in XL.readings_lines(pk):
+        assert ln in raw.splitlines(), ln
+    ex = [k for k in pk if not pk1[k]["decided"]]
+    cmp_ = []
+    for k in ex:
+        s_, a = k.split(".")
+        c, x, p = XL.chat4(s_, a), pk1[k]["extend_with"][0], pk[k]["pick"]
+        assert c[x] > c[p]
+        cmp_.append(f"{lab(k)} g {L.num(x)} {c[x]:.4f} against g {L.num(p)} {c[p]:.4f}")
+    assert ("no longer an edge of the longer axis: " + "; ".join(cmp_) + ". analyze2: at_edge None, extend_with [], "
+            "extensions_used 1, decided True, for all 10.") in sec and len(ex) == 10
+    dec8 = [lab(k) for k in pk if pk1[k]["decided"]]
+    assert ("THE 8 ARMS DECIDED BY SELECTION RESULT are unchanged: " + ", ".join(dec8) + " read the same 24 "
+            "readings") in sec and all(REC1.VALUES[SL.run(*k.split(), g)] == XL.VALUES[SL.run(*k.split(), g)]
+                                       for k in dec8 for g in (0.5, 1, 2))
+    guard = [(s_, a, XL.prose_over(s_, a, picks[f"{s_}.{a}"])) for s_, a in SL.arms()]
+    assert all(g < 1.0 for *_, g in guard)
+    assert all(abs(g - SL.prose_over(s_, a, picks[f"{s_}.{a}"])) < 1e-12 for s_, a, g in guard)
+    assert ("best, in %: " + "; ".join(f"{s_} {a} {g:.3f}" for s_, a, g in guard) + ". No extension point is its "
+            "axis's PROSE best") in sec
+    c4 = {k: XL.chat4(*k.split(".")) for k in pk}
+    assert all(list(c4[k].values()).count(c4[k][pk[k]["argmin"]]) == 1 for k in pk)          # no tie at the argmin
+    gaps = sorted((round(min(v for g, v in c4[k].items() if g != pk[k]["argmin"]) - c4[k][pk[k]["argmin"]], 4), k)
+                  for k in pk)
+    assert [k for d_, k in gaps if d_ == 0.0001] == ["S010.relu2", "S021.path"] and gaps[2][0] > 0.0001
+    assert ("The closest are still one unit apart: S010 relu2 g 2 1.1456 against g 1 1.1457, and S021 path g 2 "
+            "1.1318 against g 1 1.1319.") in sec
+    by = {g: [lab(k) for k in pk if picks[k] == g] for g in (2.0, 0.5, 1.0)}
+    assert (f"g 2, extensions_used 1: {', '.join(by[2.0])} ({len(by[2.0])} arms); g 0.5, extensions_used 1: "
+            f"{', '.join(by[0.5])} ({len(by[0.5])} arm); g 1, extensions_used 0: {', '.join(by[1.0])} "
+            f"({len(by[1.0])} arms). No pick is again at an edge, so no arm takes its second extension") in sec
+    assert ('"an arm whose pick is again at the edge (g 4; S012 top g 0.25) gets its second and last extension"'
+            in sec) and "gets its second and last extension (g 8; g 0.125)" in " ".join(entry_at(SEL).split())
+    for k in pk:                                                                 # C3's text, once more
+        s_, a = k.split(".")
+        xs, vals = XL.axis(s_, a), {g: XL.VALUES[SL.run(s_, a, g)] for g in XL.axis(s_, a)}
+        arg = min(xs, key=lambda g: (round(vals[g][0], 4), g))
+        assert vals[arg][1] / min(v[1] for v in vals.values()) - 1 <= 0.01 and arg not in (xs[0], xs[-1])
+        assert arg == picks[k] and len(xs) == 3 + pk[k]["extensions_used"]
+    # the seeds plan
+    pick_args = " ".join(f"{k}={L.num(v)}" for k, v in picks.items())
+    assert f'Run here: screens2.py seeds --wait "SCREENS2 EXTENSION 1 DONE" --pick {pick_args}.' in sec
+    assert 'print(seeds2(picks, p, a.wait or "SCREENS2 SELECTION DONE"))' in open(screens2.__file__,
+                                                                                   encoding="utf-8").read()
+    plan_p = os.path.join(L.HERE, "plans2", XL.SEEDS_PLAN + ".txt")
+    plan = open(plan_p, encoding="utf-8").read().splitlines()
+    runs = XL.seeds_runs(picks)
+    assert plan == ["# SCREENS2 seed sets, seed-major (ORDER 2) (screens2.py). train = screens check, preflight, train, "
+                    "score", f"wait_mark SCREENS2 {plan_e[-1][5:]}"] + [f"train {r}" for r in runs] + \
+        [f"mark {XL.SEEDS_MARK}"]
+    assert plan[1] == "wait_mark SCREENS2 SCREENS2 EXTENSION 1 DONE" and len(set(runs)) == len(runs) == 155
+    ind = [r for r in runs if "_g1_" in r and picks[next(k for k in picks if r.startswith(SL.run(*k.split("."), 1)
+                                                                                         [:-len("g1_s1")]))] != 1.0]
+    bases = [r for r in runs if r.startswith("base2")]
+    assert (len(bases), len(runs) - len(bases) - len(ind), len(ind)) == (15, 90, 50)
+    assert sorted({r.rsplit("_s", 1)[0] for r in bases}) == ["base2", "base2m8", "base2v8"]
+    assert (f"sha256 {hashlib.sha256(open(plan_p, 'rb').read()).hexdigest()}, {len(plan)} lines: the header, the wait "
+            f"line, {len(runs)} train lines and the mark.") in sec
+    assert ("By kind: 15 BASE runs (5 each of base2, base2m8 and base2v8), 90 arm runs at the picks and 50 IND-only "
+            "runs. Its first 12 and last 3 lines:") in sec
+    body = raw.split("Its first 12 and last 3 lines:\n", 1)[1].split("\n  Its wait line", 1)[0].splitlines()
+    assert [x.strip() for x in body] == plan[:12] + ["..."] + plan[-3:] and all(x[:7] == "      " + x[6] for x in body)
+    assert "Both marks are on the PC (07:24:05 and 14:57:22)" in sec and REC2.MARK[11:19] == "14:57:22"
+    assert REC1.QEND[11:] == "07:24:05"
+    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+           if x.strip() and not x.startswith("#")]
+    com = " ".join(x[2:].strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+                   if x.startswith("#"))
+    assert cur == [XL.SEEDS_PLAN] == later_plans() and (f"{XL.SEEDS_PLAN} (ORDER 2's seed sets, seed-major, 101 to "
+                                                        "105, SCREENS2.txt EXTENSION 1 RESULT") in com
+    assert f"waits for {plan[1].split(' ', 2)[2].replace(' ', '_')} and stops at {XL.SEEDS_MARK.replace(' ', '_')}" in com
+    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == ["CURRENT2", SL.EXT_PLAN + ".txt",
+                                                                    XL.SEEDS_PLAN + ".txt", "screens2_select.txt"]
+    # the configs: each plan run has one config; FIXED's base2_s10x, the rest new and listed here, each by its rule
+    listed = listed_by(EXT1)
+    rel = {r: os.path.relpath(L2.find2(r)[0], K.ROOT) for r in runs if len(L2.find2(r)) == 1}
+    assert len(rel) == len(runs)
+    assert listed == sorted(v for r, v in rel.items() if not re.fullmatch(r"base2_s10[1-5]", r)) and len(listed) == 150
+    assert sorted(v for r, v in rel.items() if re.fullmatch(r"base2_s10[1-5]", r)) == [p for p in configs59()
+                                                                                        if "base2_s" in p]
+    for r in runs:
+        path = os.path.join(K.ROOT, rel[r])
+        assert L2.check2(path, P) == [], r
+        mine = L.flat(L.resolve(path))
+        seed = int(r.rsplit("_s", 1)[1])
+        assert mine["seed"] == seed and mine["name"] == r
+        if r.startswith("base2_s"):
+            continue
+        if r.startswith("base2"):
+            st = r[len("base2"):].split("_")[0]
+            assert L.diff(mine, L.flat(L.resolve(L2.find2(f"base2_s{seed}")[0]))) == {"name", "out_dir",
+                                                                                     *L2.SETTINGS[st]}, r
+            assert open(path).readline() == (f"# SCREENS2 BASE own, setting {st} (B1: batch 1's BASE key for key), "
+                                             f"LR5, seed {seed} (screens2.py)\n")
+            continue
+        g1 = r.rsplit("_s", 1)[0] + "_s1"
+        assert L.diff(mine, L.flat(L.resolve(L2.find2(g1)[0]))) == {"name", "out_dir", "seed"}, r
+        sid, a, g = r.split("_")[0].upper(), r.split("_")[1], r.rsplit("_g", 1)[1].split("_")[0]
+        note = ": g 1 IND-only run (B6 matched LR)" if r in ind else ": screen seed at the g pick"
+        assert open(path).readline() == f"# SCREENS2 {sid} arm {a}, g {g} x LR5, seed {seed}{note} (screens2.py)\n"
+        assert (r in ind) == (g == "1" and picks[f"{sid}.{a}"] != 1.0) and (r in ind or float(g) == picks[f"{sid}.{a}"])
+    digest = hashlib.sha256("".join(hashlib.sha256(open(os.path.join(K.ROOT, p), "rb").read()).hexdigest()
+                                    for p in listed).encode("ascii")).hexdigest()
+    assert f"by FIXED's recipe (sha256s in path order, joined, sha256): {digest}." in sec
+    assert (f"screens2.py check: {len(runs)} ok on the plan's runs; {len(L2.all_configs2())} ok over every batch 2 "
+            f"config (FIXED's 59, SELECTION RESULT's 10 and these {len(listed)}), rc 0.") in sec
+    assert len(L2.all_configs2()) == 59 + 10 + 150 == 219
+    assert (f"New files: {len(listed) + 1} (these configs and the plan); changed: plans2/CURRENT2, besides this record "
+            "and its tests.") in sec
+    # the expected hours
+    for d in ("base2 (v16)       251,838", "base2v8 (v8)      270,703", "base2m8_s101     m8   190,729"):
+        assert txt.count(d) == 1, d
+    assert (XL.BASE_TPS["base2"], XL.BASE_TPS["base2v8"], XL.BASE_TPS["base2m8"]) == (251_838, 270_703, 190_729)
+    sh = XL.seed_hours(picks)
+    assert list(sh) == runs
+    tot, bas, inh = sum(sh.values()), sum(sh[r] for r in bases), sum(sh[r] for r in ind)
+    s21 = sum(v for r, v in sh.items() if r.startswith("s021_"))
+    assert (f"than S021's, {XL.overhead():.3f} h): about {tot:.2f} h of lock time, {tot / 5:.2f} h per seed set "
+            f"({bas:.2f} h of BASE runs, {tot - bas - inh:.2f} h of arm runs at the picks, {inh:.2f} h of IND-only "
+            f"runs; {s21:.2f} h of it S021's).") in sec
+    # every figure with 3 or more decimals is one of the above
+    ok = {f"{x:.3f}" for h in hs.values() for x in h[:2]} | {f"{v:.3f}" for v in eh.values()}
+    ok |= {f"{lock:.3f}", f"{trn:.3f}", f"{lock - trn:.3f}", f"{wall:.3f}", f"{XL.overhead():.3f}"}
+    ok |= {f"{min(hs[x][0] - eh[x] for x in slow):.3f}", f"{max(hs[x][0] - eh[x] for x in slow):.3f}"}
+    ok |= {f"{max(abs(hs[x][0] - eh[x]) for x in names if x not in slow):.3f}"} | {f"{g:.3f}" for *_, g in guard}
+    ok |= {f"{v:.5f}" for c in XL.VALUES.values() for v in c} | {f"{v:.4f}" for c in c4.values() for v in c.values()}
+    nums = set(re.findall(r"(?<![\w.])\d+\.\d{3,}(?![\w.])", sec))
+    assert nums <= ok, sorted(nums - ok)
+    # what it does not do
+    for w in ("NOMINATE", "REJECT", "BETTER", "WORSE", "INCONCLUSIVE", "GUARD-FAIL"):
+        assert w not in sec, w
+    for d in ("NOT DONE BY THIS ENTRY: no verdict and no comparison of any arm with BASE (no base2 run exists yet) or "
+              "of one screen with another;", "the next launch is the parent session's, after an independent check of "
+              "this entry.", "None is C3's pick, its 1% PROSE guard or its tie rule, so no reading or pick above "
+              "depends on them.", "nothing launched, queued, marked or pushed)"):
+        assert sec.count(d) == 1, d

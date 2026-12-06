@@ -1,0 +1,7 @@
+# SCREENS2 S017 arm span, g 2 x LR5, seed 104: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s017_span_g2_s104
+out_dir: ../../../planck_root/runs/SCREENS2/s017_span_g2_s104
+seed: 104
+optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+train: {span_curriculum: {short: 1024, until_step: 3815}}

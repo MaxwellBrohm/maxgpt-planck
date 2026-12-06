@@ -1,0 +1,7 @@
+# SCREENS2 S010 arm relu2, g 2 x LR5, seed 105: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s010_relu2_g2_s105
+out_dir: ../../../planck_root/runs/SCREENS2/s010_relu2_g2_s105
+seed: 105
+optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+model: {mlp_act: relu2, mlp_hidden: 732}

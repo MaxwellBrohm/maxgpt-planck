@@ -1,0 +1,8 @@
+# SCREENS2 S016 arm mos, g 1 x LR5, seed 103: g 1 IND-only run (B6 matched LR) (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s016_mos_g1_s103
+out_dir: ../../../planck_root/runs/SCREENS2/s016_mos_g1_s103
+seed: 103
+optim: {lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}
+train: {micro_batch: 8, grad_accum: 2}
+model: {mos: 2}

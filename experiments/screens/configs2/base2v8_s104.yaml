@@ -1,0 +1,7 @@
+# SCREENS2 BASE own, setting v8 (B1: batch 1's BASE key for key), LR5, seed 104 (screens2.py)
+extends: ../configs/screens_base.yaml
+name: base2v8_s104
+out_dir: ../../../planck_root/runs/SCREENS2/base2v8_s104
+seed: 104
+optim: {lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}
+train: {micro_batch: 8, grad_accum: 2}

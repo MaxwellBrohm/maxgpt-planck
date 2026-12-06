@@ -1,0 +1,7 @@
+# SCREENS2 S020 arm post, g 2 x LR5, seed 102: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s020_post_g2_s102
+out_dir: ../../../planck_root/runs/SCREENS2/s020_post_g2_s102
+seed: 102
+optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+model: {smear_key: true, smear_site: post_norm}

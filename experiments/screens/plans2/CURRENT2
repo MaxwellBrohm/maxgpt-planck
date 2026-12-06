@@ -5,4 +5,7 @@
 # screens2_ext1 (ORDER 1's B3 extensions at seed 1, SCREENS2.txt SELECTION RESULT: ten arms whose pick sat at an edge
 # of the g axis) waits for SCREENS2_SELECTION_DONE and stops at SCREENS2_EXTENSION_1_DONE (the seed sets need every
 # pick). Seed plans come from screens2.py seeds.
-screens2_ext1
+# screens2_seeds (ORDER 2's seed sets, seed-major, 101 to 105, SCREENS2.txt EXTENSION 1 RESULT: every arm's pick
+# decided) waits for SCREENS2_EXTENSION_1_DONE and stops at SCREENS2_SEEDS_DONE (look 1's readings need a dated
+# entry). Look-2 plans come from screens2.py look2.
+screens2_seeds

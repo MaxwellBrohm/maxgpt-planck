@@ -1,0 +1,8 @@
+# SCREENS2 S016 arm mos, g 2 x LR5, seed 105: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s016_mos_g2_s105
+out_dir: ../../../planck_root/runs/SCREENS2/s016_mos_g2_s105
+seed: 105
+optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+train: {micro_batch: 8, grad_accum: 2}
+model: {mos: 2}

@@ -1,0 +1,7 @@
+# SCREENS2 S011 arm mult, g 1 x LR5, seed 102: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s011_mult_g1_s102
+out_dir: ../../../planck_root/runs/SCREENS2/s011_mult_g1_s102
+seed: 102
+optim: {lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}
+model: {multipliers: true}

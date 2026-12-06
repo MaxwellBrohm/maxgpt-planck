@@ -1,0 +1,8 @@
+# SCREENS2 S013 arm hc4, g 1 x LR5, seed 101: screen seed at the g pick (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s013_hc4_g1_s101
+out_dir: ../../../planck_root/runs/SCREENS2/s013_hc4_g1_s101
+seed: 101
+optim: {lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}
+train: {micro_batch: 8, grad_accum: 2}
+model: {hyper_connections: 4}

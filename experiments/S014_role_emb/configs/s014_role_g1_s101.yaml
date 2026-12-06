@@ -1,0 +1,7 @@
+# SCREENS2 S014 arm role, g 1 x LR5, seed 101: g 1 IND-only run (B6 matched LR) (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s014_role_g1_s101
+out_dir: ../../../planck_root/runs/SCREENS2/s014_role_g1_s101
+seed: 101
+optim: {lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}
+model: {role_segments: [2, 3, 4, 6]}
