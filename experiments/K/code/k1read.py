@@ -58,6 +58,11 @@ difference printed is a contrast between runs on the same items (paired by seed)
 coupled strata is printed (R8). The histogram rule's bits are printed beside S per arm (R9; F0 trains no entity:
 None). One K1 line ever, idempotent by its inputs digest (the queue log, read for hours only, is not in it).
 Exit: 0 the K1 line is on file; 2 a refusal or any other error.
+
+WP9's readers in the K1 line (SPEC 9's split reports; R1, R4): for each run whose k_splits.jsonl is present (it is in
+the inputs digest then), split_reports runs analyze_k's wrong_picks, frames, a_splits, p_by_distance and earlier on
+it and on the final checkpoint's K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows; its rows must carry the final rows'
+weights_sha256 and each set's item_sha256. A run without the file records {"present": false}. Reports, no rule.
 """
 from __future__ import annotations
 
@@ -837,6 +842,20 @@ def queue_hours(runs_dir: str) -> dict:
     return {"source": "queue_k.txt", "runs": out, "spec13_estimate": SPEC13_T}
 
 
+def split_reports(path: str, krows: list, items: list, lex, wsha: str, shas: dict, where: str) -> dict:
+    """WP9's readers on one run's k_splits.jsonl beside its final K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows."""
+    rows = K.read_jsonl(path)
+    if {o.get("weights_sha256") for o in rows} != {wsha}:
+        raise ValueError(f"{where}: k_splits.jsonl was not scored on the final checkpoint's weights")
+    foreign = sorted({str(o.get("set")) for o in rows if o.get("item_sha256") != shas.get(o.get("set"))})
+    if foreign:
+        raise ValueError(f"{where}: split rows of {', '.join(foreign)} were scored on another item file than "
+                         "k_eval.jsonl's")
+    return {"present": True, "join": A.split_join(rows, krows, items), "wrong_picks": A.wrong_picks(rows, items, lex),
+            "frames": A.frames(krows, items, lex), "a_splits": A.a_splits(krows, items, lex),
+            "p_by_distance": A.p_by_distance(rows, items), "earlier": A.earlier(rows)}
+
+
 def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
     """One SCORED K1 run's numbers: the final checkpoint's sets (counts the manifest's n), FB at the late
     checkpoints, steps past the FB region, drawn exposures, the K-PROBE curves, bpb."""
@@ -882,6 +901,9 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
     skill_c, fact_c = A.probe_curve(pp, "skill_lik"), A.probe_curve(pp, "fact_acc")
     last5 = sorted(fact_c)[-5:]
     allr = sm["sets"]
+    sp = os.path.join(run_dir, "k_splits.jsonl")
+    splits = split_reports(sp, skill, ctx["items"], ctx["lex"], fin["weights"], fin["shas"], name) \
+        if os.path.exists(sp) else {"present": False}
     out = {"arm": arm, "seed": seed, "weights_sha256": fin["weights"], "item_sha256": fin["shas"],
            "S_ID": sm["S_ID"], "S_ID_S": sm["S_ID_S"], "CE_ID": allr["K-EVAL-ID"]["all"]["ce_c"],
            "CE_S": allr["K-EVAL-S"]["all"]["ce_c"], "GEN_ID": allr["K-EVAL-ID"]["all"]["gen"],
@@ -893,7 +915,7 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
            "k_probe": {"skill": skill_c, "half_final_step": half_step(skill_c), "course": A.course(skill_c),
                        "bio_last5": last5, "bio_final": sum(v for _, v in last5) / len(last5),
                        "bio_last5_past_region": sum(s > end for s, _ in last5)},
-           "splits": {"present": os.path.exists(os.path.join(run_dir, "k_splits.jsonl"))}}
+           "splits": splits}
     out.update({k: v for k, v in side.items() if k != "known"})
     for f in FAMS:
         for pre, s in (("", "K-EVAL-ID"), ("S_", "K-EVAL-S")):
@@ -913,6 +935,8 @@ def k1_files(runs_dir: str, data_root: str, root: str, states: dict, paths: dict
             tags = [""] + [f"_ckpt_{s:08d}" for s in F.late_steps(d)["steps"]]
             for b in [f"{x}{t}" for t in tags for x in ("k_eval", "k_names")] + ["log", "k_probe", "bpb"]:
                 files[f"run/{name}/{b}.jsonl"] = os.path.join(d, b + ".jsonl")
+            if os.path.exists(os.path.join(d, "k_splits.jsonl")):
+                files[f"run/{name}/k_splits.jsonl"] = os.path.join(d, "k_splits.jsonl")
     for f in (["evals/manifest.json", "check.json"] + [f"evals/{x}.jsonl" for x in K1_FILES]
               + [f"{a}/fact_bio/manifest.json" for a in K1_ARMS]):
         files[f"data/{f}"] = os.path.join(data_root, f)
@@ -989,7 +1013,7 @@ def k1(runs_dir: str, data_root: str, readings: str, out_dir: str) -> tuple[dict
     items, ents = [], set()
     for x in SKILL_FILES:
         items += K.read_jsonl(os.path.join(data_root, "evals", x + ".jsonl"))
-    ctx = {"data": data_root, "man": man, "world": world, "items": items, "check": check,
+    ctx = {"data": data_root, "man": man, "world": world, "items": items, "check": check, "lex": P.Lex(P.get()),
            "idx": F.item_index(_items([os.path.join(data_root, "evals", "fb_probe.jsonl")], ents)), "ents": ents,
            "tail": {a: F.tail_share(cfgs[a]) for a in K1_ARMS}}
     vals = {a: {} for a in K1_ARMS}
@@ -1097,6 +1121,38 @@ def load_lines(m: dict) -> list:
     return out
 
 
+def split_lines(splits: dict) -> list:
+    """tables.txt's lines for WP9's split reports, one block per run."""
+    L = []
+    for run, v in sorted(splits.items()):
+        if not v.get("present"):
+            L.append(f"splits {run}: no k_splits.jsonl")
+            continue
+        j = v["join"]
+        L.append(f"splits {run}: {j['n_items']} items, {j['n_split_rows']} question rows; "
+                 f"{j['n_final_greedy_differs']} final split rows differ from k_eval.jsonl in greedy (reported, "
+                 "refuses nothing: R4)")
+        for part, sets in v["wrong_picks"].items():
+            for s, fams in sets.items():
+                for f, c in fams.items():
+                    L.append(f"wrong picks {run} {part} {s} {f}: n {c['n']} wrong {c['wrong']} (" + ", ".join(
+                        f"{k} {c[k]}" for k in A.WRONG) + f"; tied {c['tied']})")
+        for s, fams in v["frames"].items():
+            for f, c in fams.items():
+                L.append(f"frames {run} {s} {f}: " + ", ".join(
+                    f"{k} LIK {_f(c[k]['lik'])} GEN {_f(c[k]['gen'])} (n {c[k]['n']})" for k in ("matched", "crossed")))
+        for s, c in v["a_splits"].items():
+            L.append(f"A splits {run} {s}: " + "; ".join(f"{sp} " + ", ".join(
+                f"{k} LIK {_f(x['lik'])} (n {x['n']})" for k, x in d.items()) for sp, d in c.items()))
+        for s, d in v["p_by_distance"].items():
+            L.append(f"P marker by answer turn {run} {s}: " + ", ".join(
+                f"turn {t} {_f(x['marker'])} (n {x['n']}, final {x['n_final']})" for t, x in d.items()))
+        for s, fams in v["earlier"].items():
+            L.append(f"earlier questions {run} {s}: " + ", ".join(
+                f"{f} LIK {_f(c['lik'])} CE_C {_f(c['ce_c'])} (n {c['n']})" for f, c in fams.items()))
+    return L
+
+
 def render(rec: dict) -> str:
     m, kr = rec["manip"], rec["kr"]
     L = [f"K1 reading (k1read.py k1), seeds {rec['seeds']}, g {rec['g']}, inputs {rec['inputs']}",
@@ -1164,6 +1220,7 @@ def render(rec: dict) -> str:
             L.append(f"OOD {key} {col}: " + ", ".join(f"{f} {_f(x['lik'])} beside {x['rule']} {_f(x['rule_value'])}"
                                                     + (f", mark {x['mark']} {_f(x['mark_value'])}" if x["mark"]
                                                        else "") for f, x in fams.items()))
+    L += split_lines(rec.get("splits", {}))
     hrs = rec["hours"]
     L.append(f"hours (SPEC 13 estimate {hrs.get('spec13_estimate')} a run): " + ", ".join(
         f"{n} {_f(v['hours'], 3)}" for n, v in sorted(hrs.get("runs", {}).items())))

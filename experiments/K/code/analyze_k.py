@@ -23,6 +23,19 @@ worst value, never dropped; a diverged reference seed drops that seed from the c
                                      last 5; TRANSIENT if peak - final >= 3 points on 2 of 3 seeds (K1 [K1-d])
   summary(rows, items)               S_ID (K-EVAL-ID LIK), S_ID-S, per family LIK / CE_C / GEN / chance, F per the key's
                                      reference kind, B cube vs 2-4 names and B group accuracy, every OOD column
+SPEC 9's split reports (K1 build WP9; Amendment 1 R1, R4). Split rows (probes.splits, k_splits.jsonl) are keyed by
+(set, id, qi), score's rows (k_eval.jsonl) and items by (set, id); every reader refuses a key seen twice. The final
+question's LIK, CE_C and GEN are always score's; split rows give the earlier questions, the candidate argmax and P's
+marker. Questions are oracles.parse's, refused unless their turns and golds are the record's qs.
+  split_join(splits, krows, items)   the join's refusals; counts final split rows whose greedy differs from score's
+  wrong_picks(splits, items, lex)    the argmax candidate of a wrong question (gold under the top): " none"; a stale
+                                     value of the key; another entity's value of the asked attribute; another
+                                     attribute's value; other (stated nowhere before the question), in that order
+  frames(krows, items, lex)          final questions split matched (O5_3 right) vs crossed (O5_3 wrong)
+  a_splits(krows, items, lex)        A by A1H's context (one name states the asked attribute among 3 or more) and
+                                     by A-CNTJOIN's cell (oracles._cnt_join)
+  p_by_distance(splits, items)       P's marker (first answer token = y) of every question by its answer turn
+  earlier(splits)                    LIK and CE_C of the earlier questions
 """
 from __future__ import annotations
 
@@ -288,6 +301,177 @@ def ood_beside(summary: dict, check: dict, rows_sha: str) -> dict:
             out.setdefault(col, {})[fam] = {"lik": f.get("lik"), "n": f.get("n", 0), "rule": rule,
                                             "rule_value": tab.get(rule), "mark": mark, "mark_value": tab.get(mark)}
     return out
+
+
+WRONG = ("stale", "entity", "attribute", "none", "other")
+
+
+def _index(rows, key: tuple, what: str) -> dict:
+    out = {}
+    for o in rows:
+        k = tuple(o.get(x) for x in key)
+        if k in out:
+            raise ValueError(f"{what} {k} twice")
+        out[k] = o
+    return out
+
+
+def _parsed(items, lex) -> dict:
+    """{(set, id): (record, statements, questions)}, each record's questions oracles.parse's."""
+    import oracles as O
+    out = {}
+    for k, rec in _index(items, ("set", "id"), "item").items():
+        st, qs, _ = O.parse(rec, lex)
+        if [(q["turn"], q["gold"]) for q in qs] != [(q["turn"], q["gold"]) for q in rec.get("qs", [])]:
+            raise ValueError(f"item {k}: oracles.parse reads other questions than the record's qs")
+        out[k] = (rec, st, qs)
+    return out
+
+
+def _item(it: dict, k: tuple, what: str):
+    if k not in it:
+        raise ValueError(f"{what} {k} has no item")
+    return it[k]
+
+
+def _stats(rs: list) -> dict:
+    return {"n": len(rs), "lik": _mean([o["lik"] for o in rs]), "ce_c": _mean([o["ce_c"] for o in rs]),
+            "gen": _mean([float(o["gen"]) for o in rs])}
+
+
+def split_join(splits: list, krows: list, items: list) -> dict:
+    """R4: every question of every item has one split row, every item one score row; the final flag, the question
+    index and score's gold agree with the item. -> counts, with the final split rows whose greedy is not score's."""
+    it = _index(items, ("set", "id"), "item")
+    sp = _index(splits, ("set", "id", "qi"), "split row")
+    kr = _index(krows, ("set", "id"), "k_eval row")
+    for (s, i, qi), o in sp.items():
+        nq = len(_item(it, (s, i), "split row")["qs"])
+        if not isinstance(qi, int) or not 0 <= qi < nq:
+            raise ValueError(f"split row {(s, i, qi)}: the item has {nq} questions")
+        if o.get("final") is not (qi == nq - 1):
+            raise ValueError(f"split row {(s, i, qi)}: final {o.get('final')} on question {qi} of {nq}")
+    miss = [(s, i, q) for (s, i), r in it.items() for q in range(len(r["qs"])) if (s, i, q) not in sp]
+    if miss:
+        raise ValueError(f"{len(miss)} questions have no split row (first {miss[0]})")
+    for k in kr:
+        _item(it, k, "k_eval row")
+    diff = 0
+    for k, r in it.items():
+        if k not in kr:
+            raise ValueError(f"item {k} has no k_eval row")
+        if int(kr[k]["gold"]) != int(r["qs"][-1]["gold"]):
+            raise ValueError(f"k_eval row {k}: gold {kr[k]['gold']}, the item's final question {r['qs'][-1]['gold']}")
+        diff += int(sp[(*k, len(r["qs"]) - 1)]["greedy"]) != int(kr[k]["greedy"])
+    return {"n_items": len(it), "n_split_rows": len(sp), "n_final_greedy_differs": diff}
+
+
+def pick_class(S: list, q: dict, c: int) -> str:
+    """A wrong pick c against the statements S before question q, classes in WRONG's order."""
+    if c == K.NONE:
+        return "none"
+    if any(s["val"] == c and s["attr"] == q["attr"] and s["ent"] == q["name"] for s in S):
+        return "stale"
+    if any(s["val"] == c and s["attr"] == q["attr"] for s in S):
+        return "entity"
+    if any(s["val"] == c for s in S):
+        return "attribute"
+    return "other"
+
+
+def wrong_picks(splits: list, items: list, lex) -> dict:
+    """{"final" | "earlier": {set: {fam: {"n", "wrong", "tied", one count per WRONG class}}}}: a question is wrong
+    when gold's cand_lp is under the top; the pick is the first candidate at the top ("tied" counts a top held by 2
+    or more wrong candidates)."""
+    it = _parsed(items, lex)
+    out = {"final": {}, "earlier": {}}
+    for (s, i, qi), o in _index(splits, ("set", "id", "qi"), "split row").items():
+        rec, st, qs = _item(it, (s, i), "split row")
+        q, lp, cands = qs[qi], [float(x) for x in o["cand_lp"]], [int(x) for x in rec["cands"]]
+        if len(lp) != len(cands):
+            raise ValueError(f"split row {(s, i, qi)}: {len(lp)} cand_lp for {len(cands)} candidates")
+        part = out["final" if qi == len(qs) - 1 else "earlier"].setdefault(s, {}).setdefault(
+            rec["fam"], {"n": 0, "wrong": 0, "tied": 0, **{c: 0 for c in WRONG}})
+        part["n"] += 1
+        top = max(lp)
+        if lp[cands.index(int(q["gold"]))] >= top:
+            continue
+        at = [j for j, x in enumerate(lp) if x == top]
+        part["wrong"] += 1
+        part["tied"] += len(at) > 1
+        part[pick_class(st[:q["n"]], q, cands[at[0]])] += 1
+    return out
+
+
+def frames(krows: list, items: list, lex) -> dict:
+    """{set: {fam: {"matched": stats, "crossed": stats}}} over score's rows: O5_3's answer to the final question is
+    gold (matched) or not (crossed)."""
+    import oracles as O
+    it = _parsed(items, lex)
+    cells = {}
+    for k, o in _index(krows, ("set", "id"), "k_eval row").items():
+        rec, st, qs = _item(it, k, "k_eval row")
+        q = qs[-1]
+        hit = O.answers(st, q, O.prompt_of(rec, q["turn"]), lex)["O5_3"] == q["gold"]
+        cells.setdefault(k[0], {}).setdefault(rec["fam"], {"matched": [], "crossed": []})[
+            "matched" if hit else "crossed"].append(o)
+    return {s: {f: {c: _stats(v) for c, v in fc.items()} for f, fc in sorted(fs.items())}
+            for s, fs in sorted(cells.items())}
+
+
+def a_splits(krows: list, items: list, lex) -> dict:
+    """{set: {"A1H_context": {"in", "out"}, "A_CNTJOIN": {"cell", "else"}}} over score's A rows (final question):
+    in = one name states the asked attribute among 3 or more names (A1H's context, oracles.answers' holders and
+    names); cell = no key of the asked name has the asked attribute's statement count (oracles._cnt_join)."""
+    import oracles as O
+    it = _parsed(items, lex)
+    cells = {}
+    for k, o in _index(krows, ("set", "id"), "k_eval row").items():
+        rec, st, qs = _item(it, k, "k_eval row")
+        if rec["fam"] != "A":
+            continue
+        q = qs[-1]
+        S = st[:q["n"]]
+        holders = {s["name"] for s in S if s["attr"] == q["attr"] and s["name"] is not None}
+        names = {s["name"] for s in S if s["name"] is not None} | {d[1] for d in q.get("defs", [])}
+        c = cells.setdefault(k[0], {"A1H_context": {"in": [], "out": []}, "A_CNTJOIN": {"cell": [], "else": []}})
+        c["A1H_context"]["in" if len(holders) == 1 and len(names) >= 3 else "out"].append(o)
+        c["A_CNTJOIN"]["cell" if O._cnt_join(S, q) else "else"].append(o)
+    return {s: {sp: {x: _stats(v) for x, v in d.items()} for sp, d in c.items()} for s, c in sorted(cells.items())}
+
+
+def p_by_distance(splits: list, items: list) -> dict:
+    """R1: {set: {answer turn: {"n", "marker" (the share whose greedy first answer token is y), "n_final"}}} over
+    every question with a 2-token answer turn (P's " y v"), each read from its split row's marker."""
+    it = _index(items, ("set", "id"), "item")
+    out = {}
+    for (s, i, qi), o in _index(splits, ("set", "id", "qi"), "split row").items():
+        rec = _item(it, (s, i), "split row")
+        q = rec["qs"][qi]
+        two = len(rec["turns"][q["turn"]]["ids"]) == 2
+        if two != ("marker" in o):
+            raise ValueError(f"split row {(s, i, qi)}: {'no' if two else 'a'} marker on a "
+                             f"{len(rec['turns'][q['turn']]['ids'])}-token answer")
+        if not two:
+            continue
+        d = out.setdefault(s, {}).setdefault(str(q["turn"]), {"n": 0, "marker": 0, "n_final": 0})
+        d["n"] += 1
+        d["marker"] += bool(o["marker"])
+        d["n_final"] += qi == len(rec["qs"]) - 1
+    for d in out.values():
+        for x in d.values():
+            x["marker"] /= x["n"]
+    return {s: dict(sorted(d.items(), key=lambda kv: int(kv[0]))) for s, d in sorted(out.items())}
+
+
+def earlier(splits: list) -> dict:
+    """{set: {fam: {"n", "lik", "ce_c"}}} over the split rows of earlier questions (final false)."""
+    g = {}
+    for o in _index(splits, ("set", "id", "qi"), "split row").values():
+        if not o["final"]:
+            g.setdefault(o["set"], {}).setdefault(o["fam"], []).append(o)
+    return {s: {f: {"n": len(v), "lik": _mean([o["lik"] for o in v]), "ce_c": _mean([o["ce_c"] for o in v])}
+                for f, v in sorted(fs.items())} for s, fs in sorted(g.items())}
 
 
 def append_reading(path: str, rec: dict) -> dict:

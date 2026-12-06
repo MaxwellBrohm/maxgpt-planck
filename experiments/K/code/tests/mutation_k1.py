@@ -4,7 +4,9 @@ WP4: kfacts.py, the spec's 13 (m4_*) and the rulings' (R4 join keys, R7 the fina
 histogram rule), plus each refusal's own. WP5: k1read.py cap, the spec's 8 (m5_*), the rulings' (E4, E11, E34, R2,
 R7, R8, R9) and each refusal's own. WP6: k1read.py gate, the spec's reader mutants (m6_*; the queue verb's are
 lane C's, mutation_k1c.py, R6) and the rulings' (R2, R11) and each refusal's own. WP7: k1read.py k1, the spec's 15
-(m7_*) and the rulings' (R2, R10, E10, E12 (b3), E20, E21, E22, E23) and each refusal's own.
+(m7_*) and the rulings' (R2, R10, E10, E12 (b3), E20, E21, E22, E23) and each refusal's own. WP9's readers:
+analyze_k.py's split reports and k1read.py's place for them, the spec's 3 (m9_*) and the rulings' (R1, R4) and each
+refusal's own (the scorer's m9_* are lane B's, mutation_k1b.py).
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -21,11 +23,13 @@ KG = "test_k1gate.py"
 KQ = "test_queue_k.py"
 KV = "test_k1verdict.py"
 KK = "test_k1reading.py"
+KS = "test_k1splits.py"
 RCAP = 'r_cap = (fin["vb"]["total"] + fin["nb"]["total"]) / p_used'
 WINDOW = "    bad = [s for s in steps if not LATE_FLOOR < s <= FINAL_STEP]\n"
 K0LINE = "    k0 = dict(k0cap_line(readings))\n    states, paths, cfgs = {}, {}, {}\n"
 NT = ('("LOWER", "EQUAL"): "NAME-TRANSFER",\n         ("LOWER", "HIGHER"): "INCONCLUSIVE", ("LOWER", "UNRESOLVED"): '
       '"NAME-TRANSFER",\n         ("EQUAL", "LOWER"): "CROWD-OUT (TRAINED NAMES)"')
+CLS = ('        return "entity"\n    if any(s["val"] == c for s in S):\n        return "attribute"\n')
 M = [
     # WP4, the spec's list
     ("m4_pooled", "kfacts.py", '    total = sum(out[h]["bits"] for h in strata)\n',
@@ -358,6 +362,63 @@ M = [
      "the final-checkpoint sentence missing beside TRANSIENT"),
     ("m7_histogram_off", "k1read.py", 'hist = {a: F.histogram_bits(world, a) if a != "F0" else None for a in K1_ARMS}',
      "hist = {a: None for a in K1_ARMS}", [KK], "R9: the histogram rule's bits not printed beside S"),
+    # WP9's readers, the spec's list
+    ("m9_class_swap", "analyze_k.py", CLS, CLS.replace('"entity"', '"X"').replace('"attribute"', '"entity"')
+     .replace('"X"', '"attribute"'), [KS], "another entity's value and another attribute's value exchanged"),
+    ("m9_frame_inverted", "analyze_k.py", '["O5_3"] == q["gold"]', '["O5_3"] != q["gold"]', [KS],
+     "matched read where O5_3 is wrong"),
+    ("m9_cntjoin_cell_inverted", "analyze_k.py", '["cell" if O._cnt_join(S, q) else "else"]',
+     '["else" if O._cnt_join(S, q) else "cell"]', [KS], "A-CNTJOIN's cell and the rest exchanged"),
+    # WP9's readers, the rulings (R1, R4) and each refusal's own
+    ("m9_p_marker_final_only", "analyze_k.py", "        if not two:\n            continue\n",
+     '        if not two or qi != len(rec["qs"]) - 1:\n            continue\n', [KS],
+     "R1: P's marker read on final questions only"),
+    ("m9_p_by_qi", "analyze_k.py", 'setdefault(str(q["turn"]),', "setdefault(str(qi),", [KS],
+     "R1: P reported by question index, not by its turn"),
+    ("m9_p_marker_unchecked", "analyze_k.py", '        if two != ("marker" in o):\n', "        if False:\n", [KS],
+     "a marker on a 1-token answer read"),
+    ("m9_key_twice_ok", "analyze_k.py", '        if k in out:\n            raise ValueError(f"{what} {k} twice")\n', "",
+     [KS], "R4: a key seen twice kept (the last row wins)"),
+    ("m9_greedy_diff_off", "analyze_k.py", "        diff += int(", "        diff += 0 * int(", [KS],
+     "R4: the final greedy differences miscounted"),
+    ("m9_final_flag_unchecked", "analyze_k.py", '        if o.get("final") is not (qi == nq - 1):\n',
+     "        if False:\n", [KS], "a split row's final flag not checked against the item"),
+    ("m9_kgold_unchecked", "analyze_k.py", '        if int(kr[k]["gold"]) != int(r["qs"][-1]["gold"]):\n',
+     "        if False:\n", [KS], "a k_eval row joined to an item with another gold"),
+    ("m9_parse_unchecked", "analyze_k.py",
+     '        if [(q["turn"], q["gold"]) for q in qs] != [(q["turn"], q["gold"]) for q in rec.get("qs", [])]:\n',
+     "        if False:\n", [KS], "oracles.parse's questions not checked against the record's"),
+    ("m9_cand_lp_unchecked", "analyze_k.py", "        if len(lp) != len(cands):\n", "        if False:\n", [KS],
+     "a cand_lp list of another length than the candidates read"),
+    ("m9_wrong_whole_item", "analyze_k.py", "part[pick_class(st[:q[\"n\"]], q, cands[at[0]])]",
+     "part[pick_class(st, q, cands[at[0]])]", [KS], "a pick classed against statements after its question"),
+    ("m9_right_read_wrong", "analyze_k.py", '        if lp[cands.index(int(q["gold"]))] >= top:\n',
+     '        if lp[cands.index(int(q["gold"]))] > top:\n', [KS], "a question whose gold is at the top read wrong"),
+    ("m9_tie_last", "analyze_k.py", "cands[at[0]]", "cands[at[-1]]", [KS], "a tie read at its last candidate"),
+    ("m9_none_as_other", "analyze_k.py", '    if c == K.NONE:\n        return "none"\n', "", [KS],
+     "\" none\" picks read as other"),
+    ("m9_stale_any_attribute", "analyze_k.py",
+     's["val"] == c and s["attr"] == q["attr"] and s["ent"] == q["name"]', 's["val"] == c and s["ent"] == q["name"]',
+     [KS], "a key value of another attribute read as stale"),
+    ("m9_a1h_inverted", "analyze_k.py", '["in" if len(holders) == 1 and len(names) >= 3 else "out"]',
+     '["out" if len(holders) == 1 and len(names) >= 3 else "in"]', [KS], "A1H's context and the rest exchanged"),
+    ("m9_a_fams_mixed", "analyze_k.py", '        if rec["fam"] != "A":\n            continue\n', "", [KS],
+     "A's splits read over every family"),
+    ("m9_earlier_has_final", "analyze_k.py", '        if not o["final"]:\n', "        if True:\n", [KS],
+     "final questions counted among the earlier ones"),
+    ("m9_split_weights_unchecked", "k1read.py",
+     '    if {o.get("weights_sha256") for o in rows} != {wsha}:\n', "    if False:\n", [KS],
+     "split rows of other weights than the final's read"),
+    ("m9_split_items_unchecked", "k1read.py",
+     '    foreign = sorted({str(o.get("set")) for o in rows if o.get("item_sha256") != shas.get(o.get("set"))})\n',
+     "    foreign = []\n", [KS], "split rows scored on another item file read"),
+    ("m9_splits_not_read", "k1read.py", 'if os.path.exists(sp) else {"present": False}',
+     'if False else {"present": False}', [KK], "a run's k_splits.jsonl never read"),
+    ("m9_splits_not_digested", "k1read.py",
+     '            if os.path.exists(os.path.join(d, "k_splits.jsonl")):\n', "            if False:\n", [KK],
+     "k_splits.jsonl left out of the inputs digest"),
+    ("m9_splits_untabled", "k1read.py", '    L += split_lines(rec.get("splits", {}))\n', "", [KK],
+     "the split reports missing from tables.txt"),
 ]
 
 

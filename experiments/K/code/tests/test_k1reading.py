@@ -488,3 +488,33 @@ def test_refused_on_other_inputs(kx, red, tmp_path, capsys):
     rc, out = k1(kx["runs"], kx["data"], rd, tmp_path / "out", capsys)
     assert rc == 2 and "K1 of k1_{f0,fl,fh}_s{201,202,203} read twice on different inputs: a person decides" in out.err
     assert rd.read_text() == before
+
+
+def test_k1_reads_a_runs_splits(kx, red, tmp_path, monkeypatch):
+    """WP9: a run with k_splits.jsonl gets split_reports on its final skill rows (in the inputs digest); the others
+    record {"present": False}. split_reports itself is test_k1splits' (this tree's items carry no turns)."""
+    seen = []
+    stub = {"present": True, "join": {"n_items": 7, "n_split_rows": 9, "n_final_greedy_differs": 0},
+            "wrong_picks": {}, "frames": {}, "a_splits": {}, "p_by_distance": {}, "earlier": {}}
+
+    def fake(path, krows, items, lex, wsha, shas, where):
+        seen.append((os.path.basename(path), where, wsha, len(krows), {o["set"] for o in krows}, len(items),
+                     shas.get("K-EVAL-S"), min(lex.attr)))
+        return stub
+    monkeypatch.setattr(R, "split_reports", fake)
+    runs = runs_variant(kx, str(tmp_path), "k1_fh_s202", lambda d: open(os.path.join(d, "k_splits.jsonl"), "w").write(
+        "{}\n"))
+    rd = tmp_path / "readings.jsonl"
+    k0line(rd)
+    rc, _ = k1(runs, kx["data"], rd, tmp_path / "out")
+    r = json.loads(rd.read_text().splitlines()[-1])
+    assert rc == 0 and r["reading"] == "K1" and r["inputs"] != red["rec"]["inputs"]
+    n_ood = sum(n for _, _, n in ood_cells())
+    assert seen == [("k_splits.jsonl", "k1_fh_s202", WS["final"], 3072 + 1536 + n_ood,
+                     {"K-EVAL-ID", "K-EVAL-S"} | {f"OOD-{c}" for c in Sk.OOD}, 3072 + 1536 + n_ood,
+                     kx["sha"]["k_eval_s"], min(set(pools()["A"].tolist()) | set(pools()["AH"].tolist())))]
+    assert r["splits"]["k1_fh_s202"] == stub and r["splits"]["k1_fh_s201"] == {"present": False}
+    assert "run/k1_fh_s202/k_splits.jsonl" in r["input_files"]
+    assert "run/k1_fh_s201/k_splits.jsonl" not in r["input_files"]
+    tab = (tmp_path / "out" / "tables.txt").read_text()
+    assert "splits k1_fh_s202: 7 items, 9 question rows; 0 final split rows" in tab
