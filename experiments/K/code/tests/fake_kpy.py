@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Stand-in for the venv python in queue_k.sh tests (PLANCK_PY), stdlib only: no model, no GPU. Fakes ktrain.py,
 kconfig.py check, kpreflight.py, probes.py, k1read.py gate and bpb.py; bpb_lines.py and -c snippets run for real.
-Every call is appended to $FAKE_LOG as {tool, args, gpu_lock_held}. $FAKE_PLAN {run: [behaviour per attempt]} drives
-ktrain.py (ok | ok1 | crash | diverge | stop | wait_stop: runs until the run's STOP file appears, at most 60 s, then
-exits 0 at a checkpoint | refuse: exits 2 before any step, as train.py's prereg gate and ktrain's k block do). ok saves
-a rolling checkpoint every 153 steps pruned to the newest 2, as runio.save_checkpoint (keep_last 2), plus one off the
-grid at $FAKE_PAUSE_AT as a STOP or heat pause would, then the final; ok1 leaves one rolling checkpoint.
-$FAKE_KCHECK_REFUSE and $FAKE_REFUSE (comma lists) refuse runs in kconfig check and kpreflight; $FAKE_PROBE_FAIL=1
-makes probes.py fail (any other value: only a call whose --ckpt name holds it); $FAKE_PROBE_NO_NAMES and
-$FAKE_PROBE_NO_SPLITS (a --ckpt name substring) make that call write its --out and summary but no --names-out or
---splits-out file; $FAKE_PROBE_NO_SUMMARY (the same) makes it write no summary. k1read.py gate prints one line
-and exits with $FAKE_GATE {"KIND" or "KIND RUN": code} (default 0), appending a line to --readings on 0 or 1, and
-exits 2 on a readings file whose last line is torn (analyze_k.append_reading's refusal)."""
+Every call is appended to $FAKE_LOG as {tool, args, gpu_lock_held, cwd}. $FAKE_PLAN {run: [behaviour per attempt]}
+drives ktrain.py (ok | ok1 | crash | diverge | stop | wait_stop: runs until the run's STOP file appears, at most 60 s,
+then exits 0 at a checkpoint | refuse: exits 2 before any step, as train.py's prereg gate and ktrain's k block do). ok
+saves a rolling checkpoint every 153 steps pruned to the newest 2, as runio.save_checkpoint (keep_last 2), plus one
+off the grid at $FAKE_PAUSE_AT as a STOP or heat pause would, then the final; ok1 leaves one rolling checkpoint.
+$FAKE_KCHECK_REFUSE and $FAKE_REFUSE (comma lists) refuse runs in kconfig check and kpreflight. Every probes.py call
+first prints "fake probes CKPT" to stderr; $FAKE_PROBE_FAIL=1 makes probes.py fail (any other value: only a call
+whose --ckpt name holds it); $FAKE_PROBE_NO_NAMES and $FAKE_PROBE_NO_SPLITS (a --ckpt name substring) make that call
+write its --out and summary but no --names-out or --splits-out file; $FAKE_PROBE_NO_SUMMARY (the same) makes it
+write no summary. k1read.py gate prints one line and exits with $FAKE_GATE {"KIND" or "KIND RUN": code} (default 0),
+appending a line to --readings on 0 or 1, and exits 2 on a readings file whose last line is torn
+(analyze_k.append_reading's refusal), printing its refusal to stderr."""
 import glob
 import json
 import os
@@ -36,7 +37,8 @@ def lock_held() -> bool:
 
 
 with open(os.environ["FAKE_LOG"], "a") as f:
-    f.write(json.dumps({"tool": tool, "args": args[1:], "gpu_lock_held": lock_held()}) + "\n")
+    f.write(json.dumps({"tool": tool, "args": args[1:], "gpu_lock_held": lock_held(),
+                        "cwd": os.getcwd()}) + "\n")
 
 
 def touch(p):
@@ -109,6 +111,7 @@ def kpreflight():
 
 def probes():
     ck = os.path.basename(args[args.index("--ckpt") + 1])
+    print(f"fake probes {ck}", file=sys.stderr)
     fail = os.environ.get("FAKE_PROBE_FAIL", "")
     if fail == "1" or fail and fail in ck:
         return 1
@@ -132,7 +135,7 @@ def k1read():
     run = args[args.index("--run") + 1] if "--run" in args else None
     rd = args[args.index("--readings") + 1]
     if os.path.exists(rd) and os.path.getsize(rd) and not open(rd).read().endswith("\n"):
-        print("refusing: the readings file ends without a newline")
+        print("refusing: the readings file ends without a newline", file=sys.stderr)
         return 2
     rc = json.loads(os.environ.get("FAKE_GATE", "{}")).get(f"{kind} {run}" if run else kind, 0)
     print(f"fake gate {kind} {run} rc {rc}")

@@ -615,8 +615,10 @@ def test_plan_k1a_scores_k0cap_gates_it_and_stops(ctx):
     assert rc == 0 and _trained(ctx) == ["k0cap_s200.yaml"] and "plan says stop" in log, log
 
 
-@pytest.mark.parametrize("code,word", [(1, "FAILED: queue stops for a person"), (2, "refused (rc 2): queue stops")])
+@pytest.mark.parametrize("code,word", [(1, "FAILED: queue stops for a person"), (2, "refused (rc 2): queue stops"),
+                                       (3, "refused (rc 3): queue stops"), (120, "refused (rc 120): queue stops")])
 def test_a_failed_or_refused_gate_stops_the_queue_before_the_next_run(ctx, code, word):
+    """Exit 0 passes and 1 fails; every other code is a refusal."""
     (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\ngate k1b\ntrain k1_f0_s201\n")
     rc, calls, log = run(ctx, FAKE_GATE={"k1b": code})
     assert _trained(ctx) == ["k1_fh_s201.yaml"], log
@@ -632,6 +634,7 @@ def test_a_torn_readings_file_makes_the_gate_refuse_and_the_queue_stop(ctx):
     (ctx["out"] / "readings.jsonl").write_text('{"reading": "K0-cap"}\n{"reading": "K1-')
     rc, calls, log = run(ctx)
     assert rc == 1 and "gate k1b  refused (rc 2): queue stops" in log and _trained(ctx) == ["k1_fh_s201.yaml"], log
+    assert "refusing: the readings file ends without a newline" in (ctx["out"] / "check" / "gate_k1b_.txt").read_text()
 
 
 def test_each_floor_gate_has_its_own_mark(ctx):
@@ -653,3 +656,20 @@ def test_a_rerun_gate_appends_to_its_output_file(ctx):
     rc, calls, log = run(ctx)
     assert rc == 0, log
     assert (ctx["out"] / "check" / "gate_k1b_.txt").read_text() == "fake gate k1b None rc 2\nfake gate k1b None rc 0\n"
+
+
+def test_the_gate_and_every_probes_call_run_in_the_k_code_directory(ctx):
+    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\ngate k1b\n")
+    rc, calls, log = run(ctx)
+    kx = os.path.realpath(ctx["code"] / "experiments" / "K" / "code")
+    assert [(x["tool"], os.path.realpath(x["cwd"])) for x in calls if x["tool"] in ("probes.py", "k1read.py")] == \
+        [("probes.py", kx)] * 3 + [("k1read.py", kx)], log
+    assert rc == 0, log
+
+
+def test_score_err_keeps_the_final_call_s_stderr_after_the_late_calls(ctx):
+    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\n")
+    rc, calls, log = run(ctx)
+    assert (ctx["out"] / "k1_fh_s201" / "score.err").read_text().splitlines() == [
+        f"fake probes {c}" for c in ("final_00007630.pt", "ckpt_00007344.pt", "ckpt_00007497.pt")], log
+    assert rc == 0, log
