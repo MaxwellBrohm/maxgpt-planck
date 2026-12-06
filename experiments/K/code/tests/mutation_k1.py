@@ -6,7 +6,8 @@ R7, R8, R9) and each refusal's own. WP6: k1read.py gate, the spec's reader mutan
 lane C's, mutation_k1c.py, R6) and the rulings' (R2, R11) and each refusal's own. WP7: k1read.py k1, the spec's 15
 (m7_*) and the rulings' (R2, R10, E10, E12 (b3), E20, E21, E22, E23) and each refusal's own. WP9's readers:
 analyze_k.py's split reports and k1read.py's place for them, the spec's 3 (m9_*) and the rulings' (R1, R4) and each
-refusal's own (the scorer's m9_* are lane B's, mutation_k1b.py).
+refusal's own (the scorer's m9_* are lane B's, mutation_k1b.py). WP11: k1read.py fixed and registry (m11_*), the
+spec's 2 and each claim and refusal's own.
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -24,6 +25,7 @@ KQ = "test_queue_k.py"
 KV = "test_k1verdict.py"
 KK = "test_k1reading.py"
 KS = "test_k1splits.py"
+KR11 = "test_k1record.py"
 RCAP = 'r_cap = (fin["vb"]["total"] + fin["nb"]["total"]) / p_used'
 WINDOW = "    bad = [s for s in steps if not LATE_FLOOR < s <= FINAL_STEP]\n"
 K0LINE = "    k0 = dict(k0cap_line(readings))\n    states, paths, cfgs = {}, {}, {}\n"
@@ -419,6 +421,71 @@ M = [
      "k_splits.jsonl left out of the inputs digest"),
     ("m9_splits_untabled", "k1read.py", '    L += split_lines(rec.get("splits", {}))\n', "", [KK],
      "the split reports missing from tables.txt"),
+    # WP11, the record (k1read.py fixed and registry): the spec's 2 and each claim and refusal's own
+    ("m11_e3_line_not_k1s", "k1read.py", 'L.append(f"  E3 results.json sha256 {e3}")',
+     'L.append(f"  E3 results.json sha256 {e3}: noise_5M_250M")', [KR11],
+     "the FIXED block's E3 line not the line k1 reads (WP7's E3_FIXED)"),
+    ("m11_label_in_block", "k1read.py",
+     '    L.append("  K0-cap label: appended after gate cap (k1read.py fixed --cap-line), before k1_fh_s201 trains '
+     '(E33 (b))")\n', '    L.append(f"  K0-cap label {label(0.0)}")\n', [KR11],
+     "a K0-cap label printed before gate cap put one on file"),
+    ("m11_digest_unsorted", "k1read.py", 'for p in sorted(paths))', "for p in paths)", [KR11],
+     "the code digest over the paths unsorted"),
+    ("m11_digest_one_space", "k1read.py", '(os.path.join(root, p))}  {p}\\n', '(os.path.join(root, p))} {p}\\n', [KR11],
+     "the code digest not sha256sum's line format"),
+    ("m11_tests_listed", "k1read.py", 'for p in sorted(py["experiments/K/code"]) if "/tests/" not in p]',
+     'for p in sorted(py["experiments/K/code"])]', [KR11], "test files listed among K's code files"),
+    ("m11_tok_unchecked", "k1read.py", "    if tok != K.TOK_SHA256:\n", "    if False:\n", [KR11],
+     "a tokenizer other than SPEC 1's recorded"),
+    ("m11_check_failed_ok", "k1read.py", '    if c.get("pass") is not True or c.get("fails"):\n',
+     '    if c.get("pass") is not True:\n', [KR11], "a check.json with fails accepted"),
+    ("m11_check_pass_ignored", "k1read.py", '    if c.get("pass") is not True or c.get("fails"):\n',
+     '    if c.get("fails"):\n', [KR11], "a check.json with pass false accepted"),
+    ("m11_fbcap_unchecked", "k1read.py",
+     '    if man["sets"].get("fb_probe_cap", {}).get("sha256") != FB_CAP_SHA:\n', "    if False:\n", [KR11],
+     "an FB-PROBE-CAP other than the fixed file recorded"),
+    ("m11_no_pick_ok", "k1read.py", '        raise ValueError(f"{KC.READINGS}: no final K0-g pick")\n    users, cfgs',
+     "        g = 4.0\n    users, cfgs", [KR11], "a block written without a final K0-g pick"),
+    ("m11_config_missing_ok", "k1read.py",
+     '        if not os.path.isfile(p):\n            raise ValueError(f"{name}: no config',
+     '        if False:\n            raise ValueError(f"{name}: no config', [KR11], "an absent config passed over"),
+    ("m11_config_unchecked", "k1read.py", "        fails = KC.check(p, g)\n", "        fails = []\n", [KR11],
+     "a config failing kconfig.check recorded"),
+    ("m11_manifest_unchecked", "k1read.py", '        if c.get("data_manifests", {}).get(d) != ms:\n',
+     "        if False:\n", [KR11], "a stream manifest gen.py check never read recorded"),
+    ("m11_shard_files_dropped", "k1read.py", '        L += [f"      {n} {s}" for n, s in sorted(files.items())]\n',
+     "", [KR11], "each shard's sha256 left out"),
+    ("m11_plan_unchecked", "k1read.py", "        if not os.path.isfile(pp):\n", "        if False:\n", [KR11],
+     "an absent plan passed over"),
+    ("m11_smoke_any", "k1read.py", 'lines_of(KC.READINGS, "K0-smoke") if x.get("pass") is True]',
+     'lines_of(KC.READINGS, "K0-smoke")]', [KR11], "a failed K0-smoke line recorded"),
+    ("m11_k0g_table_seeds_swapped", "k1read.py", "{_f(t['199'])} {_f(t['200'])}", "{_f(t['200'])} {_f(t['199'])}",
+     [KR11], "the K0-g table's seeds exchanged"),
+    ("m11_dirty_ok", "k1read.py", '    if git("status", "--porcelain", "--", *CODE_DIRS).strip():\n',
+     "    if False:\n", [KR11], "a checkout with changes under the code directories recorded as HEAD"),
+    ("m11_untracked_py", "k1read.py", 'for p in git("ls-files", d).split() if p.endswith(".py")]',
+     'for p in git("ls-files", d).split()]', [KR11], "files other than .py hashed"),
+    ("m11_reg_first_queue", "k1read.py", "            seen.append(starts[-1])\n",
+     "            seen.append(starts[0])\n", [KR11], "a run's commit read from the first queue start, not its own"),
+    ("m11_reg_two_commits_ok", "k1read.py", '    if len({c for _, c in seen}) != 1:\n', "    if False:\n", [KR11],
+     "a run trained under two commits registered under one"),
+    ("m11_reg_list_window", "k1read.py", "<= 120]", "<= 100_000]", [KR11],
+     "a code list of another queue start taken"),
+    ("m11_reg_step_unchecked", "k1read.py", 'if len(fins) != 1 or int(fins[0][6:14]) != sp["steps"]:',
+     "if len(fins) != 1:", [KR11], "a final at another step than the config's registered"),
+    ("m11_reg_ends_unchecked", "k1read.py", "    if not starts or len(ends) != 1:\n", "    if not starts:\n", [KR11],
+     "a run with two end events registered"),
+    ("m11_reg_config_unchecked", "k1read.py",
+     '    if {e.get("config_sha256") for e in starts} != {cfg_sha(cfg)}:\n', "    if False:\n", [KR11],
+     "a run of another config registered under this one"),
+    ("m11_reg_params_unchecked", "k1read.py", '    if {e.get("n_params") for e in starts} != {cnt["total"]}:\n',
+     "    if False:\n", [KR11], "runs.jsonl's n_params not checked against the config's model"),
+    ("m11_reg_offset_no_colon", "k1read.py", '"%Y-%m-%dT%H:%M:%S%z").isoformat()',
+     '"%Y-%m-%dT%H:%M:%S%z").strftime("%Y-%m-%dT%H:%M:%S%z")', [KR11], "times without the registry's offset form"),
+    ("m11_reg_smoke_as_search", "k1read.py", '"role": "smoke" if smoke else "lr_search"', '"role": "lr_search"', [KR11],
+     "a smoke run registered as a selection run"),
+    ("m11_reg_unvalidated", "k1read.py", "    err = RG.validate_all(RG.load(registry) + new)\n",
+     "    err = RG.validate_all(new)\n", [KR11], "the new lines not validated against the registry's ids"),
 ]
 
 

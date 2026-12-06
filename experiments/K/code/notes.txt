@@ -82,6 +82,10 @@ MODULES
                tests/test_queue_k.py runs it with a fake python (tests/fake_kpy.py) and, without util-linux flock,
                tests/flock_shim.py; tests/mutation_k16.py holds round 16's build mutants (65); tests/test_k_cuda.py
                the CUDA kit (its cuda cases skip without CUDA; tests/mutation_kcuda.py, 4 mutants, is for the PC)
+  kfacts.py, k1read.py  K1 BUILD 2026-12-04/06: the fact-side estimators (strata, joins, value and name bits, rows
+               touched, drawn exposures, late checkpoints) and the readers of K0-cap and K1 (cap, gate, k1) with the
+               record's fixed and registry commands; tests/test_kfacts.py, test_k1read.py, test_k1gate.py,
+               test_k1verdict.py, test_k1reading.py, test_k1splits.py, test_k1record.py; tests/mutation_k1.py
   tests/       276 tests, 4 of them CUDA-only and skipped on the Mac (K3 round 16: 52 new; 224 at K3 round 15, 7
                new; 217 at K3 round 14; 210 at G-2, 8 new; 202 at K3 round 13 and REVIEW
                14c's fixes; 187 at the SPEC 14 build, 155 at
@@ -6168,3 +6172,156 @@ K0 ON THE PC, 2026-12-04 (the parent session; PC PLAN steps 1 to 6; the first K 
   NEXT: gen.py check again on ~/planck/data/k at this commit (check_k.py changed in the third pass; kpreflight
      refuses a check.json of another check code), then K1's missing pieces (PC PLAN step 7): K0-cap's extra-entity
      probe file, the R_cap and LOADED(FH) readers, K1's readings; kconfig.py k1 then writes K0-cap and K1 at g_K 4.
+
+K1 BUILD 2026-12-04/06 (what K0-cap and K1 lacked, K OPEN's "BEFORE K0-CAP AND K1"; the K1 build workflow: a
+written build spec with its open choices E1 to E35, the parent session's decisions and its Amendment 1 of 2026-12-04
+with close-out items and rulings R1 to R11; Mac only, no PC, no model above unit-test size, nothing of K0-cap or K1
+trained. The choices are recorded in K1 notes K1-n and SPEC 16's K1 build note, committed by the parent before
+K0-cap is launched; no rule, threshold, seed, budget or registered number changed).
+  DATA SAFETY: against 53c9ff2 no byte of skill, fams, items, pools, world, lookup, oracles, purity, kcommon,
+     check_k, cuegate or cues.py changed (git diff --stat prints nothing); evalsets.py and gen.py have added lines
+     only; nothing outside experiments/K changed; no existing eval file, stream file or pin moved. FB-PROBE-CAP came
+     out as fixed before the build: full size n 73,728, sha256
+     600ec0842d3eff40e59a37c7bf4cfd879e501f4782b4a598204bf659fe6f127e; --small n 1,152, sha256
+     04af3b3df815d418cd430e16cd1bd0aa78ca0080a0fa97c4dc80f7329b06ea83; the 10 older eval files equal C.2's PINS
+     (k_probe a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467, the K-PROBE pin), in the builder's
+     run, both lane A verifiers' and the close-out verifier's gen.py evals at full size and small.
+  STAGE 1, four lanes from 53c9ff2, each with its own mutant list on mutation_k.py's runner:
+     A (WP1, B-6) evalsets.cap_extra and gen.py evals' FB-PROBE-CAP: 2,048 QA-train and 2,048 QA-held entities of
+       [62,000, 124,000), FB-PROBE's format and draw seed 7201 (E1 to E3); tests/test_fbcap.py (T1 to T7);
+       tests/mutation_k1a.py. Close-out A-1 to A-4 (tests only): a full-size test of the file's n and sha256 (kills
+       CAP_SAMPLE (2048, 1024)), T7 over both QA statuses, T2 against every FB_high name triple, T6 no QA-held id in
+       CAP's QA plan. R5: m1_cap_from_high dies on cap_extra's own range refusal, not on T2;
+       m1_cap_from_high_unguarded carries T2's claim (killed at test_fbcap.py:66); T5 (a)'s "within 3 binomial SE
+       of FB-PROBE's rate" has no single-line mutant (both files come from one bio_prompts), accepted as it is; T5
+       (c)'s per-key mean and the test order T2, T5, T3, T6, T7, T4 accepted. Reviews: data lens and shortcuts lens,
+       PASS with LOW findings only.
+     B (WP2, WP9's scorer part) probes.py: name rows (SPEC 9's name term [C1], ce_m from [F], ce_l from [F, M],
+       full vocabulary, E5) into --names-out; split rows of every question (cand_lp, lik, ce_c, greedy) into
+       --splits-out; R1: a split row of a 2-token answer (P) carries "marker", the greedy token at the prompt
+       before y equal to y (score's rule); R3: split rows carry item_sha256 and weights_sha256, any two output
+       files naming one file refused, a name key (set, id) or split key (set, id, qi) seen twice refused before
+       any file is written. tests/test_probes.py; tests/mutation_k1b.py. Close-out B-1 to B-3.
+     C (WP3, WP10, the queue's gate verb, R6) queue_k.sh score_k: K0-cap scores FB-PROBE and FB-PROBE-CAP alone
+       (E13), names and splits to their own files, the two newest rolling checkpoints scored whatever their steps
+       (E14, E34); the gate verb (exit 0 pass, 1 a failed gate, anything else a refusal; the queue stops on both);
+       kconfig.py k1's plans k1a (k0cap_s200, gate cap, stop) and k1b (k1_fh_s201, gate k1b, the other eight with
+       a floor gate after each F0 run, mark K1 done) (E24, E25 (b)); tests/test_queue_k.py, tests/test_kconfig.py,
+       tests/fake_kpy.py; tests/mutation_k1c.py; k16_k1_fh_not_first retargeted in mutation_k16.py. Close-out C-1
+       to C-4 (tests and the fake only).
+     D (WP8, S-1) analyze_k.ood_beside: per OOD column and family the LIK beside the largest non-mark rule barred on
+       the family, and for F the largest mark, each named (E32 (c)); its refusals (a sha not 64 hex, a reading not
+       a number, rows not the OOD table's n). tests/test_analyze_k.py; tests/mutation_k1d.py. Close-out D-1 to D-5.
+     MERGE (5870571; the lanes touch disjoint files, no conflict). The parent's check of the four lanes before the
+       close-out (merge0, 2026-12-04 20:39 to 21:49): K suite 363 passed, 4 skipped (25:23); baseline exit 0 and
+       killed 20 / 38 / 36 / 20 of k1a / k1b / k1c / k1d, 0 SURVIVED, 0 INVALID. The close-out's independent
+       verifier on the merge (2026-12-06 08:43 to 09:35): K suite 372 passed, 4 skipped (21:50); baseline exit 0
+       on each list and killed 26 of 26 (k1a), 47 of 47 (k1b), 43 of 43 (k1c), 27 of 27 (k1d); its own 20 mutants
+       of the close-out claims killed 20; gen.py evals full and small at the merge and at 53c9ff2 exit 0 with the
+       hashes above.
+  STAGE 2, one chain on k-fix (b6c4c91, 1b5437e, aad79b1, 31bbaef, 9a5342e and this block's commit); every mutant
+     in tests/mutation_k1.py, the tallies the builders reported with a green --baseline beside each:
+     WP4 kfacts.py: strata low, mid, cap and their samples; the join on (set, id) with block and position (R4: a key
+       seen twice refused); value_bits per stratum with the pooled figure beside (E4), latent by key; name_bits;
+       accuracies; rows_touched and P_used (E7 (a); tied embeddings only); drawn_exposures against the recomputed
+       plan (E29); region_tokens, region_end_step, past_region, tail_share; late_steps over (7191, 7630] with an
+       off-grid pair labelled (E34) and a late step at the final's step labelled "A LATE CHECKPOINT IS THE FINAL'S
+       WEIGHTS" (R7); paired_diff (R8); histogram_bits (R9). tests/test_kfacts.py 17 tests; 38 mutants, killed 38.
+     WP5 k1read.py cap: R_cap = (expressed value bits per stratum + name term) / P_used on the final checkpoint;
+       CALIBRATED >= 0.75, PARTIAL >= 0.50, else UNDER-LOADS; DIVERGED reads R_cap null (E12 (a1)); late
+       checkpoints, steps past the FB region, tail share, latent and pooled bits, drawn exposures, the rows flag
+       against 2,518, R9's bits and the cap minus low paired SE (R8) beside, deciding nothing; one K0-cap line ever,
+       idempotent by its inputs digest. tests/test_k1read.py 13 tests; 32 mutants, killed 32.
+     WP6 k1read.py gate cap, k1b, floor: gate k1b reads R_cap and the label from the one K0-cap line, floor 0 (E8
+       (a)), thr 0.50 when CALIBRATED else 0.6 x R_cap (E9 (a)); the floor gate counts FB-PROBE's 98,304 BIO rows
+       only; a GAP run refused at every gate, naming GAP (R2); exit 0 pass, 1 only for a failing line appended
+       now, 2 otherwise (R11). tests/test_k1gate.py 17 tests and 2 in tests/test_queue_k.py (R2 with the fake;
+       R11's argparse contract); 38 mutants, killed 38.
+     WP7 k1read.py k1: refuses until all nine K1 runs are SCORED or DIVERGED (R2); check.json refused unless this
+       checkout's check code on the manifest's eval files (R10); E3's results.json refused unless the FIXED log's
+       line "E3 results.json sha256 <hex>" names it; the manipulation checks per seed (E10, E12 (b3)), KR on S_ID
+       and S_ID-S (E15), the E19 (b) and (i) table, K1-X (E21), per family (E16), both Holm readings (E17),
+       GENERAL-LANGUAGE COST (E22), CONFLICT (E23), FH beside K0-cap (E28), no SE of a coupled-strata difference
+       (R8). tests/test_k1verdict.py 14 tests, tests/test_k1reading.py 11 (peak RSS of k1 on a synthetic
+       full-size nine-run tree 691 MB, 21.4 s); 34 mutants, killed 34.
+     WP9 readers analyze_k.py split_join, wrong_picks, frames, a_splits, p_by_distance (R1's marker by the
+       question's turn), earlier; k1read.py split_reports in the K1 line when k_splits.jsonl is present.
+       tests/test_k1splits.py 9 tests and 1 in test_k1reading.py; 25 mutants, killed 25.
+     WP11 (this block) k1read.py fixed and registry, below; tests/test_k1record.py 11 tests; 29 mutants (m11_*),
+       killed 29, SURVIVED 0, INVALID 0, each on a test_k1record.py assertion; mutation_k1.py --baseline exit 0
+       (798 s, every file the list uses); all 906 targets of the 9 lists occur exactly once, no name repeats.
+  WP11, THE RECORD:
+     k1read.py fixed --data DATA_ROOT, in a checkout with no change under harness, data_prep or experiments/K/code,
+       prints K1 notes' FIXED block but the K0-cap label: the code commit; per directory the count and digest of
+       the tracked .py files by E2 FIXED 2's recipe (git ls-files DIR | grep '\.py$' | LC_ALL=C sort | xargs
+       sha256sum | sha256sum) and each K code file's sha256 (tests left out); the tokenizer (refused if not SPEC
+       1's); evals/manifest.json and each set's n and sha256 (FB-PROBE-CAP refused if not the fixed file); every
+       stream directory the configs of K0-cap and K1 read, the arms reading it and each file's sha256 from its
+       manifest (a manifest refused if not the one check.json's data_manifests records), and the starter_v0_8k
+       manifest for LANG; the SPEC 5 acceptance summary (check.json's sha256, refused unless passed with no fails
+       and written by this checkout's check code on the manifest's eval files; the ceilings per family and set);
+       E2's results.json sha256 with eta_5 and r_5 (kconfig.lr5); the line "E3 results.json sha256 <hex>" exactly,
+       then SD_d, SD_d_rel, df and u for F(CHAT) and F(PROSE); g_K and the K0-g table from the checkout's readings
+       (refused without a final pick); the file and resolved sha256 of k0cap_s200 and the nine K1 configs (each
+       refused if absent or failing kconfig.check at g_K) and of plans k1a.txt and k1b.txt; the last passed
+       K0-smoke line (refused if none). fixed --cap-line READINGS prints the block's K0-cap label line from the one
+       K0-cap line on file (never recomputed). Part D: the parent runs fixed after kconfig.py k1 and appends its
+       output to K1 notes before K0-cap is launched; after gate cap a person appends the --cap-line line before
+       k1_fh_s201 trains (E33 (b)).
+     k1read.py registry RUNS_DIR --data DATA_ROOT --runs-jsonl FILE --out FILE (on the PC) writes one
+       models/registry.py line per K0 run (K0_RUNS: the 3 smoke runs and the 8 K0-g runs), id K/FH/<run>/final:
+       the final checkpoint (one, at the config's step) hashed there, its bytes and mtime; runs.jsonl's start and
+       end events (one end; every start's config_sha256 the checkout config's, n_params the config model's
+       count_analytic total); the commit of the queue start before the run's train lines (refused if they fall
+       under two commits) and the code list written in the 120 s before that start (code.digest); data.sha256 the
+       sha256 of the sorted (directory, manifest sha256) pairs the config reads; role smoke (status diagnostic) or
+       lr_search (status success); release never (MODELS.md section 7: K's LANG source is the starter corpus). The
+       lines are validated with models/registry.py against the registry file before they are written; the parent
+       appends them with registry.py add --json. Nothing in models/ changed here.
+     Tests (tests/test_k1record.py): the block by hand (digests from hashlib over the sha256sum lines, the E3 line,
+       E3's values at 6 places, u 1.3533 at df 7, E2's pick, the K0-g table in g order, the smoke line; the item
+       files, the shard directories and their arms, every config and plan); k1's own E3 reader accepts the block
+       (WP7's contract); each refusal; tracked() on a scratch git repository (skipped where no git runs); the
+       registry lines by hand (ids, roles, statuses, params 5,010,133 and 3,437,269, each run's own commit and code
+       list, ISO times with the offset's colon, file sha256 and bytes, mtime, the data digest) and validated against
+       the real registry; each registry refusal.
+  RULINGS (Amendment 1), as built: R1 lane B close-out and WP9's p_by_distance; R2 WP6 and WP7 (a GAP run is
+     never read as DIVERGED; refused at every gate and by k1, which refuses until all nine runs are SCORED or
+     DIVERGED); R3 lane B; R4 WP4 and WP9 (joins on (set, id), split rows on (set, id, qi), a key seen twice
+     refused; the final question's LIK, CE_C and GEN from k_eval.jsonl only); R5 lane A, recorded above; R6 lane C
+     (marks/gate_cap__passed, check/gate_k1b_.txt as built; K0-cap's final scores no K-DEV; the k16 mutants that
+     die on a subprocess timeout stay); R7 WP4 and WP5; R8 WP4, WP5, WP7; R9 WP4, WP5, WP7; R10 WP7; R11 WP6 and
+     lane C.
+  R8, THE COUPLING (the lane A shortcuts verifier's counts on the full files): every one of the 24,576 paired BIO
+     records of cap_qa and low_qa (and of cap_held and low_held) has the same gold position, prompt length and
+     list of other attributes; 321,270 of 479,232 distractor slots (67%) hold the same token at the same slot in
+     cap_qa and low_qa (319,215 for the held pair), since fact_cands picks the same indices from V minus gold; the
+     four 2,048-entity blocks share one gold-position count, [852, 892, 870, 898, 875, 879, 836, 874, 870, 844, 855,
+     940, 927, 876]. Not an answer cue (the model never sees the candidates; tie credit is a fraction), but the
+     strata are paired samples: any SE printed for a difference between coupled strata is the paired one over
+     matched keys (kfacts.paired_diff), and an independence SE is labelled approximate. WP4's builder adds: the
+     first 2,048 entities of FB-PROBE's high block (the mid sample) are coupled record for record with the four
+     too; no SE of mid minus low or mid minus cap is printed.
+  R9, THE HISTOGRAM RULE (the same verifier's table, full files): a rule that stores no entity, only each
+     attribute's value histogram over the arm's trained entities, picking the most frequent candidate (ties
+     shared), reads above chance (1/14 = 0.0714):
+               cap_qa   cap_held  low_qa   low_held  high
+       K0-cap  0.0847   0.0900    0.0840   0.0882    0.0893
+       FH      0.0696   0.0714    0.0913   0.0918    0.0935
+       FL      0.0684   0.0699    0.1201   0.1208    0.0709
+     kfacts.histogram_bits gives the bits such a rule expresses per stratum of an arm; WP5 and WP7 print it beside
+     S; it enters no label, gate or threshold (F0 trains no entity: None).
+  WHAT A LATER STEP NEEDS: runs/K/readings.jsonl gains lines "K0-cap" (cap and gate cap), "K1-b" (gate k1b),
+     "K1-F0-floor" (gate floor, one per F0 run) and "K1" (k1), each idempotent by its inputs digest; k1 writes
+     results.json and tables.txt into --out. The E3 line of the FIXED block is the one k1 reads (k1read.E3_FIXED);
+     a second such line in K1 notes makes k1 refuse.
+  NOT BUILT (as the build spec's part F): K1-X's configs and plan (built only if K1's reading triggers it); K2 to
+     K5's configs, readers and drivers; K3-X's reset hook, magnitude selection and shrink-and-perturb; a streaming
+     SKILL writer and the K boot resume; the data-version candidates D1 and D2; any change to SPEC 5's gate, the
+     cue model, the bars or the skill streams. Not built for K1 either: a check of the k_sha256 inside checkpoints
+     (it needs torch); a reader refusal of a K1 run without k_splits.jsonl (recorded {"present": false}); an SE for
+     mid minus low or mid minus cap; MODELS.md's section for the K lines (the parent's, with the lines).
+  OWED BY THE PARENT (part D): the K suite on an export of the index and the mutation lists whole; kconfig.py k1
+     --evals on the new root; the dated notes (the patch prepared beside this build, applied before K0-cap); the
+     FIXED block from k1read.py fixed; on the PC gen.py evals to scratch, the two files installed, gen.py check;
+     k1read.py registry for K0's 11 runs and registry.py add --json, validate.

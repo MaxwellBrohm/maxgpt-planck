@@ -63,6 +63,21 @@ WP9's readers in the K1 line (SPEC 9's split reports; R1, R4): for each run whos
 the inputs digest then), split_reports runs analyze_k's wrong_picks, frames, a_splits, p_by_distance and earlier on
 it and on the final checkpoint's K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows; its rows must carry the final rows'
 weights_sha256 and each set's item_sha256. A run without the file records {"present": false}. Reports, no rule.
+
+WP11, the record (K1 notes' FIXED BEFORE THE FIRST SCORED RUN; part D steps 0 and 5; the registry lines owed for K0):
+
+  python k1read.py fixed --data DATA_ROOT        the FIXED block but the K0-cap label, run in a clean checkout
+  python k1read.py fixed --cap-line READINGS     the block's K0-cap label line, from the one K0-cap line on file
+  python k1read.py registry RUNS_DIR --data DATA_ROOT --runs-jsonl FILE --out FILE     (on the PC: K0's 11 runs)
+
+fixed prints the code commit and the tracked .py sha256s (a digest per directory, by E2 FIXED 2's recipe, and each
+K code file), the tokenizer, the item files (evals/manifest.json), every shard the configs of K0-cap and K1 read
+(each stream manifest's files; the manifest must be the one gen.py check read), the SPEC 5 acceptance summary from
+check.json (passed, this checkout's check code on the manifest's eval files), E2's and E3's results.json sha256 and
+the values read (the E3 line is exactly "E3 results.json sha256 <hex>", the line k1 reads), g_K and the K0-g table,
+the config and plan sha256s and the smoke line. registry writes one models/registry.py line per K0 run (the final
+checkpoint hashed there, runs.jsonl's start and end events, the queue log's commit and code list), validated against
+the registry file; the parent appends them with registry.py add --json. Exit 0, or 2 on a refusal (stderr).
 """
 from __future__ import annotations
 
@@ -1227,6 +1242,270 @@ def render(rec: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+FIXED_RUNS = ("k0cap_s200",) + tuple(K1_RUNS)
+FIXED_PLANS = ("k1a.txt", "k1b.txt")
+CODE_DIRS = ("harness", "data_prep", "experiments/K/code")
+LANG_MAN = os.path.join("data", "shards", "starter_v0_8k", "manifest.json")
+FB_CAP_SHA = "600ec0842d3eff40e59a37c7bf4cfd879e501f4782b4a598204bf659fe6f127e"
+DIGEST_RECIPE = "git ls-files DIR | grep '\\.py$' | LC_ALL=C sort | xargs sha256sum | sha256sum"
+
+
+def tracked(root: str) -> tuple[str, dict]:
+    """(HEAD, {dir: tracked .py paths}) of the checkout at root; refused when a CODE_DIRS file differs from HEAD."""
+    import subprocess
+
+    def git(*a):
+        return subprocess.run(["git", "-C", root, *a], check=True, capture_output=True, text=True).stdout
+    if git("status", "--porcelain", "--", *CODE_DIRS).strip():
+        raise ValueError("the checkout has changes under " + ", ".join(CODE_DIRS) + ": its sha256s are not HEAD's")
+    return git("rev-parse", "HEAD").strip(), {d: [p for p in git("ls-files", d).split() if p.endswith(".py")]
+                                              for d in CODE_DIRS}
+
+
+def py_digest(root: str, paths) -> str:
+    """DIGEST_RECIPE's value: sha256 of the sha256sum lines of the paths in C order."""
+    text = "".join(f"{K.sha256_file(os.path.join(root, p))}  {p}\n" for p in sorted(paths))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def stream_rel(path: str) -> str:
+    """A config source path -> its directory relative to the planck root."""
+    if not path.startswith(KC.ROOTREL + "/"):
+        raise ValueError(f"source path {path} is not under {KC.ROOTREL}")
+    return os.path.dirname(path[len(KC.ROOTREL) + 1:])
+
+
+def fixed_lines(data_root: str, commit: str, py: dict, root: str = K.ROOT) -> list[str]:
+    """K1 notes' FIXED block, all but the K0-cap label (WP11; part D step 0). Refused: a checkout tokenizer that is
+    not SPEC 1's, check.json not passed or not this checkout's check code on the manifest's eval files (R10), a
+    stream manifest that is not the one gen.py check read, FB-PROBE-CAP not its fixed file, a config of FIXED_RUNS
+    absent or failing kconfig.check at the final g pick, a plan absent, no final K0-g pick, no passed K0-smoke."""
+    import check_k as CK
+    import runio
+    from e3analyze import ub
+    L = [f"FIXED LOG (K1 notes' FIXED BEFORE THE FIRST SCORED RUN; k1read.py fixed at code commit {commit})"]
+    L.append(f"  Code: commit {commit}; tracked .py files ({DIGEST_RECIPE}):")
+    L += [f"    {d}: {len(py[d])} files, {py_digest(root, py[d])}" for d in CODE_DIRS]
+    L.append("    each experiments/K/code .py file but tests:")
+    L += [f"      {os.path.basename(p)} {K.sha256_file(os.path.join(root, p))}"
+          for p in sorted(py["experiments/K/code"]) if "/tests/" not in p]
+    tok = K.sha256_file(os.path.join(root, K.TOK_REL))
+    if tok != K.TOK_SHA256:
+        raise ValueError(f"{K.TOK_REL}: sha256 {tok} is not SPEC 1's {K.TOK_SHA256}")
+    L.append(f"  Tokenizer: {K.TOK_REL} {tok}")
+    with open(os.path.join(data_root, "evals", "manifest.json")) as f:
+        man = json.load(f)
+    c = k1_check(data_root, man["sets"])
+    if c.get("pass") is not True or c.get("fails"):
+        raise ValueError(f"check.json: pass {c.get('pass')}, {len(c.get('fails') or [])} fails: not accepted")
+    if man["sets"].get("fb_probe_cap", {}).get("sha256") != FB_CAP_SHA:
+        raise ValueError("evals/manifest.json: fb_probe_cap is not FB-PROBE-CAP's fixed file")
+    L.append(f"  Item files: evals/manifest.json {K.sha256_file(os.path.join(data_root, 'evals', 'manifest.json'))}")
+    L += [f"    {n} n {s['n']} {s['sha256']}" for n, s in sorted(man["sets"].items())]
+    g = KC.final_pick()
+    if g is None:
+        raise ValueError(f"{KC.READINGS}: no final K0-g pick")
+    users, cfgs = {}, {}
+    for name in FIXED_RUNS:
+        p = os.path.join(KC.CONF, name + ".yaml")
+        if not os.path.isfile(p):
+            raise ValueError(f"{name}: no config {name}.yaml in the checkout (kconfig.py k1 first)")
+        fails = KC.check(p, g)
+        if fails:
+            raise ValueError(f"{name}: " + "; ".join(fails))
+        cfgs[name] = (K.sha256_file(p), runio.load_yaml(p))
+        for s in cfgs[name][1]["data"]["sources"]:
+            for x in s["paths"]:
+                users.setdefault(stream_rel(x), []).append(name)
+    proot = planck_root(data_root)
+    L.append("  Shards per directory (each manifest's files; the arm's every seed reads the same files):")
+    for rel in sorted(users):
+        who = sorted(set(users[rel]), key=FIXED_RUNS.index)
+        arms = sorted({KC.spec(n)["arm"] for n in who})
+        if not rel.startswith("data/k/"):
+            continue
+        d = rel[len("data/k/"):]
+        ms = K.sha256_file(os.path.join(data_root, d, "manifest.json"))
+        if c.get("data_manifests", {}).get(d) != ms:
+            raise ValueError(f"{d}/manifest.json is not the manifest gen.py check read (check.json data_manifests)")
+        with open(os.path.join(data_root, d, "manifest.json")) as f:
+            files = json.load(f)["files"]
+        L.append(f"    {d} (arms {' '.join(arms)}): manifest {ms}, {len(files)} files")
+        L += [f"      {n} {s}" for n, s in sorted(files.items())]
+    lang = sorted(r for r in users if not r.startswith("data/k/"))
+    arms = sorted({KC.spec(n)["arm"] for r in lang for n in users[r]})
+    L.append(f"    LANG ({len(lang)} sources, arms {' '.join(arms)}): {LANG_MAN} "
+             f"{K.sha256_file(os.path.join(proot, LANG_MAN))}")
+    L.append(f"  SPEC 5 acceptance: check.json {K.sha256_file(os.path.join(data_root, 'check.json'))}: pass true, "
+             f"0 fails, this checkout's check code ({', '.join(CK.CHECK_CODE)}); every oracle per family and column, "
+             "the balance rates and purity counts are that file's; the mutant results are code/notes.txt's")
+    L.append("    ceilings (check.json, value and source):")
+    for fam in FAMS:
+        row = c.get("ceilings", {}).get(fam, {})
+        L.append(f"      {fam}: " + ", ".join(f"{sn} {_f(v['value'])} ({v['from']})" for sn, v in sorted(row.items())))
+    e2p = os.path.join(root, "experiments", "E2_lr_transfer", "results.json")
+    eta, r = KC.lr5()
+    L.append(f"  E2 results.json {K.sha256_file(e2p)}: stage C pick eta_5 {eta:g}, r_5 {r:g} (E3's recheck CONFIRM)")
+    e3 = K.sha256_file(E3_RESULTS)
+    with open(E3_RESULTS) as f:
+        noise = json.load(f)["noise_5M_250M"]
+    L.append(f"  E3 results.json sha256 {e3}")
+    L += [f"    {m}: SD_d {_f(noise[m]['SD_d'], 6)}, SD_d_rel {_f(noise[m]['SD_d_rel'], 6)}, df {noise[m]['df']}, "
+          f"u {_f(ub(noise[m]['df']), 4)}" for m in BPB_METRICS]
+    k0g = [x for x in lines_of(KC.READINGS, "K0-g")][-1]
+    L.append(f"  g_K {g:g} (the final K0-g pick); the K0-g table (K-DEV objective, seed 199, seed 200, mean):")
+    L += [f"    g {gg}: {_f(t['199'])} {_f(t['200'])} {_f(k0g['mean'][gg])}"
+          for gg, t in sorted(k0g["table"].items(), key=lambda x: float(x[0]))]
+    L.append("  Configs (file sha256, resolved config sha256):")
+    L += [f"    {n} {fs} {cfg_sha(cfg)}" for n, (fs, cfg) in cfgs.items()]
+    for p in FIXED_PLANS:
+        pp = os.path.join(KC.PLANS, p)
+        if not os.path.isfile(pp):
+            raise ValueError(f"plans/{p}: absent (kconfig.py k1 first)")
+        L.append(f"    plans/{p} {K.sha256_file(pp)}")
+    sm = [x for x in lines_of(KC.READINGS, "K0-smoke") if x.get("pass") is True]
+    if not sm:
+        raise ValueError(f"{KC.READINGS}: no passed K0-smoke line")
+    s = sm[-1]
+    L.append(f"  Smoke: K0-smoke pass true ({s.get('time')}): {s.get('tok_per_s')} tok/s, "
+             f"{_f(s.get('hours_7630'), 4)} h "
+             f"a 7,630-step run (SPEC 13's T 0.31 replaced), GPU memory {s.get('gpu_mem_max_mib')} MiB")
+    L.append("  K0-cap label: appended after gate cap (k1read.py fixed --cap-line), before k1_fh_s201 trains (E33 (b))")
+    return L
+
+
+def cap_label_line(readings: str) -> str:
+    """The FIXED block's K0-cap line, read from the one K0-cap line on file (never recomputed)."""
+    line = k0cap_line(readings)
+    return (f"  K0-cap label {line['label']} (R_cap {_f(line['R_cap'])}, the K0-cap line of runs/K/readings.jsonl, "
+            f"inputs {line['inputs']})")
+
+
+K0_RUNS = ("k0_smoke_s200", "k0_smoke_off_s200", "k0_smoke_rep_s200") + tuple(
+    f"k0g_g{g}_s{s}" for g in ("0p5", "1", "2", "4") for s in KC.SEL)
+QSTART = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) queue start: .*, code commit ([0-9a-f]{40}),")
+QTRAIN = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) train (\S+)\.yaml")
+CODE_LIST = re.compile(r"^code_sha256_(\d{8}_\d{6})\.txt$")
+
+
+def iso(t: str) -> str:
+    """runio's time (%Y-%m-%dT%H:%M:%S%z) -> ISO 8601 with a colon in the offset, as the registry asks."""
+    import datetime
+    return datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S%z").isoformat()
+
+
+def queue_code(qlog: list[str], runs_dir: str, name: str) -> tuple[str, str]:
+    """(commit, code list file) of the queue start before NAME's first train line; refused when NAME's train lines
+    fall under two commits, or no code list was written in the 120 s before that queue start."""
+    import datetime
+    starts, seen = [], []
+    for line in qlog:
+        m, t = QSTART.match(line), QTRAIN.match(line)
+        if m:
+            starts.append((m[1], m[2]))
+        elif t and t[2] == name:
+            if not starts:
+                raise ValueError(f"{name}: a train line before any queue start")
+            seen.append(starts[-1])
+    if not seen:
+        raise ValueError(f"{name}: no train line in the queue log")
+    if len({c for _, c in seen}) != 1:
+        raise ValueError(f"{name}: trained under commits {sorted({c for _, c in seen})}")
+    t0 = datetime.datetime.strptime(seen[0][0], "%Y-%m-%d %H:%M:%S")
+    lists = [f for f in os.listdir(runs_dir) if CODE_LIST.match(f) and 0 <= (
+        t0 - datetime.datetime.strptime(CODE_LIST.match(f)[1], "%Y%m%d_%H%M%S")).total_seconds() <= 120]
+    if len(lists) != 1:
+        raise ValueError(f"{name}: {len(lists)} code lists written in the 120 s before its queue start at {seen[0][0]}")
+    return seen[0][1], lists[0]
+
+
+def k0_entry(runs_dir: str, data_root: str, name: str, events: list[dict], qlog: list[str], loc: str) -> dict:
+    """One registry line (models/registry.py, schema 1) for a K0 run, from the PC's files: the final checkpoint
+    hashed here, runs.jsonl's start and end events, the queue log's commit and code list, the checkout's config."""
+    import datetime
+    import runio
+    if K.HARNESS not in sys.path:
+        sys.path.insert(0, K.HARNESS)
+    import budget
+    from config import PlanckConfig
+    sp, d = KC.spec(name), os.path.join(runs_dir, name)
+    fins = sorted(f for f in os.listdir(d) if re.fullmatch(r"final_\d{8}\.pt", f))
+    if len(fins) != 1 or int(fins[0][6:14]) != sp["steps"]:
+        raise ValueError(f"{name}: final checkpoints {fins}, not one at step {sp['steps']}")
+    cfg = runio.load_yaml(os.path.join(KC.CONF, name + ".yaml"))
+    starts = [e for e in events if e.get("event") == "start" and e.get("run") == name]
+    ends = [e for e in events if e.get("event") == "end" and e.get("run") == name]
+    if not starts or len(ends) != 1:
+        raise ValueError(f"{name}: {len(starts)} start and {len(ends)} end events in runs.jsonl, not >= 1 and 1")
+    if {e.get("config_sha256") for e in starts} != {cfg_sha(cfg)}:
+        raise ValueError(f"{name}: runs.jsonl's config_sha256 is not the checkout config's {cfg_sha(cfg)}")
+    cnt = budget.count_analytic(PlanckConfig.from_dict(cfg["model"]))
+    if {e.get("n_params") for e in starts} != {cnt["total"]}:
+        raise ValueError(f"{name}: runs.jsonl's n_params is not the config's {cnt['total']}")
+    commit, clist = queue_code(qlog, runs_dir, name)
+    dirs = sorted({stream_rel(x) for s in cfg["data"]["sources"] for x in s["paths"]})
+    proot = planck_root(data_root)
+    mans = [(r, K.sha256_file(os.path.join(proot, r, "manifest.json")) if r.startswith("data/k/")
+             else K.sha256_file(os.path.join(proot, LANG_MAN))) for r in dirs]
+    fp = os.path.join(d, fins[0])
+    smoke = sp["kind"] == "smoke"
+    pick = KC.final_pick()
+    if pick is None:
+        raise ValueError(f"{KC.READINGS}: no final K0-g pick")
+    st = starts[0]
+    return {
+        "schema": 1, "id": f"K/{sp['arm']}/{name}/final", "experiment": "K", "arm": sp["arm"],
+        "role": "smoke" if smoke else "lr_search", "seed": cfg["seed"], "kind": "from_scratch", "base_model": None,
+        "params_total": cnt["total"], "params_body": cnt["body"],
+        "params_source": "runs.jsonl start event n_params, equal to harness budget.count_analytic on the config's "
+                         "model; body from count_analytic (tied head)",
+        "tokenizer": {"id": K.TOK_REL, "sha256": K.TOK_SHA256},
+        "data": {"identity": "the data/k stream directories and LANG shards the config reads: " + ", ".join(dirs)
+                 + "; sha256 is that of the sorted (directory, manifest.json sha256) pairs (k1read.py registry; "
+                 "a LANG directory counts the starter_v0_8k manifest)",
+                 "sha256": hashlib.sha256(json.dumps(mans).encode()).hexdigest()},
+        "code": {"git_commit": commit, "relation": "pre_run", "digest_sha256": K.sha256_file(
+            os.path.join(runs_dir, clist)), "digest_source": f"{loc}/{clist}"},
+        "config_sha256": cfg_sha(cfg),
+        "config_source": f"pc:~/planck/runs/runs.jsonl start event (experiments/K/configs/{name}.yaml at {commit[:7]})",
+        "hparams": {**{k: cfg["optim"][k] for k in ("lr", "embed_lr", "scalar_lr")},
+                    **{k: st[k] for k in ("batch_tokens", "precision", "schedule") if k in st}},
+        "result": ("K0-smoke run, never read for science (K1 notes STAGE 0); k0smoke.py read it in the K0-smoke line "
+                   "of experiments/K/results/readings.jsonl" if smoke else
+                   f"K0-g selection run, scored on K-DEV alone; read in the K0-g pick of experiments/K/results/"
+                   f"readings.jsonl (g_K {pick:g}, final); no value of it is copied into this entry"),
+        "status": "diagnostic" if smoke else "success",
+        "run": {"state": "completed", "started": iso(st["time"]), "ended": iso(ends[0]["time"]),
+                "log": "pc:~/planck/runs/runs.jsonl"},
+        "files": [{"path": fins[0], "bytes": os.path.getsize(fp), "sha256": K.sha256_file(fp)}],
+        "locations": [f"{loc}/{name}"],
+        "created": datetime.datetime.fromtimestamp(os.path.getmtime(fp)).astimezone().isoformat(timespec="seconds"),
+        "release": "never",
+        "notes": (f"K run {name} (queue start at code {commit[:7]}, code list {clist}). The rolling checkpoints kept "
+                  "in the run folder are not registered one by one. config_sha256 is ktrain's and train.py's hash of "
+                  "the resolved config, equal in every runs.jsonl start event and to the committed config's. files: "
+                  "hashed on the PC by k1read.py registry; created is the final's mtime. release: never (MODELS.md "
+                  "section 7, runs on the starter corpus: K's LANG source is starter_v0_8k)."),
+    }
+
+
+def registry_lines(runs_dir: str, data_root: str, runs_jsonl: str, registry: str, names=K0_RUNS,
+                   loc: str = "pc:~/planck/runs/K") -> list[dict]:
+    """The registry lines of NAMES (K0's 11 runs), validated with models/registry.py against the registry file."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("planck_registry", os.path.join(K.ROOT, "models", "registry.py"))
+    RG = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(RG)
+    events = K.read_jsonl(runs_jsonl)
+    with open(os.path.join(runs_dir, "queue_k.txt")) as f:
+        qlog = f.read().splitlines()
+    new = [k0_entry(runs_dir, data_root, n, events, qlog, loc) for n in names]
+    err = RG.validate_all(RG.load(registry) + new)
+    if err:
+        raise ValueError("not valid registry lines: " + "; ".join(err))
+    return new
+
+
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1245,12 +1524,38 @@ def parser() -> argparse.ArgumentParser:
     k.add_argument("--data", required=True)
     k.add_argument("--readings", required=True)
     k.add_argument("--out", required=True)
+    x = sub.add_parser("fixed", help="K1 notes' FIXED block (WP11), or its K0-cap label line with --cap-line")
+    x.add_argument("--data")
+    x.add_argument("--cap-line", metavar="READINGS")
+    r = sub.add_parser("registry", help="registry lines for K0's 11 runs (WP11), validated, into --out")
+    r.add_argument("runs_dir")
+    r.add_argument("--data", required=True)
+    r.add_argument("--runs-jsonl", required=True)
+    r.add_argument("--registry", default=os.path.join(K.ROOT, "models", "registry.jsonl"))
+    r.add_argument("--out", required=True)
     return ap
 
 
 def main(argv=None) -> int:
     a = parser().parse_args(argv)
     code = 0
+    if a.cmd in ("fixed", "registry"):
+        try:
+            if a.cmd == "registry":
+                lines = registry_lines(a.runs_dir, a.data, a.runs_jsonl, a.registry)
+                with open(a.out, "w") as f:
+                    f.writelines(json.dumps(e) + "\n" for e in lines)
+                print(f"{len(lines)} registry lines in {a.out}: models/registry.py add --json {a.out}")
+            elif a.cap_line:
+                print(cap_label_line(a.cap_line))
+            else:
+                if not a.data:
+                    raise ValueError("fixed needs --data DATA_ROOT (or --cap-line READINGS)")
+                print("\n".join(fixed_lines(a.data, *tracked(K.ROOT))))
+        except Exception as x:
+            print(f"k1read {a.cmd} refused: {type(x).__name__}: {x}", file=sys.stderr, flush=True)
+            return 2
+        return 0
     try:
         if a.cmd == "cap":
             row, new = cap(a.runs_dir, a.data, a.readings)
