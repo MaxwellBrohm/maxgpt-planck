@@ -1,0 +1,217 @@
+"""K1 build WP7: k1read.py k1's decisions on hand numbers per arm and seed (no rows): the E19 (b) table cell by cell,
+NOT-LOADED's and the F0 floor's precedence, CE-DISAGREE, thr at df 4, the K1-X boundary, diverged seeds (E12), both
+Holm readings, and the Physics wording rule. The full-size reading is test_k1reading.py's."""
+import math
+import statistics as st
+
+import pytest
+
+import k1read as R
+
+SEEDS = (201, 202, 203)
+F0_SID = (0.80, 0.81, 0.79)
+D = {"LOWER": (-0.06, -0.05, -0.04), "HIGHER": (0.06, 0.05, 0.04), "EQUAL": (0.001, -0.001, 0.0005),
+     "UNRESOLVED": (0.02, -0.03, 0.01)}
+FL_D = (-0.02, -0.01, -0.02)
+K0_PARTIAL = {"R_cap": 0.60, "label": "PARTIAL"}
+P = {"FH": 4_000_000, "FL": 4_000_000}
+EXPECT = {("LOWER", "LOWER"): "CROWD-OUT", ("LOWER", "EQUAL"): "NAME-TRANSFER", ("LOWER", "HIGHER"): "INCONCLUSIVE",
+          ("LOWER", "UNRESOLVED"): "NAME-TRANSFER", ("EQUAL", "LOWER"): "CROWD-OUT (TRAINED NAMES)",
+          ("EQUAL", "EQUAL"): "NO-CROWD-OUT", ("EQUAL", "HIGHER"): "INCONCLUSIVE",
+          ("EQUAL", "UNRESOLVED"): "INCONCLUSIVE", ("HIGHER", "LOWER"): "INCONCLUSIVE",
+          ("HIGHER", "EQUAL"): "INCONCLUSIVE", ("HIGHER", "HIGHER"): "FACTS-HELP",
+          ("HIGHER", "UNRESOLVED"): "INCONCLUSIVE", ("UNRESOLVED", "LOWER"): "CROWD-OUT (TRAINED NAMES)",
+          ("UNRESOLVED", "EQUAL"): "INCONCLUSIVE", ("UNRESOLVED", "HIGHER"): "INCONCLUSIVE",
+          ("UNRESOLVED", "UNRESOLVED"): "INCONCLUSIVE"}
+
+
+def nums(sid, sids, s_low, s_mid, bio=0.0, ce_with=False, ce_s_with=False, base=None):
+    """One run's numbers; CE_C = 2 - 1.9 x LIK moves against LIK (agreeing), unless *_with: then CE_C sits under the
+    F0 run's at seed base by 0.5 x the LIK gap (CE moves with LIK: CE-DISAGREE)."""
+    ce = lambda x, w: 2.0 - 1.9 * base - 0.5 * (base - x) if w else 2.0 - 1.9 * x           # noqa: E731
+    d = {"S_ID": sid, "CE_ID": ce(sid, ce_with), "S_ID_S": sids, "CE_S": ce(sids, ce_s_with), "S_low": s_low,
+         "S_mid": s_mid, "bio_acc": bio}
+    for f in R.FAMS:
+        d.update({f"LIK_{f}": sid, f"CE_{f}": ce(sid, ce_with), f"LIK_S_{f}": sids, f"CE_S_{f}": ce(sids, ce_s_with)})
+    return d
+
+
+def vals(v="LOWER", vs="LOWER", fh_bits=(1_000_000, 1_000_000), f0_bits=(100_000, 100_000), fl_bits=(600_000, 0),
+         f0_bio=(0.0, 0.0, 0.0), **kw):
+    """F0 at F0_SID; FH at F0_SID + D[v] on S_ID and + D[vs] on S_ID-S; FL at FL_D on both."""
+    out = {"F0": {}, "FL": {}, "FH": {}}
+    for i, s in enumerate(SEEDS):
+        b = F0_SID[i]
+        out["F0"][s] = nums(b, b, *f0_bits, bio=f0_bio[i])
+        out["FL"][s] = nums(b + FL_D[i], b + FL_D[i], *fl_bits)
+        out["FH"][s] = nums(b + D[v][i], b + D[vs][i], *fh_bits, base=b, **kw)
+    return out
+
+
+@pytest.mark.parametrize("cell", sorted(EXPECT))
+def test_every_cell_of_the_table(cell):
+    """E19 (b): each (S_ID, S_ID-S) pair of FH - F0 verdicts reads its cell; FH LOADED, F0 at the floor."""
+    r = R.decide(vals(*cell), K0_PARTIAL, P)
+    assert (r["verdict_raw"]["S_ID"], r["verdict_raw"]["S_ID_S"]) == cell
+    assert r["verdict"] == EXPECT[cell] and r["manip"]["LOADED_FH"] and r["manip"]["floor_failed"] == []
+    assert r["labels"][:2] == ["K0-cap PARTIAL", "LOADED(FH) term: relative 0.6 x R_cap"]
+
+
+def test_not_loaded_overrides_a_lower():
+    """FH 200,000 bits over F0's 200,000: x = 0 < 0.36. A LOWER/LOWER reads NOT-LOADED, never CROWD-OUT."""
+    r = R.decide(vals("LOWER", "LOWER", fh_bits=(100_000, 100_000)), K0_PARTIAL, P)
+    assert r["verdict_raw"] == {"S_ID": "LOWER", "S_ID_S": "LOWER"}
+    assert r["verdict"] == "NOT-LOADED" and not r["manip"]["LOADED_FH"]
+    assert "NOT-LOADED: the S_ID contrasts are reported at the load reached" in r["labels"]
+    assert r["k1x_trigger"] is False
+
+
+def test_floor_failed_reads_inconclusive_first():
+    """F0 BIO_acc 0.02 at seed 202 (0.0099 elsewhere): INCONCLUSIVE labelled F0-NOT-AT-FLOOR, ahead of NOT-LOADED
+    and of the table's CROWD-OUT."""
+    r = R.decide(vals("LOWER", "LOWER", f0_bio=(0.0099, 0.02, 0.0)), K0_PARTIAL, P)
+    assert r["manip"]["floor_failed"] == [202] and r["manip"]["seeds"]["201"]["floor_pass"] is True
+    assert r["verdict"] == "INCONCLUSIVE" and "F0-NOT-AT-FLOOR" in r["labels"]
+    r = R.decide(vals("LOWER", "LOWER", fh_bits=(0, 0), f0_bio=(0.0, 0.02, 0.0)), K0_PARTIAL, P)
+    assert r["verdict"] == "INCONCLUSIVE" and "F0-NOT-AT-FLOOR" in r["labels"] and not r["manip"]["LOADED_FH"]
+
+
+def test_ce_disagree_turns_a_lower_into_unresolved():
+    """S_ID LOWER whose CE_C falls too reads UNRESOLVED labelled CE-DISAGREE (raw LOWER kept). On S_ID-S alone,
+    LOWER/LOWER then reads NAME-TRANSFER, only through the UNRESOLVED column."""
+    r = R.decide(vals("LOWER", "LOWER", ce_with=True), K0_PARTIAL, P)
+    k = r["kr"]["S_ID"]["FH-F0"]
+    assert (k["verdict"], k.get("raw_verdict"), k["labels"]) == ("UNRESOLVED", "LOWER", ["CE-DISAGREE"])
+    assert k["ce_c"]["dbar"] < 0 and r["verdict"] == "CROWD-OUT (TRAINED NAMES)"
+    r = R.decide(vals("LOWER", "LOWER", ce_s_with=True), K0_PARTIAL, P)
+    assert r["verdict_raw"] == {"S_ID": "LOWER", "S_ID_S": "UNRESOLVED"}
+    assert "CE-DISAGREE" in r["kr"]["S_ID_S"]["FH-F0"]["labels"] and r["verdict"] == "NAME-TRANSFER"
+
+
+def test_thr_at_df4_by_hand():
+    """SD_ref pooled over FH - F0 and FL - F0 on S_ID (df 2 + 2), thr = 2.776 x SD_ref / sqrt 3; delta 3 points:
+    FL's dbar -0.0167 beats thr but not delta, and |dbar| + thr = 0.0298 < 0.03 reads EQUAL."""
+    r = R.decide(vals("LOWER", "LOWER"), K0_PARTIAL, P)
+    a, b = D["LOWER"], FL_D
+    ss = sum((x - st.mean(a)) ** 2 for x in a) + sum((x - st.mean(b)) ** 2 for x in b)
+    sd = math.sqrt(ss / 4)
+    k, kl = r["kr"]["S_ID"]["FH-F0"], r["kr"]["S_ID"]["FL-F0"]
+    assert (k["df"], k["sd_ref"]) == (4, pytest.approx(sd))
+    assert k["thr"] == pytest.approx(2.776445 * sd / math.sqrt(3), rel=1e-6) and kl["thr"] == k["thr"]
+    assert k["dbar"] == pytest.approx(-0.05) and k["verdict"] == "LOWER"
+    assert kl["dbar"] == pytest.approx(-0.05 / 3) and -kl["dbar"] > kl["thr"] and kl["verdict"] == "EQUAL"
+    assert abs(kl["dbar"]) + kl["thr"] == pytest.approx(0.02976, abs=1e-5)
+    assert (k["delta"], r["kr"]["S_ID_S"]["FH-F0"]["df"]) == (0.03, 4)
+
+
+def test_k1x_boundary():
+    """E21: -0.015 inclusive on an INCONCLUSIVE; both CROWD-OUT words trigger; NAME-TRANSFER and NOT-LOADED never."""
+    assert R.k1x("INCONCLUSIVE", -0.015) and not R.k1x("INCONCLUSIVE", -0.0149) and not R.k1x("INCONCLUSIVE", None)
+    assert R.k1x("CROWD-OUT", 0.5) and R.k1x("CROWD-OUT (TRAINED NAMES)", 0.5)
+    assert not R.k1x("NAME-TRANSFER", -0.5) and not R.k1x("NOT-LOADED", -0.5) and not R.k1x("NO-CROWD-OUT", -0.5)
+    r = R.decide(vals("LOWER", "HIGHER"), K0_PARTIAL, P)
+    assert r["verdict"] == "INCONCLUSIVE" and r["k1x_trigger"] is True
+    assert r["gap_B"] == pytest.approx(0.06)
+
+
+def test_manipulation_by_hand():
+    """x_FH = (S_FH - S_F0) / P_FH on {low, mid}; x_FL = (S_FL - S_F0 on low) / P_FL; shares of nominal both ways."""
+    r = R.decide(vals("LOWER", "LOWER", fh_bits=(900_000, 1_600_000), f0_bits=(150_000, 250_000),
+                      fl_bits=(700_000, 90_000)), K0_PARTIAL, {"FH": 5_000_000, "FL": 4_000_000})
+    s = r["manip"]["seeds"]["202"]
+    assert s["x_FH"] == pytest.approx((2_500_000 - 400_000) / 5_000_000)
+    assert s["x_FL"] == pytest.approx((700_000 - 150_000) / 4_000_000)
+    assert (s["floor_FH"], s["floor_FL"]) == (400_000, 150_000)
+    assert s["share_FH"] == pytest.approx(2_500_000 / 4_092_000)
+    assert s["share_net_FH"] == pytest.approx(2_100_000 / 4_092_000)
+    assert s["share_FL"] == pytest.approx(700_000 / 1_023_000)
+    assert s["share_net_FL"] == pytest.approx(550_000 / 1_023_000)
+    m = r["manip"]
+    assert (m["thr"], m["term"], m["thr_min_formula"], m["thr_FL"]) == (pytest.approx(0.36), "relative 0.6 x R_cap",
+                                                                         pytest.approx(0.36), 0.10)
+    assert m["LOADED_FH"] and m["LOADED_FL"]
+
+
+def test_loaded_needs_every_seed():
+    """FH loaded at 201 and 202 only (seed 203's FH bits equal F0's): LOADED(FH) false, NOT-LOADED."""
+    v = vals("LOWER", "LOWER")
+    v["FH"][203]["S_low"], v["FH"][203]["S_mid"] = 100_000, 100_000
+    r = R.decide(v, K0_PARTIAL, P)
+    assert [r["manip"]["seeds"][str(s)]["loaded_FH"] for s in SEEDS] == [True, True, False]
+    assert r["verdict"] == "NOT-LOADED"
+    v = vals("LOWER", "LOWER")
+    v["FL"][202]["S_low"] = 100_000
+    r = R.decide(v, K0_PARTIAL, P)
+    assert [r["manip"]["seeds"][str(s)]["loaded_FL"] for s in SEEDS] == [True, False, True]
+    assert not r["manip"]["LOADED_FL"] and r["verdict"] == "CROWD-OUT" and r["monotone"]["FL_loaded"] is False
+
+
+def test_calibrated_takes_the_absolute_term():
+    """A CALIBRATED K0-cap at 0.80: thr 0.50 (E9 (a)). FH at 0.49 bits/param passes the formula's min(0.50, 0.48)
+    and fails E9's 0.50: NOT-LOADED."""
+    v = vals("LOWER", "LOWER", fh_bits=(1_000_000, 1_160_000))
+    r = R.decide(v, {"R_cap": 0.80, "label": "CALIBRATED"}, P)
+    assert r["manip"]["seeds"]["201"]["x_FH"] == pytest.approx(0.49)
+    assert (r["manip"]["thr"], r["manip"]["term"], r["verdict"]) == (0.50, "absolute 0.50", "NOT-LOADED")
+    assert r["labels"][:2] == ["K0-cap CALIBRATED", "LOADED(FH) term: absolute 0.50"]
+
+
+def test_a_diverged_fh_seed():
+    """FH seed 202 diverged: not loaded there (NOT-LOADED), its contrast UNSTABLE with -inf at 202, and the pool
+    holds FL - F0 alone: df 2 printed (E12 (c1))."""
+    v = vals("LOWER", "LOWER")
+    v["FH"][202] = None
+    r = R.decide(v, K0_PARTIAL, P)
+    k = r["kr"]["S_ID"]["FH-F0"]
+    assert r["verdict"] == "NOT-LOADED" and r["manip"]["seeds"]["202"]["x_FH"] is None
+    assert "UNSTABLE" in k["labels"] and k["d"][202] == -math.inf
+    assert (k["df"], r["kr"]["S_ID"]["FL-F0"]["df"]) == (2, 2)
+    assert "FH seed 202 DIVERGED: not loaded (SPEC 10's worst value)" in r["labels"]
+    assert r["gap_B"] == pytest.approx(0.06)
+
+
+def test_a_diverged_f0_seed():
+    """F0 seed 203 diverged (E12 (b3)): both arms read not loaded at 203, so NOT-LOADED; its floor is not read
+    (no fail); the seed drops from both contrasts (k 2 each, df 2)."""
+    v = vals("LOWER", "LOWER")
+    v["F0"][203] = None
+    r = R.decide(v, K0_PARTIAL, P)
+    s = r["manip"]["seeds"]["203"]
+    assert (s["loaded_FH"], s["loaded_FL"], s["floor_pass"], s["x_FH"]) == (False, False, None, None)
+    assert r["manip"]["floor_failed"] == [] and r["verdict"] == "NOT-LOADED"
+    assert "F0 seed 203 DIVERGED: FH and FL read not loaded at this seed (E12 (b3))" in r["labels"]
+    k = r["kr"]["S_ID"]["FH-F0"]
+    assert (k["k"], k["df"], k["seeds"]) == (2, 2, [201, 202])
+
+
+def test_both_holm_readings():
+    """K1 notes' Holm over the 12 K-EVAL-ID family contrasts and SPEC 10's over every contrast that ran (4 primary,
+    12 + 12 family), each with its source; CE_C never enters."""
+    r = R.decide(vals("LOWER", "LOWER"), K0_PARTIAL, P)
+    assert set(r["holm"]) == {"k1n_126_family", "spec_479_all"}
+    h1, h2 = r["holm"]["k1n_126_family"], r["holm"]["spec_479_all"]
+    assert h1["source"].startswith("K1 notes") and h2["source"].startswith("SPEC 10")
+    assert sorted(h1["p"]) == sorted(f"K-EVAL-ID {f} {c}" for f in "RUBFAP" for c in ("FH-F0", "FL-F0"))
+    assert len(h2["p"]) == 28 and {"S_ID FH-F0", "S_ID_S FL-F0", "K-EVAL-S P FL-F0"} <= set(h2["p"])
+    assert not [k for k in h2["p"] if "CE" in k] and set(h1["holds"]) == set(h1["p"])
+    assert h1["p"]["K-EVAL-ID R FH-F0"] == r["kr"]["family"]["R"]["FH-F0"]["p"] is not None
+    assert h2["holds"]["S_ID FH-F0"] is True
+
+
+def test_crowd_out_monotone_and_fl_status():
+    r = R.decide(vals("LOWER", "LOWER"), K0_PARTIAL, P)
+    mo = r["monotone"]
+    assert r["verdict"] == "CROWD-OUT" and mo["monotone"] is True and mo["FL_loaded"] is True
+    assert (mo["dbar_FH"], mo["dbar_FL"]) == (pytest.approx(-0.05), pytest.approx(-0.05 / 3))
+    v = vals("LOWER", "LOWER")
+    for i, s in enumerate(SEEDS):
+        v["FL"][s]["S_ID"] = F0_SID[i] + (-0.08, -0.07, -0.06)[i]
+    assert R.decide(v, K0_PARTIAL, P)["monotone"]["monotone"] is False
+
+
+def test_physics_wording_only_under_the_absolute_term():
+    m = R.decide(vals("LOWER", "LOWER"), K0_PARTIAL, P)["manip"]
+    rel = "\n".join(R.load_lines(m))
+    assert "bits/param" in rel and "of R_cap" in rel and "1 bit/param" not in rel
+    m = R.decide(vals("LOWER", "LOWER"), {"R_cap": 0.80, "label": "CALIBRATED"}, P)["manip"]
+    assert "against Physics' 1 bit/param" in "\n".join(R.load_lines(m))

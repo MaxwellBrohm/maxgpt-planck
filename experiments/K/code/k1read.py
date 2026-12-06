@@ -41,6 +41,23 @@ registered rule; 2 everything else: a refusal, an error, or a failing line alrea
 The queue's marks and output files use queue_k.sh's slug of "gate KIND RUN passed" and "KIND RUN", so a gate without
 a run carries an empty run (R6): marks/gate_cap__passed, marks/gate_k1b__passed,
 marks/gate_floor_k1_f0_s201_passed; check/gate_cap_.txt, check/gate_k1b_.txt, check/gate_floor_k1_f0_s201.txt.
+
+WP7, K1's reading (K1 notes MANIPULATION CHECK, READINGS, per family, K1-X, EXTRA REPORTS; SPEC 9, 10, 12):
+
+  python k1read.py k1 RUNS_DIR --data DATA_ROOT --readings FILE --out DIR     (DIR gets results.json, tables.txt)
+
+Refuses until all nine runs k1_{f0,fl,fh}_s{201,202,203} are SCORED or DIVERGED (R2). R_cap and K0-cap's label are
+READ from the one K0-cap line, never recomputed. check.json must be this checkout's check code's (R10) on the
+manifest's eval files; E3's results.json must carry the sha256 the FIXED log in K1 notes records (a line
+"E3 results.json sha256 <64 hex>"). Rows are streamed one checkpoint at a time. Order: the manipulation checks per
+seed (floor = F0's expressed bits on the arm's strata, E10; a diverged FH or FL seed is not loaded, a diverged F0
+seed leaves both arms not loaded there, E12 (b3)); KR on S_ID and S_ID-S with CE-DISAGREE (E15); the verdict (E19
+(b) table; a failed floor reads INCONCLUSIVE labelled F0-NOT-AT-FLOOR, then NOT-LOADED, then the table); labels;
+K1-X (E21); per family on K-EVAL-ID, K-EVAL-S's beside (E16 (c1)); both Holm readings (E17); the reports. Every
+difference printed is a contrast between runs on the same items (paired by seed); no SE of a difference between two
+coupled strata is printed (R8). The histogram rule's bits are printed beside S per arm (R9; F0 trains no entity:
+None). One K1 line ever, idempotent by its inputs digest (the queue log, read for hours only, is not in it).
+Exit: 0 the K1 line is on file; 2 a refusal or any other error.
 """
 from __future__ import annotations
 
@@ -48,7 +65,9 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
+import time
 from collections import Counter
 
 import analyze_k as A
@@ -527,6 +546,630 @@ def gate(kind: str, run: str | None, runs_dir: str, data_root: str, readings: st
     return row, new, 1
 
 
+SEEDS = (201, 202, 203)
+K1_ARMS = ("F0", "FL", "FH")
+K1_RUNS = {f"k1_{a.lower()}_s{s}": (a, s) for s in SEEDS for a in K1_ARMS}
+K1_SET = "k1_{f0,fl,fh}_s{201,202,203}"
+CONTRASTS = {"FH-F0": "FH", "FL-F0": "FL"}
+FAMS = "RUBFAP"
+DELTA_SID, FL_THR, K1X_DBAR = 0.03, 0.10, -0.015
+NOMINAL = {"FH": NOMINAL_FH, "FL": (F.STRATA["low"][1] - F.STRATA["low"][0]) * K.N_ATTR * 11}
+K1_FILES = ("k_eval_id", "k_eval_s", "k_eval_ood", "fb_probe", "conflict", "k_dev")
+SKILL_FILES = ("k_eval_id", "k_eval_s", "k_eval_ood")
+SKILL_SETS = ("K-EVAL-ID", "K-EVAL-S")
+LOW_MID = ("low", "mid")
+FB_KEYS = ("id", "set", "fam", "ent", "attr", "gold", "greedy", "gen", "ce_full", "ce_v")
+F_MARKS = {"no reference resolved": 0.625, "one reference kind": 0.81, "both kinds": 1.00}
+SPEC13_T = 0.31
+FLOOR_WORD = "F0-NOT-AT-FLOOR"
+FINAL_CKPT = "a final-checkpoint verdict: a TRANSIENT label stands beside it (K1 notes)"
+PHYSICS = "Physics' 1 bit/param"
+CROWD = ("CROWD-OUT", "CROWD-OUT (TRAINED NAMES)")
+BPB_METRICS = {"F(CHAT)": "CHAT", "F(PROSE)": "PROSE"}
+K1_NOTES = os.path.join(K.HERE, "..", "K1_capacity", "notes.txt")
+E3_RESULTS = os.path.join(K.ROOT, "experiments", "E3_seed_noise", "results.json")
+E3_FIXED = re.compile(r"^\s*E3 results\.json sha256 ([0-9a-f]{64})\s*$", re.M)
+QLOG = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (?:train (\S+)\.yaml|done (\S+) rc)")
+HOLM_SRC = {"k1n_126_family": "K1 notes: Holm over the 12 family contrasts (K-EVAL-ID LIK)",
+            "spec_479_all": "SPEC 10: Holm over every K1 contrast that ran (S_ID, S_ID-S, the K-EVAL-ID and K-EVAL-S "
+                            "family contrasts; CE_C excluded)"}
+TABLE = {("LOWER", "LOWER"): "CROWD-OUT", ("LOWER", "EQUAL"): "NAME-TRANSFER",
+         ("LOWER", "HIGHER"): "INCONCLUSIVE", ("LOWER", "UNRESOLVED"): "NAME-TRANSFER",
+         ("EQUAL", "LOWER"): "CROWD-OUT (TRAINED NAMES)", ("EQUAL", "EQUAL"): "NO-CROWD-OUT",
+         ("EQUAL", "HIGHER"): "INCONCLUSIVE", ("EQUAL", "UNRESOLVED"): "INCONCLUSIVE",
+         ("HIGHER", "LOWER"): "INCONCLUSIVE", ("HIGHER", "EQUAL"): "INCONCLUSIVE",
+         ("HIGHER", "HIGHER"): "FACTS-HELP", ("HIGHER", "UNRESOLVED"): "INCONCLUSIVE",
+         ("UNRESOLVED", "LOWER"): "CROWD-OUT (TRAINED NAMES)", ("UNRESOLVED", "EQUAL"): "INCONCLUSIVE",
+         ("UNRESOLVED", "HIGHER"): "INCONCLUSIVE", ("UNRESOLVED", "UNRESOLVED"): "INCONCLUSIVE"}
+
+
+def verdict(v: str, vs: str, floor_failed: bool, loaded_fh: bool) -> tuple[str, list]:
+    """E19 (b) and (i): v, vs the labelled FH - F0 verdicts on S_ID and S_ID-S."""
+    if floor_failed:
+        return "INCONCLUSIVE", [FLOOR_WORD]
+    if not loaded_fh:
+        return "NOT-LOADED", ["NOT-LOADED: the S_ID contrasts are reported at the load reached"]
+    return TABLE[(v, vs)], []
+
+
+def k1x(word: str, dbar) -> bool:
+    """E21: both CROWD-OUT words, or INCONCLUSIVE with dbar(FH - F0 on S_ID) <= -0.015."""
+    return word in CROWD or (word == "INCONCLUSIVE" and dbar is not None and dbar <= K1X_DBAR)
+
+
+def series(vals: dict, arm: str, key: str) -> dict:
+    return {s: None if vals[arm][s] is None else vals[arm][s][key] for s in SEEDS}
+
+
+def skill_kr(vals: dict, key: str, ce_key: str) -> dict:
+    """KR on FH - F0 and FL - F0 (SD_ref pooled over both), CE-DISAGREE from the same contrasts on CE_C, whose dbar
+    is printed and never read as a verdict. vals {arm: {seed: numbers or None (diverged)}}."""
+    lik = A.kr({c: A.paired(series(vals, a, key), series(vals, "F0", key)) for c, a in CONTRASTS.items()}, DELTA_SID)
+    ce = A.kr({c: A.paired(series(vals, a, ce_key), series(vals, "F0", ce_key), higher_better=False)
+               for c, a in CONTRASTS.items()}, DELTA_SID)
+    return {c: {**A.skill_label(lik[c], ce[c]), "ce_c": {"dbar": ce[c]["dbar"], "d": ce[c]["d"]}} for c in CONTRASTS}
+
+
+def manip(vals: dict, thr: float, p_used: dict) -> dict:
+    """Per seed: x_FH = (S_FH - S_F0) / P_FH on {low, mid}, x_FL = (S_FL - S_F0) / P_FL on {low} (E10), F0's
+    BIO_acc < 0.01. A diverged FH or FL seed is not loaded; a diverged F0 seed leaves both not loaded (E12 (b3))."""
+    per = {}
+    for s in SEEDS:
+        fh, fl, f0 = (vals[a][s] for a in ("FH", "FL", "F0"))
+        r = {"labels": []}
+        if f0 is None:
+            r.update(F0_bio_acc=None, floor_pass=None, floor_FH=None, floor_FL=None, x_FH=None, x_FL=None,
+                     loaded_FH=False, loaded_FL=False)
+            r["labels"].append(f"F0 seed {s} DIVERGED: FH and FL read not loaded at this seed (E12 (b3))")
+        else:
+            fh_floor, fl_floor = f0["S_low"] + f0["S_mid"], f0["S_low"]
+            r.update(F0_bio_acc=f0["bio_acc"], floor_pass=floor_ok(f0["bio_acc"]), floor_FH=fh_floor,
+                     floor_FL=fl_floor)
+            r["x_FH"] = None if fh is None else (fh["S_low"] + fh["S_mid"] - fh_floor) / p_used["FH"]
+            r["x_FL"] = None if fl is None else (fl["S_low"] - fl_floor) / p_used["FL"]
+            r["loaded_FH"] = r["x_FH"] is not None and r["x_FH"] >= thr
+            r["loaded_FL"] = r["x_FL"] is not None and r["x_FL"] >= FL_THR
+        for a, x, fl_ in (("FH", fh, r["floor_FH"]), ("FL", fl, r["floor_FL"])):
+            if x is None:
+                r["labels"].append(f"{a} seed {s} DIVERGED: not loaded (SPEC 10's worst value)")
+                r[f"share_{a}"] = r[f"share_net_{a}"] = None
+                continue
+            sv = x["S_low"] + (x["S_mid"] if a == "FH" else 0.0)
+            r[f"share_{a}"] = sv / NOMINAL[a]
+            r[f"share_net_{a}"] = None if fl_ is None else (sv - fl_) / NOMINAL[a]
+        per[str(s)] = r
+    rows = [per[str(s)] for s in SEEDS]
+    return {"seeds": per, "thr_FL": FL_THR, "P_used": p_used, "nominal": NOMINAL,
+            "LOADED_FH": all(r["loaded_FH"] for r in rows),
+            "LOADED_FL": all(r["loaded_FL"] for r in rows),
+            "floor_failed": [s for s, r in zip(SEEDS, rows) if r["floor_pass"] is False]}
+
+
+def decide(vals: dict, k0: dict, p_used: dict) -> dict:
+    """Steps 1 to 3, 5 and 6 of the reading on per-run numbers; R_cap and the label are the K0-cap line's."""
+    t = thr_of(k0["R_cap"], k0["label"])
+    m = {**manip(vals, t["thr"], p_used), **t, "R_cap": k0["R_cap"], "k0cap_label": k0["label"]}
+    kr_id, kr_s = skill_kr(vals, "S_ID", "CE_ID"), skill_kr(vals, "S_ID_S", "CE_S")
+    v, vs = kr_id["FH-F0"]["verdict"], kr_s["FH-F0"]["verdict"]
+    word, why = verdict(v, vs, bool(m["floor_failed"]), m["LOADED_FH"])
+    dbar = kr_id["FH-F0"]["dbar"]
+    fam = {f: skill_kr(vals, f"LIK_{f}", f"CE_{f}") for f in FAMS}
+    fam_s = {f: skill_kr(vals, f"LIK_S_{f}", f"CE_S_{f}") for f in FAMS}
+    ps = {f"K-EVAL-ID {f} {c}": fam[f][c]["p"] for f in FAMS for c in CONTRASTS}
+    ps_s = {f"K-EVAL-S {f} {c}": fam_s[f][c]["p"] for f in FAMS for c in CONTRASTS}
+    prim = {f"{n} {c}": k[c]["p"] for n, k in (("S_ID", kr_id), ("S_ID_S", kr_s)) for c in CONTRASTS}
+    every = {**prim, **ps, **ps_s}
+    holm = {"k1n_126_family": {"source": HOLM_SRC["k1n_126_family"], "p": ps, "holds": A.holm(ps)}}
+    holm["spec_479_all"] = {"source": HOLM_SRC["spec_479_all"], "p": every, "holds": A.holm(every)}
+    labels = [f"K0-cap {k0['label']}", f"LOADED(FH) term: {t['term']}"] + why
+    labels += [x for s in SEEDS for x in m["seeds"][str(s)]["labels"]]
+    mono = None
+    if word == "CROWD-OUT":
+        dfl = kr_id["FL-F0"]["dbar"]
+        mono = {"monotone": dbar <= dfl <= 0, "dbar_FH": dbar, "dbar_FL": dfl,
+                "S_ID_S": {"dbar_FH": kr_s["FH-F0"]["dbar"], "dbar_FL": kr_s["FL-F0"]["dbar"]},
+                "FL_loaded": m["LOADED_FL"]}
+    f0, fh = vals["F0"][201], vals["FH"][201]
+    ce = {n: {c: k[c]["ce_c"] for c in CONTRASTS} for n, k in (("S_ID", kr_id), ("S_ID_S", kr_s))}
+    return {"manip": m, "kr": {"S_ID": kr_id, "S_ID_S": kr_s, "CE_C": ce, "family": fam, "family_S": fam_s},
+            "verdict": word,
+            "verdict_raw": {"S_ID": v, "S_ID_S": vs}, "labels": labels, "holm": holm,
+            "k1x_trigger": k1x(word, dbar), "gap_B": None if f0 is None or fh is None else f0["S_ID"] - fh["S_ID"],
+            "monotone": mono}
+
+
+def lang_cost(vals: dict, e3: dict) -> dict:
+    """E22 (a): WORSE_bpb on F(CHAT) or F(PROSE), d_s = bpb_FH - bpb_F0 at the final checkpoint, sd_ref = u(df) x
+    E3's SD_d_rel x the mean F0 bpb (SCREENS C4, C7), df E3's."""
+    from e3analyze import ub
+    out = {}
+    for name, key in BPB_METRICS.items():
+        n = e3[name]
+        f0 = [vals["F0"][s]["bpb"][key] for s in SEEDS if vals["F0"][s] is not None]
+        sd = ub(n["df"]) * n["SD_d_rel"] * (sum(f0) / len(f0))
+        d = A.paired({s: None if vals["FH"][s] is None else vals["FH"][s]["bpb"][key] for s in SEEDS},
+                     {s: None if vals["F0"][s] is None else vals["F0"][s]["bpb"][key] for s in SEEDS},
+                     higher_better=False)
+        out[name] = {**A.bpb_cost(d, sd, n["df"]), "d": d, "sd_ref": sd, "df": n["df"], "u": ub(n["df"]),
+                     "SD_d_rel": n["SD_d_rel"]}
+    return out
+
+
+def k1_check(data_root: str, man: dict) -> dict:
+    """check.json, refused unless written by this checkout's check code (R10) on the manifest's eval files."""
+    import check_k as CK
+    with open(os.path.join(data_root, "check.json")) as f:
+        c = json.load(f)
+    mine = {x: K.sha256_file(os.path.join(K.HERE, x)) for x in CK.CHECK_CODE}
+    if c.get("code_sha256") != mine:
+        raise ValueError("check.json was written by other gate code than this checkout's (code_sha256): no OOD column "
+                         "or ceiling is printed beside it (R10)")
+    if c.get("evals_sha256") != {f"{n}.jsonl": s["sha256"] for n, s in man.items()}:
+        raise ValueError("check.json's eval files (evals_sha256) are not the manifest's: its ceilings would be of "
+                         "other files")
+    return c
+
+
+def e3_noise() -> tuple[dict, str]:
+    with open(K1_NOTES) as f:
+        rec = E3_FIXED.findall(f.read())
+    if len(rec) != 1:
+        raise ValueError(f"K1 notes' FIXED log records {len(rec)} lines 'E3 results.json sha256 <hex>', not 1")
+    sha = K.sha256_file(E3_RESULTS)
+    if sha != rec[0]:
+        raise ValueError(f"E3's results.json sha256 {sha} is not the one the FIXED log records ({rec[0]})")
+    with open(E3_RESULTS) as f:
+        return json.load(f)["noise_5M_250M"], sha
+
+
+def scan(path: str, want: dict, data_root: str, where: str, keep=()) -> dict:
+    """One streamed pass: rows per item file against want {file: n}, one weights_sha256, the item shas (item_shas'
+    refusals), FB-PROBE rows cut to FB_KEYS, rows of the files in keep whole (the small sets)."""
+    cnt, wts, fb, kept = Counter(), set(), [], []
+
+    def tap(rows):
+        for o in rows:
+            wts.add(o.get("weights_sha256"))
+            f = F.set_file(o.get("set") or "")
+            cnt[f] += 1
+            if o.get("set") == FB:
+                fb.append({k: o.get(k) for k in FB_KEYS})
+            elif f in keep:
+                kept.append(o)
+            yield o
+    shas = F.item_shas(tap(F.read_rows(path)), data_root, where)
+    if dict(cnt) != want:
+        raise ValueError(f"{where}: rows per item file {dict(sorted(cnt.items(), key=str))}, not the manifest's "
+                         f"{dict(sorted(want.items()))}")
+    if None in wts or len(wts) != 1:
+        raise ValueError(f"{where}: rows of one checkpoint carry {len(wts)} weights_sha256 values")
+    return {"shas": shas, "weights": wts.pop(), "fb": fb, "kept": kept}
+
+
+def fb_side(fb: list, names_path: str, idx: dict, world, where: str, wsha: str, fbsha: str) -> dict:
+    """FB-PROBE at one checkpoint: expressed and latent bits on {low, mid}, the name term, BIO_acc, QA_acc train and
+    held, per stratum accuracies, and each key's BIO recall (both orders right: "known", E23)."""
+    names = K.read_jsonl(names_path)
+    if len(names) != FB_NAMES:
+        raise ValueError(f"{where}: {len(names)} name rows in {os.path.basename(names_path)}, not {FB_NAMES}")
+    if {o.get("set") for o in names} != {FB} or {o.get("item_sha256") for o in names} != {fbsha}:
+        raise ValueError(f"{where}: name rows and value rows were scored on different item files")
+    if {o.get("weights_sha256") for o in names} != {wsha}:
+        raise ValueError(f"{where}: rows of one checkpoint carry 2 weights_sha256 values (names)")
+    j = list(F.ijoin(fb, idx, where))
+    bio = [o for o in j if o["fam"] == "bio"]
+    if len(bio) != FB_BIO:
+        raise ValueError(f"{where}: {len(bio)} FB-PROBE BIO rows, not {FB_BIO}")
+    vb, lb = F.value_bits(bio, LOW_MID, "ce_full", run=where), F.value_bits(bio, LOW_MID, "ce_v", run=where)
+    nb = F.name_bits(names, LOW_MID, run=where)
+    right = {}
+    for o in bio:
+        right.setdefault((int(o["ent"]), int(o["attr"])), []).append(int(o["greedy"]) == int(o["gold"]))
+    acc = F.accuracies(j, world)
+    per = {h: F.accuracies((o for o in j if o["block"] in F.SAMPLE[h][1]), world) for h in LOW_MID}
+    out = {"bio_acc": acc["bio_acc"], "n_bio": acc["n_bio"], "qa_train": acc["qa_train_acc"],
+           "qa_held": acc["qa_held_acc"], "gen_bio": acc["bio_gen"], "acc": acc, "acc_strata": per,
+           "known": {k: len(v) == 2 and all(v) for k, v in right.items()}, "pooled": vb["pooled"]}
+    for h in LOW_MID:
+        out[f"S_{h}"], out[f"latent_{h}"] = vb["strata"][h]["bits"], lb["strata"][h]["bits"]
+        out[f"names_{h}"] = nb["strata"][h]["bits"]
+    return out
+
+
+
+def conflict_rates(rows: list, known: dict, world, where: str) -> dict:
+    """E23: picks by greedy over the vocabulary: follow (the stated value, gold), memory (the key's FB value),
+    other; split known / unknown by the arm's own BIO recall of the key (both orders right); CONSISTENT accuracy."""
+    g = {k: Counter() for k in ("all", "known", "unknown")}
+    cons = [0, 0]
+    for o in rows:
+        key = (int(o["ent"]), int(o["attr"]))
+        if o["fam"] == "consistent":
+            cons[0] += 1
+            cons[1] += int(o["greedy"]) == int(o["gold"])
+            continue
+        if key not in known:
+            raise ValueError(f"{where}: CONFLICT key {key} has no FB-PROBE BIO rows")
+        p = int(o["greedy"])
+        c = "follow" if p == int(o["gold"]) else "memory" if p == int(world.values[key]) else "other"
+        for part in ("all", "known" if known[key] else "unknown"):
+            g[part][c] += 1
+            g[part]["n"] += 1
+    out = {part: {"n": c["n"], **{k: c[k] / c["n"] if c["n"] else None for k in ("follow", "memory", "other")}}
+           for part, c in g.items()}
+    out["consistent"] = {"n": cons[0], "acc": cons[1] / cons[0] if cons[0] else None}
+    return out
+
+
+def half_step(curve: list):
+    fin = A.course(curve)["final"]
+    return next((s for s, v in sorted(curve) if v >= fin / 2), None)
+
+
+def bpb_final(path: str, where: str) -> dict:
+    out = {}
+    for r in K.read_jsonl(path):
+        if str(r.get("ckpt", "")).startswith("final") and r.get("split") == "all" and r.get("set") in ("CHAT", "PROSE"):
+            if r["set"] in out:
+                raise ValueError(f"{where}: bpb.jsonl holds two final {r['set']} lines")
+            out[r["set"]] = float(r["bpb"])
+    if set(out) != {"CHAT", "PROSE"}:
+        raise ValueError(f"{where}: bpb.jsonl has no final CHAT and PROSE lines")
+    return out
+
+
+def queue_hours(runs_dir: str) -> dict:
+    """Measured hours per K1 run from the queue log: its first `train` line to its `done` line (SPEC 13)."""
+    p = os.path.join(runs_dir, "queue_k.txt")
+    t0, out = {}, {}
+    if not os.path.exists(p):
+        return {"source": None, "runs": {}}
+    with open(p, errors="replace") as f:
+        for line in f:
+            m = QLOG.match(line)
+            if not m:
+                continue
+            ts = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+            if m.group(2) in K1_RUNS:
+                t0.setdefault(m.group(2), [ts, 0])[1] += 1
+            elif m.group(3) in t0:
+                out[m.group(3)] = {"hours": (ts - t0[m.group(3)][0]) / 3600, "train_lines": t0[m.group(3)][1]}
+    return {"source": "queue_k.txt", "runs": out, "spec13_estimate": SPEC13_T}
+
+
+def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
+    """One SCORED K1 run's numbers: the final checkpoint's sets (counts the manifest's n), FB at the late
+    checkpoints, steps past the FB region, drawn exposures, the K-PROBE curves, bpb."""
+    arm, seed = K1_RUNS[name]
+    dr, man, world = ctx["data"], ctx["man"], ctx["world"]
+    where = f"{name}/k_eval.jsonl"
+    fin = scan(os.path.join(run_dir, "k_eval.jsonl"), {f: man[f]["n"] for f in K1_FILES}, dr, where,
+               SKILL_FILES + ("conflict",))
+    side = fb_side(fin.pop("fb"), os.path.join(run_dir, "k_names.jsonl"), ctx["idx"], world, where, fin["weights"],
+                   fin["shas"][FB])
+    skill = [o for o in fin["kept"] if F.set_file(o["set"]) in SKILL_FILES]
+    sm = A.summary(skill, ctx["items"])
+    ood_sha = {v for s, v in fin["shas"].items() if s.startswith("OOD-")}
+    ood = A.ood_beside(sm, ctx["check"], ood_sha.pop() if len(ood_sha) == 1 else None)
+    late = F.late_steps(run_dir)
+    end = F.region_end_step(os.path.join(run_dir, "log.jsonl"), F.region_tokens(dr, arm)["fact_bio"], "fact_bio")
+    past = F.past_region(late["steps"], end)
+    lt = {}
+    for s in late["steps"]:
+        tag = f"_ckpt_{s:08d}"
+        w = f"{name}/k_eval{tag}.jsonl"
+        sc = scan(os.path.join(run_dir, f"k_eval{tag}.jsonl"), {"fb_probe": man["fb_probe"]["n"]}, dr, w)
+        if sc["shas"] != {FB: fin["shas"][FB]}:
+            raise ValueError(f"{w}: scored on another FB-PROBE item file than the final's")
+        d = fb_side(sc.pop("fb"), os.path.join(run_dir, f"k_names{tag}.jsonl"), ctx["idx"], world, w, sc["weights"],
+                    fin["shas"][FB])
+        key = str(s)
+        lt[key] = {k: d[k] for k in ("S_low", "S_mid", "latent_low", "latent_mid", "names_low", "names_mid",
+                                        "bio_acc", "qa_train", "qa_held")}
+        lt[key].update(steps_past_region=past[s], weights_sha256=sc["weights"], known=d["known"])
+    conf_rows = [o for o in fin["kept"] if o["set"] == "CONFLICT"]
+    early = str(min(late["steps"]))
+    conf = {"final": conflict_rates(conf_rows, side["known"], world, where),
+            "late": conflict_rates(conf_rows, lt[early]["known"], world, where), "late_step": int(early)}
+    for v in lt.values():
+        v.pop("known")
+    drawn = None
+    if arm != "F0":
+        ents = sorted(e for e in ctx["ents"] if e < F.STRATA[F.ARM_STRATA[arm][-1]][1])
+        drawn = F.drawn_exposures(run_dir, dr, arm, ents, world)
+        drawn["n_deviations"] = len(drawn["deviations"])
+    pp = os.path.join(run_dir, "k_probe.jsonl")
+    skill_c, fact_c = A.probe_curve(pp, "skill_lik"), A.probe_curve(pp, "fact_acc")
+    last5 = sorted(fact_c)[-5:]
+    allr = sm["sets"]
+    out = {"arm": arm, "seed": seed, "weights_sha256": fin["weights"], "item_sha256": fin["shas"],
+           "S_ID": sm["S_ID"], "S_ID_S": sm["S_ID_S"], "CE_ID": allr["K-EVAL-ID"]["all"]["ce_c"],
+           "CE_S": allr["K-EVAL-S"]["all"]["ce_c"], "GEN_ID": allr["K-EVAL-ID"]["all"]["gen"],
+           "GEN_S": allr["K-EVAL-S"]["all"]["gen"], "summary": {s: e for s, e in allr.items()
+                                                                  if s in SKILL_SETS}, "ood": ood,
+           "late": lt, "late_label": late["label"], "late_labels": late["labels"], "fb_region_end_step": end,
+           "final_steps_past_region": past.get(F.FINAL_STEP), "tail_fact_share": ctx["tail"][arm],
+           "drawn": drawn, "conflict": conf, "bpb": bpb_final(os.path.join(run_dir, "bpb.jsonl"), name),
+           "k_probe": {"skill": skill_c, "half_final_step": half_step(skill_c), "course": A.course(skill_c),
+                       "bio_last5": last5, "bio_final": sum(v for _, v in last5) / len(last5),
+                       "bio_last5_past_region": sum(s > end for s, _ in last5)},
+           "splits": {"present": os.path.exists(os.path.join(run_dir, "k_splits.jsonl"))}}
+    out.update({k: v for k, v in side.items() if k != "known"})
+    for f in FAMS:
+        for pre, s in (("", "K-EVAL-ID"), ("S_", "K-EVAL-S")):
+            e = allr[s]["family"].get(f, {})
+            out[f"LIK_{pre}{f}"], out[f"CE_{pre}{f}"], out[f"GEN_{pre}{f}"] = e.get("lik"), e.get("ce_c"), e.get("gen")
+    return out
+
+
+
+def k1_files(runs_dir: str, data_root: str, root: str, states: dict, paths: dict, cfgs: dict) -> dict:
+    files = {}
+    for name, st in states.items():
+        d = os.path.join(runs_dir, name)
+        files.update({f"config/{name}.yaml": paths[name], f"run/{name}/k_start.jsonl": os.path.join(d, "k_start.jsonl"),
+                      f"run/{name}/{st}": os.path.join(d, st)})
+        if st == "SCORED":
+            tags = [""] + [f"_ckpt_{s:08d}" for s in F.late_steps(d)["steps"]]
+            for b in [f"{x}{t}" for t in tags for x in ("k_eval", "k_names")] + ["log", "k_probe", "bpb"]:
+                files[f"run/{name}/{b}.jsonl"] = os.path.join(d, b + ".jsonl")
+    for f in (["evals/manifest.json", "check.json"] + [f"evals/{x}.jsonl" for x in K1_FILES]
+              + [f"{a}/fact_bio/manifest.json" for a in K1_ARMS]):
+        files[f"data/{f}"] = os.path.join(data_root, f)
+    for arm in ("FL", "FH"):
+        for p in source_files(cfgs[arm], root):
+            files["root/" + os.path.relpath(p, root)] = p
+    files["e3/results.json"] = E3_RESULTS
+    return files
+
+
+def k1_reports(vals: dict, k0: dict, hist: dict) -> dict:
+    """Step 7's reports (no rule): fact side per arm and seed, FH against K0-cap per entity (E28), CONFLICT, bpb,
+    K-PROBE, late FB rows, drawn exposures."""
+    fact, dil, conf, bpb, probe, late = {}, {}, {}, {}, {}, {}
+    nh = {h: F.STRATA[h][1] - F.STRATA[h][0] for h in LOW_MID}
+    for arm in K1_ARMS:
+        for s in SEEDS:
+            v, key = vals[arm][s], f"{arm} {s}"
+            if v is None:
+                fact[key] = {"diverged": True}
+                continue
+            fact[key] = {k: v[k] for k in ("S_low", "S_mid", "latent_low", "latent_mid", "names_low", "names_mid",
+                                           "pooled", "bio_acc", "qa_train", "qa_held", "gen_bio", "acc_strata",
+                                           "weights_sha256", "drawn")}
+            fact[key]["histogram_bits"] = hist[arm]
+            conf[key] = v["conflict"]
+            bpb[key] = v["bpb"]
+            probe[key] = {k: v["k_probe"][k] for k in ("half_final_step", "course", "bio_last5", "bio_final",
+                                                       "bio_last5_past_region")}
+            late[key] = {k: v[k] for k in ("late", "late_label", "late_labels", "fb_region_end_step",
+                                           "final_steps_past_region", "tail_fact_share")}
+            if arm == "FH":
+                dil[str(s)] = {"final": {h: v[f"S_{h}"] / nh[h] for h in LOW_MID},
+                               "late": {st: {h: x[f"S_{h}"] / nh[h] for h in LOW_MID} for st, x in v["late"].items()},
+                               "tail_fact_share": v["tail_fact_share"]}
+    k0s = k0.get("strata", {})
+    dil["K0-cap"] = {"final": {h: k0s[h]["value_bits"] / k0s[h]["N"] for h in LOW_MID if h in k0s},
+                     "late": {st: {h: x["strata"][h]["value_bits"] / nh[h] for h in LOW_MID}
+                              for st, x in (k0.get("late") or {}).items() if "strata" in x},
+                     "tail_fact_share": k0.get("tail_fact_share")}
+    return {"fact": fact, "dilution": dil, "conflict": conf, "bpb": bpb, "k_probe": probe, "late": late}
+
+
+def k1(runs_dir: str, data_root: str, readings: str, out_dir: str) -> tuple[dict, bool]:
+    """-> (the K1 line on file, appended now); results.json and tables.txt written to out_dir from it."""
+    import pools as P
+    import world as Wd
+    k0 = dict(k0cap_line(readings))
+    states, paths, cfgs = {}, {}, {}
+    for name, (arm, seed) in K1_RUNS.items():
+        d = os.path.join(runs_dir, name)
+        if not os.path.isdir(d):
+            raise ValueError(f"{name}: missing from {runs_dir}: k1 reads all nine runs")
+        states[name] = run_state(d)
+    for name, (arm, seed) in K1_RUNS.items():
+        paths[name], cfg = run_config(os.path.join(runs_dir, name), name, seed)
+        cfgs.setdefault(arm, cfg)
+    root = planck_root(data_root)
+    with open(os.path.join(data_root, "evals", "manifest.json")) as f:
+        man = json.load(f)["sets"]
+    check = k1_check(data_root, man)
+    e3, e3sha = e3_noise()
+    inputs, shas = digest(k1_files(runs_dir, data_root, root, states, paths, cfgs))
+    shas["readings/K0-cap"] = K.sha256_bytes(json.dumps(k0, sort_keys=True).encode())
+    inputs = hashlib.sha256(json.dumps(sorted(shas.items())).encode()).hexdigest()
+    had = on_file(readings, "K1", K1_SET, inputs)
+    if had:
+        write_out(had, out_dir)
+        return had, False
+    for x in K1_FILES:
+        if shas[f"data/evals/{x}.jsonl"] != man[x]["sha256"]:
+            raise ValueError(f"evals/{x}.jsonl is not the manifest's file")
+    world = Wd.make_world(P.get())
+    items, ents = [], set()
+    for x in SKILL_FILES:
+        items += K.read_jsonl(os.path.join(data_root, "evals", x + ".jsonl"))
+    ctx = {"data": data_root, "man": man, "world": world, "items": items, "check": check,
+           "idx": F.item_index(_items([os.path.join(data_root, "evals", "fb_probe.jsonl")], ents)), "ents": ents,
+           "tail": {a: F.tail_share(cfgs[a]) for a in K1_ARMS}}
+    vals = {a: {} for a in K1_ARMS}
+    for name, (arm, seed) in K1_RUNS.items():
+        vals[arm][seed] = None if states[name] == "DIVERGED" else read_k1_run(os.path.join(runs_dir, name), name, ctx)
+    shas_seen = {json.dumps(v["item_sha256"], sort_keys=True) for a in vals.values() for v in a.values() if v}
+    if len(shas_seen) > 1:
+        raise ValueError("the K1 runs were scored on different item files")
+    p_used, rows = {}, {}
+    for a in ("FH", "FL"):
+        rt = F.rows_touched(cfgs[a], root)
+        p_used[a], rows[a] = rt["P_used"], rt["rows"]
+    rec = {"reading": "K1", "run": K1_SET, "seeds": list(SEEDS), "g": KC.final_pick(), "inputs": inputs,
+           "input_files": shas,
+           "k0cap_inputs": k0.get("inputs"), "k0cap_time": k0.get("time"), "e3_sha256": e3sha,
+           "states": states, "rows_touched": rows}
+    rec.update(decide(vals, k0, p_used))
+    cost = lang_cost(vals, e3)
+    rec["labels"] += [f"GENERAL-LANGUAGE COST ({n})" for n, c in cost.items() if c["worse"]]
+    tr = {}
+    for a in K1_ARMS:
+        cur = {s: vals[a][s]["k_probe"]["skill"] for s in SEEDS if vals[a][s] is not None}
+        tr[a] = A.transient(cur) if len(cur) >= 2 else {"transient": False, "labels": ["fewer than 2 seeds"]}
+        tr[a].pop("per_seed", None)
+        if tr[a]["transient"]:
+            rec["labels"].append(f"TRANSIENT({a})")
+    rec["transient"] = tr
+    rec["verdict_note"] = FINAL_CKPT if any(t["transient"] for t in tr.values()) else None
+    for name, (arm, seed) in K1_RUNS.items():
+        v = vals[arm][seed]
+        if v is None:
+            continue
+        if v["drawn"] and v["drawn"]["deviations"]:
+            rec["labels"].append(f"{DEVIATION}: {name}, {v['drawn']['n_deviations']} sampled entities drawn fewer than "
+                                 "E times")
+        rec["labels"] += [f"{name}: {x}" for x in v["late_labels"]]
+    hist = {a: F.histogram_bits(world, a) if a != "F0" else None for a in K1_ARMS}
+    rec["fact"] = k1_reports(vals, k0, hist)
+    rec["conflict"] = rec["fact"].pop("conflict")
+    rec["bpb"] = {"runs": rec["fact"].pop("bpb"), "cost": cost}
+    rec["ceilings"] = family_reports(vals, check)
+    rec["ood"] = {f"{a} {s}": vals[a][s]["ood"] for a in K1_ARMS for s in SEEDS if vals[a][s] is not None}
+    rec["hours"] = queue_hours(runs_dir)
+    rec["splits"] = {n: vals[a][s]["splits"] for n, (a, s) in K1_RUNS.items() if vals[a][s] is not None}
+    row = A.append_reading(readings, rec)
+    write_out(row, out_dir)
+    return row, True
+
+
+def family_reports(vals: dict, check: dict) -> dict:
+    """Each family's LIK beside its check.json ceiling and source and its chance, GEN beside LIK; F-TURNK and F's
+    marks beside F, F per reference kind; B cube, small and groups; both files."""
+    out = {}
+    for x, s in (("k_eval_id", "K-EVAL-ID"), ("k_eval_s", "K-EVAL-S")):
+        tab = {}
+        for f in FAMS:
+            c = check.get("ceilings", {}).get(f, {}).get(x, {})
+            e = {"ceiling": c.get("value"), "ceiling_from": c.get("from"), "runs": {}}
+            for a in K1_ARMS:
+                for sd in SEEDS:
+                    v = vals[a][sd]
+                    if v is None:
+                        continue
+                    fe = v["summary"][s]["family"].get(f, {})
+                    e["runs"][f"{a} {sd}"] = {k: fe.get(k) for k in ("lik", "gen", "ce_c", "chance", "n")}
+                    if f == "F":
+                        e["runs"][f"{a} {sd}"]["by_kref"] = v["summary"][s].get("F_by_kref")
+                    if f == "B":
+                        e["runs"][f"{a} {sd}"].update({k: v["summary"][s].get(k) for k in ("B_cube", "B_small",
+                                                                                            "B_groups")})
+            if f == "F":
+                e["F-TURNK"] = check.get("sets", {}).get(x, {}).get("oracles", {}).get("F", {}).get("F-TURNK")
+                e["marks"] = F_MARKS
+            tab[f] = e
+        out[s] = tab
+    return out
+
+
+def write_out(row: dict, out_dir: str) -> None:
+    os.makedirs(out_dir, exist_ok=True)
+    rt = json.loads(json.dumps(row, sort_keys=True, default=str))
+    with open(os.path.join(out_dir, "results.json"), "w") as f:
+        f.write(json.dumps(rt, sort_keys=True, indent=1) + "\n")
+    with open(os.path.join(out_dir, "tables.txt"), "w") as f:
+        f.write(render(rt))
+
+
+def _f(x, n=4) -> str:
+    return "None" if x is None else f"{x:.{n}f}" if isinstance(x, float) else str(x)
+
+
+def load_lines(m: dict) -> list:
+    """The load per seed in bits/param and as a share of R_cap; beside Physics' wording only under the absolute
+    term (K1 notes: never under the relative term; an UNDER-LOADS K0-cap never takes the absolute term)."""
+    out = []
+    for s in SEEDS:
+        x = m["seeds"][str(s)]["x_FH"]
+        if x is None:
+            out.append(f"  seed {s}: FH not read (diverged)")
+            continue
+        line = f"  seed {s}: FH (S - floor) / P = {x:.4f} bits/param, {x / m['R_cap']:.3f} of R_cap"
+        if m["term"] == TERMS[0]:
+            line += f"; against {PHYSICS}: {x:.4f}"
+        out.append(line)
+    return out
+
+
+def render(rec: dict) -> str:
+    m, kr = rec["manip"], rec["kr"]
+    L = [f"K1 reading (k1read.py k1), seeds {rec['seeds']}, g {rec['g']}, inputs {rec['inputs']}",
+         f"VERDICT {rec['verdict']}" + (f" ({rec['verdict_note']})" if rec.get("verdict_note") else ""),
+         "labels: " + "; ".join(rec["labels"]),
+         f"K0-cap {m['k0cap_label']} R_cap {_f(m['R_cap'])}; LOADED(FH) thr {_f(m['thr'])} ({m['term']}; "
+         f"min(0.50, 0.6 x R_cap) = {_f(m['thr_min_formula'])}); LOADED(FL) thr {_f(m['thr_FL'], 2)}",
+         f"LOADED(FH) {m['LOADED_FH']}, LOADED(FL) {m['LOADED_FL']}, F0 floor failed at seeds {m['floor_failed']}"]
+    L += load_lines(m)
+    for s in SEEDS:
+        r = m["seeds"][str(s)]
+        L.append(f"  seed {s}: x_FL {_f(r['x_FL'])}, F0 BIO_acc {_f(r['F0_bio_acc'])}, share of nominal FH "
+                 f"{_f(r.get('share_FH'))} (net {_f(r.get('share_net_FH'))}), FL {_f(r.get('share_FL'))} "
+                 f"(net {_f(r.get('share_net_FL'))})")
+    for name, block in (("S_ID", kr["S_ID"]), ("S_ID-S", kr["S_ID_S"])):
+        for c, k in block.items():
+            L.append(f"KR {name} {c}: dbar {_f(k['dbar'])} thr {_f(k['thr'])} sd_ref {_f(k['sd_ref'])} df {k['df']} "
+                     f"{k['verdict']} {' '.join(k['labels'])}; CE_C dbar {_f(k['ce_c']['dbar'])}")
+    if rec.get("monotone"):
+        mo = rec["monotone"]
+        L.append(f"CROWD-OUT monotone {mo['monotone']} (dbar FH {_f(mo['dbar_FH'])}, FL {_f(mo['dbar_FL'])}; FL "
+                 f"LOADED {mo['FL_loaded']})")
+    L.append(f"K1-X trigger {rec['k1x_trigger']}, gap(B) {_f(rec['gap_B'])}")
+    for fk, name in (("family", "K-EVAL-ID"), ("family_S", "K-EVAL-S")):
+        for f in FAMS:
+            for c, k in kr[fk][f].items():
+                L.append(f"family {name} {f} {c}: dbar {_f(k['dbar'])} thr {_f(k['thr'])} df {k['df']} "
+                         f"{k['verdict']} {' '.join(k['labels'])} p {_f(k['p'])}")
+    for key, h in rec["holm"].items():
+        L.append(f"Holm {key} ({h['source']}): " + ", ".join(f"{n} {v}" for n, v in sorted(h["holds"].items())))
+    for s, fr in rec["ceilings"].items():
+        for f, e in fr.items():
+            liks = ", ".join(f"{r} {_f(v['lik'])} (GEN {_f(v['gen'])})" for r, v in e["runs"].items())
+            extra = f"; F-TURNK {_f(e['F-TURNK'])}, marks {e['marks']}" if f == "F" else ""
+            L.append(f"{s} {f} ceiling {_f(e['ceiling'])} from {e['ceiling_from']}{extra}: {liks}")
+    for name, c in rec["bpb"]["cost"].items():
+        L.append(f"bpb {name}: dbar {_f(c.get('dbar'))} thr {_f(c.get('thr'))} sd_ref {_f(c['sd_ref'])} df {c['df']} "
+                 f"worse {c['worse']}")
+    for arm, t in rec["transient"].items():
+        L.append(f"TRANSIENT({arm}) {t['transient']}")
+    for key, v in rec["fact"]["fact"].items():
+        if v.get("diverged"):
+            L.append(f"fact {key}: DIVERGED")
+            continue
+        L.append(f"fact {key}: S low {_f(v['S_low'], 0)} mid {_f(v['S_mid'], 0)} latent low {_f(v['latent_low'], 0)} "
+                 f"mid {_f(v['latent_mid'], 0)} names low {_f(v['names_low'], 0)} mid {_f(v['names_mid'], 0)} "
+                 f"BIO_acc {_f(v['bio_acc'])} QA train {_f(v['qa_train'])} held {_f(v['qa_held'])}; pooled "
+                 f"{_f(v['pooled'], 0)}; histogram rule {_f((v['histogram_bits'] or {}).get('total'), 0)}")
+    for key, v in rec["fact"]["late"].items():
+        L.append(f"late {key}: " + ", ".join(f"step {st} S {_f(x['S_low'] + x['S_mid'], 0)} BIO_acc "
+                                               f"{_f(x['bio_acc'])} past region {x['steps_past_region']}"
+                                               for st, x in v["late"].items())
+                 + f"; final past region {v['final_steps_past_region']}; tail FACT share {v['tail_fact_share']}; "
+                   f"{v['late_label'] or 'on grid'}")
+    for key, v in rec["fact"]["dilution"].items():
+        L.append(f"bits per entity {key}: final {v['final']}, late {v['late']}, tail FACT share {v['tail_fact_share']}")
+    for key, v in rec["conflict"].items():
+        L.append(f"CONFLICT {key}: final {v['final']}, late step {v['late_step']} {v['late']}")
+    for key, v in rec["fact"]["k_probe"].items():
+        L.append(f"K-PROBE {key}: half-final step {v['half_final_step']}, course {v['course']}, BIO_acc final "
+                 f"(mean of the last 5) {_f(v['bio_final'])}: {v['bio_last5']} ({v['bio_last5_past_region']} past "
+                 "the FB region)")
+    for key, v in rec["ood"].items():
+        for col, fams in v.items():
+            L.append(f"OOD {key} {col}: " + ", ".join(f"{f} {_f(x['lik'])} beside {x['rule']} {_f(x['rule_value'])}"
+                                                    + (f", mark {x['mark']} {_f(x['mark_value'])}" if x["mark"]
+                                                       else "") for f, x in fams.items()))
+    hrs = rec["hours"]
+    L.append(f"hours (SPEC 13 estimate {hrs.get('spec13_estimate')} a run): " + ", ".join(
+        f"{n} {_f(v['hours'], 3)}" for n, v in sorted(hrs.get("runs", {}).items())))
+    return "\n".join(L) + "\n"
+
+
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -540,6 +1183,11 @@ def parser() -> argparse.ArgumentParser:
     g.add_argument("--runs", required=True)
     g.add_argument("--data", required=True)
     g.add_argument("--readings", required=True)
+    k = sub.add_parser("k1", help="K1's reading (WP7): results.json and tables.txt into --out")
+    k.add_argument("runs_dir")
+    k.add_argument("--data", required=True)
+    k.add_argument("--readings", required=True)
+    k.add_argument("--out", required=True)
     return ap
 
 
@@ -549,6 +1197,8 @@ def main(argv=None) -> int:
     try:
         if a.cmd == "cap":
             row, new = cap(a.runs_dir, a.data, a.readings)
+        elif a.cmd == "k1":
+            row, new = k1(a.runs_dir, a.data, a.readings, a.out)
         else:
             row, new, code = gate(a.kind, a.run, a.runs, a.data, a.readings)
     except Exception as e:                      # every refusal, and anything unforeseen, exits 2 with its message
@@ -556,7 +1206,8 @@ def main(argv=None) -> int:
         return 2
     keep = ("reading", "run", "label", "R_cap", "value_bits", "name_bits", "P_used", "rows", "rows_flag",
             "S_value_bits", "bits_per_param", "thr", "term", "thr_min_formula", "loaded", "bio_acc", "n", "pass",
-            "late", "late_label", "fb_region_end_step", "final_steps_past_region", "tail_fact_share", "labels", "inputs")
+            "late", "late_label", "fb_region_end_step", "final_steps_past_region", "tail_fact_share", "verdict",
+            "k1x_trigger", "labels", "inputs")
     print(("appended " if new else "already on file (same inputs) ") + json.dumps({k: row[k] for k in keep if k in row}))
     return code
 

@@ -3,7 +3,8 @@ experiments/K/code, the named test files only, KILLED = pytest exit 1, a target 
 WP4: kfacts.py, the spec's 13 (m4_*) and the rulings' (R4 join keys, R7 the final's step, R8 the paired SE, R9 the
 histogram rule), plus each refusal's own. WP5: k1read.py cap, the spec's 8 (m5_*), the rulings' (E4, E11, E34, R2,
 R7, R8, R9) and each refusal's own. WP6: k1read.py gate, the spec's reader mutants (m6_*; the queue verb's are
-lane C's, mutation_k1c.py, R6) and the rulings' (R2, R11) and each refusal's own.
+lane C's, mutation_k1c.py, R6) and the rulings' (R2, R11) and each refusal's own. WP7: k1read.py k1, the spec's 15
+(m7_*) and the rulings' (R2, R10, E10, E12 (b3), E20, E21, E22, E23) and each refusal's own.
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -18,8 +19,13 @@ KF = "test_kfacts.py"
 KR = "test_k1read.py"
 KG = "test_k1gate.py"
 KQ = "test_queue_k.py"
+KV = "test_k1verdict.py"
+KK = "test_k1reading.py"
 RCAP = 'r_cap = (fin["vb"]["total"] + fin["nb"]["total"]) / p_used'
 WINDOW = "    bad = [s for s in steps if not LATE_FLOOR < s <= FINAL_STEP]\n"
+K0LINE = "    k0 = dict(k0cap_line(readings))\n    states, paths, cfgs = {}, {}, {}\n"
+NT = ('("LOWER", "EQUAL"): "NAME-TRANSFER",\n         ("LOWER", "HIGHER"): "INCONCLUSIVE", ("LOWER", "UNRESOLVED"): '
+      '"NAME-TRANSFER",\n         ("EQUAL", "LOWER"): "CROWD-OUT (TRAINED NAMES)"')
 M = [
     # WP4, the spec's list
     ("m4_pooled", "kfacts.py", '    total = sum(out[h]["bits"] for h in strata)\n',
@@ -272,7 +278,88 @@ M = [
      [KG], "E12 (b1): a DIVERGED F0 passes the floor"),
     ("m6_fh_diverged_loaded", "k1read.py", 'loaded=False, label="NOT-LOADED",', 'loaded=True, label="LOADED",', [KG],
      "a DIVERGED FH run read LOADED"),
+    # WP7, the spec's list
+    ("m7_sids_ignored", "k1read.py", 'verdict(v, vs, bool(m["floor_failed"])', 'verdict(v, v, bool(m["floor_failed"])',
+     [KV], "S_ID-S's verdict read as S_ID's"),
+    ("m7_loaded_any", "k1read.py", '"LOADED_FH": all(r["loaded_FH"] for r in rows)',
+     '"LOADED_FH": any(r["loaded_FH"] for r in rows)', [KV], "LOADED(FH) on any seed, not every seed"),
+    ("m7_floor_not_subtracted", "k1read.py", '(fh["S_low"] + fh["S_mid"] - fh_floor) / p_used["FH"]',
+     '(fh["S_low"] + fh["S_mid"]) / p_used["FH"]', [KV], "F0's floor not subtracted from FH's bits"),
+    ("m7_df6", "analyze_k.py", "thr = t_ppf(0.975, df) * sd / math.sqrt(k)",
+     "thr = t_ppf(0.975, df + 2) * sd / math.sqrt(k)", [KV], "KR's t read at df 6 for df 4"),
+    ("m7_delta", "k1read.py", "DELTA_SID, FL_THR, K1X_DBAR = 0.03, 0.10, -0.015",
+     "DELTA_SID, FL_THR, K1X_DBAR = 0.3, 0.10, -0.015", [KV], "delta 30 points, not 3"),
+    ("m7_k1x_lt", "k1read.py", "dbar <= K1X_DBAR", "dbar < K1X_DBAR", [KV], "K1-X's -0.015 exclusive"),
+    ("m7_ce_skip", "k1read.py", '{**A.skill_label(lik[c], ce[c]), "ce_c"', '{**lik[c], "ce_c"', [KV],
+     "CE-DISAGREE never applied"),
+    ("m7_holm_mixed", "k1read.py", '"holds": A.holm(ps)}', '"holds": A.holm({**ps, **ps_s})}', [KV],
+     "K-EVAL-S's family p values joined into K1 notes' 12-contrast Holm"),
+    ("m7_holm_spec_missing", "k1read.py",
+     '    holm["spec_479_all"] = {"source": HOLM_SRC["spec_479_all"], "p": every, "holds": A.holm(every)}\n', "",
+     [KV], "SPEC 10's Holm over every contrast not printed"),
+    ("m7_name_transfer_swap", "k1read.py", NT,
+     NT.replace('"NAME-TRANSFER",\n         ("LOWER", "HIGHER")', '"CROWD-OUT (TRAINED NAMES)",\n         ("LOWER", '
+                '"HIGHER")').replace('("EQUAL", "LOWER"): "CROWD-OUT (TRAINED NAMES)"', '("EQUAL", "LOWER"): '
+                                                                                        '"NAME-TRANSFER"'),
+     [KV], "the two one-sided cells exchanged"),
+    ("m7_opposite_name_transfer", "k1read.py", '("LOWER", "HIGHER"): "INCONCLUSIVE"',
+     '("LOWER", "HIGHER"): "NAME-TRANSFER"', [KV], "LOWER on S_ID with HIGHER on S_ID-S reads NAME-TRANSFER"),
+    ("m7_floor_gate_ignored", "k1read.py", 'verdict(v, vs, bool(m["floor_failed"])', 'verdict(v, vs, False', [KV],
+     "a failed F0 floor ignored by the verdict"),
+    ("m7_k0cap_recomputed", "k1read.py", K0LINE,
+     '    k0 = {**dict(k0cap_line(readings)), **{k: v for k, v in cap_numbers(os.path.join(runs_dir, CAP_RUN), '
+     'data_root, run_config(os.path.join(runs_dir, CAP_RUN), CAP_RUN, CAP_SEED)[1], planck_root(data_root)).items() '
+     'if k in ("R_cap", "label")}}\n    states, paths, cfgs = {}, {}, {}\n', [KK],
+     "R_cap and its label computed from the K0-cap run, not read from its line"),
+    ("m7_e3_sha_unchecked", "k1read.py", "    if sha != rec[0]:\n", "    if False:\n", [KK],
+     "E3's results.json read whatever its sha256"),
+    ("m7_physics_wording", "k1read.py", '        if m["term"] == TERMS[0]:\n', "        if True:\n", [KK],
+     "the Physics 1 bit/param line printed under the relative term"),
+    # WP7, the rulings' and the refusals'
+    ("m7_check_code_unchecked", "k1read.py", '    if c.get("code_sha256") != mine:\n', "    if False:\n", [KK],
+     "R10: check.json from other gate code read"),
+    ("m7_check_evals_unchecked", "k1read.py",
+     '    if c.get("evals_sha256") != {f"{n}.jsonl": s["sha256"] for n, s in man.items()}:\n', "    if False:\n",
+     [KK], "check.json on other eval files read"),
+    ("m7_gap_read", "k1read.py", "        states[name] = run_state(d)\n",
+     '        states[name] = "DIVERGED" if os.path.exists(os.path.join(d, "DIVERGED")) else "SCORED"\n', [KK],
+     "R2: a GAP run, or one neither SCORED nor DIVERGED, read"),
+    ("m7_missing_run", "k1read.py", "        if not os.path.isdir(d):\n", "        if False:\n", [KK],
+     "a missing run not named as missing"),
+    ("m7_e3_fixed_count", "k1read.py", "    if len(rec) != 1:\n", "    if len(rec) > 1:\n", [KK],
+     "K1 notes without the FIXED E3 line read"),
+    ("m7_counts_unchecked", "k1read.py", "    if dict(cnt) != want:\n", "    if False:\n", [KK],
+     "rows per item file other than the manifest's n read"),
+    ("m7_names_unchecked", "k1read.py", "    if len(names) != FB_NAMES:\n", "    if False:\n", [KK],
+     "a names file other than 8,192 rows read to its stratum's own refusal"),
+    ("m7_append_twice", "k1read.py", '    had = on_file(readings, "K1", K1_SET, inputs)\n', "    had = None\n", [KK],
+     "a second K1 line appended on the same inputs"),
+    ("m7_rerun_no_outputs", "k1read.py", "        write_out(had, out_dir)\n        return had, False\n",
+     "        return had, False\n", [KK], "a rerun on the same inputs writes no results.json and tables.txt"),
+    ("m7_seed_passed", "k1read.py", "run_config(os.path.join(runs_dir, name), name, seed)",
+     "run_config(os.path.join(runs_dir, name), name, 201)", [KK], "every config checked against seed 201"),
+    ("m7_fl_floor_not_subtracted", "k1read.py", '(fl["S_low"] - fl_floor) / p_used["FL"]', 'fl["S_low"] / p_used["FL"]',
+     [KV], "E10: F0's floor on low not subtracted from FL's bits"),
+    ("m7_f0_diverged_loaded", "k1read.py", "                     loaded_FH=False, loaded_FL=False)\n",
+     "                     loaded_FH=True, loaded_FL=True)\n", [KV],
+     "E12 (b3): a diverged F0 seed leaves FH and FL loaded"),
+    ("m7_monotone_flipped", "k1read.py", '"monotone": dbar <= dfl <= 0', '"monotone": dfl <= dbar <= 0', [KV],
+     "E20: FL between F0 and FH read the other way round"),
+    ("m7_late_known_final", "k1read.py", 'conflict_rates(conf_rows, lt[early]["known"], world, where)',
+     'conflict_rates(conf_rows, side["known"], world, where)', [KK],
+     "E23: the late checkpoint's known split read from final BIO recall"),
+    ("m7_known_either", "k1read.py", '"known": {k: len(v) == 2 and all(v) for k, v in right.items()}',
+     '"known": {k: any(v) for k, v in right.items()}', [KK], "E23: a key known on either BIO order"),
+    ("m7_lang_label_off", "k1read.py", 'for n, c in cost.items() if c["worse"]]', 'for n, c in cost.items() if False]',
+     [KK], "GENERAL-LANGUAGE COST never labelled"),
+    ("m7_lang_sd_unscaled", "k1read.py", 'sd = ub(n["df"]) * n["SD_d_rel"] * (sum(f0) / len(f0))',
+     'sd = n["SD_d_rel"] * (sum(f0) / len(f0))', [KK], "E22: sd_ref without u(df)"),
+    ("m7_transient_note_off", "k1read.py", 'rec["verdict_note"] = FINAL_CKPT if', 'rec["verdict_note"] = None if', [KK],
+     "the final-checkpoint sentence missing beside TRANSIENT"),
+    ("m7_histogram_off", "k1read.py", 'hist = {a: F.histogram_bits(world, a) if a != "F0" else None for a in K1_ARMS}',
+     "hist = {a: None for a in K1_ARMS}", [KK], "R9: the histogram rule's bits not printed beside S"),
 ]
+
 
 
 def main(argv=None) -> int:
