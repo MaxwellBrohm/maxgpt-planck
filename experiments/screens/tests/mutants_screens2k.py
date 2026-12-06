@@ -302,9 +302,9 @@ MUTANTS_SCREENS2K = [
     ('k_am_queue_logline', 'experiments/screens/queue_screens2.sh',
      ')), code commit $REF"',
      ')), commit $REF"', AM),
-    ('k_am_current2', 'experiments/screens/plans2/CURRENT2',
-     'the PC.\nscreens2_select\n',
-     'the PC.\nscreens2_seeds\n', AM),
+    ('k_am_current2', 'experiments/screens/plans2/screens2_select.txt',   # retargeted 2026-12-06 (SELECTION RESULT):
+     '# SCREENS2 selection at seed 1 (ORDER 1:',                         # the launched plan is read from the queue
+     '# SCREENS2 selection at seed one (ORDER 1:', AM),                  # line's sha256, CURRENT2 moved on
     ('k_am_plan_mark', 'experiments/screens/plans2/screens2_select.txt',
      'wait_mark SCREENS2 SCREENS2 PRECONDITIONS OK',
      'wait_mark SCREENS2 SCREENS2 START OK', AM),

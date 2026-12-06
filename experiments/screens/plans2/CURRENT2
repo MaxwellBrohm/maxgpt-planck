@@ -2,4 +2,7 @@
 # plans/CURRENT, never this file. screens2_select starts with "wait_mark SCREENS2 SCREENS2 PRECONDITIONS OK": it trains
 # nothing until Claude records SCREENS2 START MARK in a dated entry (SCREENS2.txt START MARK, on Max's Q5 answer) and
 # touches ~/planck/runs/SCREENS2/marks/SCREENS2_PRECONDITIONS_OK on the PC.
-screens2_select
+# screens2_ext1 (ORDER 1's B3 extensions at seed 1, SCREENS2.txt SELECTION RESULT: ten arms whose pick sat at an edge
+# of the g axis) waits for SCREENS2_SELECTION_DONE and stops at SCREENS2_EXTENSION_1_DONE (the seed sets need every
+# pick). Seed plans come from screens2.py seeds.
+screens2_ext1

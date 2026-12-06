@@ -1,0 +1,7 @@
+# SCREENS2 S014 arm role, g 4 x LR5, seed 1 (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s014_role_g4_s1
+out_dir: ../../../planck_root/runs/SCREENS2/s014_role_g4_s1
+seed: 1
+optim: {lr: 0.012, embed_lr: 0.012, scalar_lr: 0.012}
+model: {role_segments: [2, 3, 4, 6]}

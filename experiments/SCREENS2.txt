@@ -2688,3 +2688,204 @@ asks; this entry is appended to main after the mark commit, so it is no part of 
   NO RULE CHANGES. FIXED's sentence on the launch commit and PC PLAN step 5's wording stand as the amendment
     corrected them; nothing in this entry changes a rule.
   NOT DONE BY THIS ENTRY: no reading and no result. Its own pin test is owed with the next recorded entry.
+
+SELECTION RESULT (2026-12-06 07:40 EST, Claude; ORDER 1's reading for B3's picks, recorded before any seed of batch 2;
+Mac CPU, no GPU, no model; the PC read by the parent session only, its copies re-checked here; nothing launched,
+queued, marked or pushed). Selection runs at seed 1: read for C3 picks only, never as verdicts (B3 as C3, E3 change 3).
+  ON WHAT. The parent session copied runs/SCREENS2 from the PC at about 07:25 EST: queue_screens2.txt, status.jsonl,
+    marks/, the code list code_sha256_20261205_034001.txt and, for each of the 54 runs, bpb.jsonl, log.jsonl,
+    diag.jsonl, train.out, score.err, fingerprint.err, sampler.err, SCORED, fingerprint.json, gpu_others.jsonl,
+    gpu_mem_max_mib.txt and latest.json (no QRUN in any): 653 files, no checkpoint. Re-checked here: every file's
+    sha256 against the PC's list, 653 OK, and the tar's sha256
+    e9f4fe8f1954336679b4b7479ac00955508256ef53b668af31ee43067af90d31, the PC's. queue_screens2.txt sha256
+    a57d4673d8f68f7da54cc85d8ab9d68c56785dcf21f145f1fb3110817f2c07bd, status.jsonl
+    b4b10e874b84a3a56049f5594b8aa4b2a98174f3bf758c2b0d63c4c565888030. The code list's 767 sha256s equal the files
+    of the mark commit S (538e59865b27c4e3455f7eb5626eae0d5b411569), each by git show S:<path>.
+  MARKS. marks/SCREENS2_PRECONDITIONS_OK and marks/SCREENS2_SELECTION_DONE are on the PC (both in the copy).
+  QUEUE. "2026-12-05 03:40:01 queue start: exp SCREENS2, plan screens2_select.txt (sha256 5085bb660c2f094e), code
+    commit 538e59865b27c4e3455f7eb5626eae0d5b411569" (S); "seen SCREENS2: SCREENS2 PRECONDITIONS OK" at 03:41:01; the
+    first run, s009_qkshare_g0.5_s1, trained from 03:41:04; "2026-12-06 07:24:05 MARK SCREENS2 SELECTION DONE" and
+    "2026-12-06 07:24:05 plan finished: screens2_select.txt", 27.734 h of wall clock from the queue start. The log's
+    383 lines are the start, the wait, the seen line, for each of the 54 runs in the plan's order "waiting for
+    gpu.lock", "gpu.lock held", train, "done <run> rc 0" and 3 score lines, then the mark and the finish: every run
+    done rc 0 on the first try; no crash, resume, DIVERGED, GAP, heat, stop or refusal line. Each "gpu.lock held"
+    came within 1 s of its "waiting for gpu.lock" (0 s for 52 runs, 1 s for s009_qkshare_g1_s1 and s020_post_g2_s1),
+    so no run waited for the lock.
+  STATUS. status.jsonl: 54 lines, one per run, each "done and scored".
+  RUN DIRECTORIES. The parent's find on the PC (depth 2): no DIVERGED, GAP, HEAT, STOP, crashes.txt or rc12_eval.jsonl
+    under runs/SCREENS2 (none is among the copies, and analyze2's RC-12 guard read them again). In all 54 copies:
+    SCORED; an empty score.err, fingerprint.err and sampler.err; a train.out with no Traceback, nan or Error whose
+    last line begins "[train] finished at step 7630"; log.jsonl 763 records, the last at step 7,630, every logged loss
+    and gnorm finite (S012 top's top_loss too); bpb.jsonl 39 lines, the final checkpoint (7,630) and the 2 rolling
+    ones (7,344 and 7,497), every value finite; diag.jsonl 50 IND readings, every one finite. Every item was clean,
+    so the picks below were computed.
+  HOURS PER RUN (lock = "gpu.lock held" to the run's status line, training plus scoring; train = "train" to "done";
+  median log.jsonl tok/s from the third record), in the queue's order:
+    run                  lock  train tok/s | run                  lock  train tok/s
+    s009_qkshare_g0.5_s1 0.312 0.282  248k | s009_qkshare_g1_s1   0.321 0.291  247k
+    s009_qkshare_g2_s1   0.312 0.282  247k | s018_base7_g0.5_s1   0.279 0.252  279k
+    s018_base7_g1_s1     0.279 0.252  279k | s018_base7_g2_s1     0.279 0.252  279k
+    s018_smear7_g0.5_s1  0.285 0.257  271k | s018_smear7_g1_s1    0.285 0.257  271k
+    s018_smear7_g2_s1    0.288 0.260  271k | s010_relu2_g0.5_s1   0.346 0.316  221k
+    s010_relu2_g1_s1     0.346 0.316  221k | s010_relu2_g2_s1     0.346 0.316  221k
+    s011_mult_g0.5_s1    0.376 0.344  203k | s011_mult_g1_s1      0.376 0.344  204k
+    s011_mult_g2_s1      0.376 0.344  204k | s012_top_g0.5_s1     0.382 0.352  198k
+    s012_top_g1_s1       0.382 0.352  198k | s012_top_g2_s1       0.382 0.352  198k
+    s013_dwa_g0.5_s1     0.355 0.324  216k | s013_dwa_g1_s1       0.355 0.324  216k
+    s013_dwa_g2_s1       0.355 0.324  216k | s013_hc4_g0.5_s1     0.784 0.736   94k
+    s013_hc4_g1_s1       0.784 0.735   94k | s013_hc4_g2_s1       0.784 0.736   94k
+    s014_role_g0.5_s1    0.332 0.302  233k | s014_role_g1_s1      0.329 0.299  233k
+    s014_role_g2_s1      0.331 0.302  233k | s015_meta_g0.5_s1    0.367 0.330  213k
+    s015_meta_g1_s1      0.367 0.330  213k | s015_meta_g2_s1      0.367 0.330  213k
+    s016_mos_g0.5_s1     0.478 0.439  159k | s016_mos_g1_s1       0.510 0.467  144k
+    s016_mos_g2_s1       0.532 0.489  142k | s017_span_g0.5_s1    0.339 0.307  225k
+    s017_span_g1_s1      0.339 0.307  225k | s017_span_g2_s1      0.339 0.307  225k
+    s019_ac_g0.5_s1      0.416 0.383  182k | s019_ac_g1_s1        0.417 0.383  182k
+    s019_ac_g2_s1        0.416 0.383  182k | s019_acd_g0.5_s1     0.621 0.576  121k
+    s019_acd_g1_s1       0.621 0.576  121k | s019_acd_g2_s1       0.618 0.573  121k
+    s020_raw_g0.5_s1     0.354 0.322  217k | s020_raw_g1_s1       0.354 0.322  217k
+    s020_raw_g2_s1       0.354 0.322  217k | s020_post_g0.5_s1    0.362 0.330  212k
+    s020_post_g1_s1      0.362 0.330  212k | s020_post_g2_s1      0.362 0.330  212k
+    s020_kv_g0.5_s1      0.363 0.330  212k | s020_kv_g1_s1        0.363 0.330  212k
+    s020_kv_g2_s1        0.363 0.330  212k | s021_path_g0.5_s1    2.449 2.384   29k
+    s021_path_g1_s1      2.446 2.381   29k | s021_path_g2_s1      2.447 2.382   29k
+  Total 27.689 GPU hours held for the 54 g-checks (25.783 h training, 1.906 h scoring and gaps). By screen (lock h):
+    S009 0.946, S018 1.694, S010 1.038, S011 1.127, S012 1.145, S013 3.418, S014 0.992, S015 1.103, S016 1.520, S017
+    1.018, S019 3.109, S020 3.237, S021 7.341.
+    S021 path held the lock 2.446 to 2.449 h a run against FREEZE's planning figure of about 2.408 h.
+  READINGS AND PICKS (analyze2.py picks --runs <the copies>, on an export of 7c6b06a, whose executed tree is S's and
+  the freeze commit's; batch 1's analyze.py picks on the copies was its form. Underneath, analyze.c3_pick and E2's
+  e2pick: F = the final checkpoint, split all; argmin F(CHAT) at 4 decimals, ties to the lower LR; the PROSE guard
+  moves a pick one grid step toward the axis's best F(PROSE) when the pick's is more than 1% above it; one factor-2
+  point beyond an edge pick, at most 2):
+    arm           g 0.5 CHAT / PROSE   g 1 CHAT / PROSE     g 2 CHAT / PROSE     pick
+    S009 qkshare  1.15593 / 1.38597  1.14768 / 1.38211  1.15074 / 1.38627  g 1
+    S018 base7    1.16784 / 1.39624  1.16998 / 1.39782  1.15919 / 1.39665  g 2, high edge
+    S018 smear7   1.16432 / 1.39495  1.15791 / 1.39184  1.15183 / 1.39134  g 2, high edge
+    S010 relu2    1.14687 / 1.37613  1.14570 / 1.37824  1.14555 / 1.38067  g 2, high edge
+    S011 mult     1.14620 / 1.38123  1.13939 / 1.37764  1.15182 / 1.38500  g 1
+    S012 top      1.15441 / 1.38986  1.15813 / 1.38858  1.15795 / 1.39416  g 0.5, low edge
+    S013 dwa      1.14702 / 1.38180  1.13505 / 1.37354  1.13813 / 1.37754  g 1
+    S013 hc4      1.13784 / 1.37326  1.12806 / 1.36409  1.13498 / 1.37072  g 1
+    S014 role     1.15208 / 1.38276  1.15222 / 1.38159  1.14908 / 1.38307  g 2, high edge
+    S015 meta     1.13867 / 1.37671  1.13379 / 1.37226  1.14399 / 1.37908  g 1
+    S016 mos      1.17708 / 1.40277  1.16066 / 1.39165  1.15288 / 1.38683  g 2, high edge
+    S017 span     1.15387 / 1.38374  1.14584 / 1.38191  1.14527 / 1.38392  g 2, high edge
+    S019 ac       1.13968 / 1.37631  1.13084 / 1.37006  1.13516 / 1.37337  g 1
+    S019 acd      1.13618 / 1.37298  1.12729 / 1.36579  1.13255 / 1.37068  g 1
+    S020 raw      1.14100 / 1.37789  1.14304 / 1.37641  1.13880 / 1.37931  g 2, high edge
+    S020 post     1.14098 / 1.37819  1.14781 / 1.38268  1.14062 / 1.38101  g 2, high edge
+    S020 kv       1.14421 / 1.37783  1.14136 / 1.37647  1.14430 / 1.38128  g 1
+    S021 path     1.13404 / 1.37430  1.13193 / 1.36888  1.13181 / 1.37417  g 2, high edge
+  THE PROSE GUARD moved no pick. The pick's F(PROSE) above its axis's best, in %: S009 qkshare 0.000; S018 base7 0.029;
+    S018 smear7 0.000; S010 relu2 0.330; S011 mult 0.000; S012 top 0.092; S013 dwa 0.000; S013 hc4 0.000; S014 role
+    0.108; S015 meta 0.000; S016 mos 0.000; S017 span 0.145; S019 ac 0.000; S019 acd 0.000; S020 raw 0.211; S020 post
+    0.205; S020 kv 0.000; S021 path 0.386. A pick at 0.000 is also its axis's PROSE best; every other pick is inside
+    the 1% guard.
+  THE TIE RULE decided nothing: no arm's argmin F(CHAT) equals another point's at 4 decimals. The closest are one
+    unit apart, like batch 1's S006: S010 relu2 g 2 1.1456 against g 1 1.1457, and S021 path g 2 1.1318 against g 1
+    1.1319.
+  DECIDED (at_edge None, extend_with [], decided True), each at g 1: S009 qkshare, S011 mult, S013 dwa, S013 hc4, S015
+    meta, S019 ac, S019 acd, S020 kv (8 arms).
+  AT AN EDGE (decided False, extensions_used 0): the high edge g 2, extend_with [4.0]: S018 base7, S018 smear7, S010
+    relu2, S014 role, S016 mos, S017 span, S020 raw, S020 post, S021 path (9 arms); the low edge g 0.5, extend_with
+    [0.25]: S012 top (1 arm). The rule's own words, C3: "one more factor-2 point beyond an edge pick, at most 2 (E2's
+    extension rule)"; B3: "at most 2 extensions".
+  OWN RECOMPUTATION. A short script of this step's own read each run's bpb.jsonl (final checkpoint, split all, sets
+    CHAT and PROSE) and applied C3's text: it gives the same 54 readings, argmins, guard figures, picks, edges and
+    extension points as analyze2 for all 18 arms. The test below builds a runs root holding only those two readings
+    per run and gets analyze2's output above exactly.
+  THE FIVE RULE DECISIONS MAX MAY STILL OVERRULE (FREEZE's decisions 4, 5 and 6, round 6's LOW-5, the Monte Carlo
+    entry's CCCC-ONLY LOW) concern the verdict rule at look 1 and look 2 (the pooled check's bound, a verdict's PROSE
+    re-read SD, an UNSTABLE contrast's look 2, a CCCC-ONLY reading). None is C3's pick, its 1% PROSE guard or its tie
+    rule, so no reading or pick above depends on them.
+  WHAT FOLLOWS: THE EXTENSIONS (B3 as C3; batch 1's precedent, STAGE 2 SELECTION RESULT's EXTENSION). FIXED: "Each
+    arm's g pick is recorded by the selection result entry, before its seeds", and 10 arms have no decided pick yet,
+    so no seed set is written: screens2.py seeds needs every arm's pick ("seeds: every arm needs its pick first") and
+    was not run. The 10 registered extension runs, each written by screens2.py config SID.ARM --g G (seed 1), the
+    arm's g-check config at its edge but for the header, name, out_dir and the three LRs (4 x LR5 = 0.012, S012 top
+    0.25 x LR5 = 0.00075; r_5 1 kept):
+      experiments/S018_smear_depth/configs/s018_base7_g4_s1.yaml
+        sha256 bd32f6b310cb2ab5d377cd24206ae995989f658692babffb99aadb780e52ae92
+      experiments/S018_smear_depth/configs/s018_smear7_g4_s1.yaml
+        sha256 1771e7ef3a5e5743e09da44133abbe238fbbf9b47d63daaa7b87330abe30fb1e
+      experiments/S010_relu2/configs/s010_relu2_g4_s1.yaml
+        sha256 ee8cd6e32d0f4874fe9adb99d1c3dfce23b92d3f1c8a3d67635c466ccf823f0e
+      experiments/S012_top_aux/configs/s012_top_g0.25_s1.yaml
+        sha256 1a606a856da9a98fa1558b5ff727eb267d7fe3d6a23280f27041c5cae6aafba6
+      experiments/S014_role_emb/configs/s014_role_g4_s1.yaml
+        sha256 cf665ad025c1d1ccaaf191bf3a82e549a09e05180d464f5ea7d79cae0c5b64df
+      experiments/S016_mos_head/configs/s016_mos_g4_s1.yaml
+        sha256 3df738b41f5542830644c74a4c75f0fa305394ef4fb678694fbea789127483fd
+      experiments/S017_seqlen_curr/configs/s017_span_g4_s1.yaml
+        sha256 d6467081758d6e05222e0272a0baaa76281bcd344fd10565db7377ea34eb9be5
+      experiments/S020_smear_forms/configs/s020_raw_g4_s1.yaml
+        sha256 3bd5dc95c200724c48be3a872d0f0c7d1d84758469d56bf8512ba82cd5ee0f52
+      experiments/S020_smear_forms/configs/s020_post_g4_s1.yaml
+        sha256 e78e28f85a0a2a0aaa5ca938d8640ced53733380c9e77d95b735cbab9ab3b2bd
+      experiments/S021_path_attn/configs/s021_path_g4_s1.yaml
+        sha256 79f980615e1fd712d3fab345b84d8547e40c7f80d99ae13b920edd93ed85ff12
+    screens2.py check: 10 ok on the plan's runs; 69 ok over every batch 2 config (the 59 of FIXED and these 10), rc 0.
+  PLAN experiments/screens/plans2/screens2_ext1.txt (written by screens2.plan2, as batch 1's was by screens.plan),
+  sha256 4c29221b676735f3a7553ea6071a8fa877010cb86c6e0786d77c56c68440fcf9, its 13 lines:
+      # SCREENS2 ORDER 1: B3 extensions at seed 1 (edge picks, SELECTION RESULT); the seed sets wait for every pick
+        (screens2.py). train = screens check, preflight, train, score   [one line in the file]
+      wait_mark SCREENS2 SCREENS2 SELECTION DONE
+      train s018_base7_g4_s1
+      train s018_smear7_g4_s1
+      train s010_relu2_g4_s1
+      train s012_top_g0.25_s1
+      train s014_role_g4_s1
+      train s016_mos_g4_s1
+      train s017_span_g4_s1
+      train s020_raw_g4_s1
+      train s020_post_g4_s1
+      train s021_path_g4_s1
+      mark SCREENS2 EXTENSION 1 DONE
+    Its wait line's mark is on the PC (2026-12-06 07:24:05), so the plan starts when launched; it ends at its own mark,
+    with nothing after it. plans2/CURRENT2 = screens2_ext1 (edited here; a comment above it names the plan's two
+    marks). New files: 11 (the 10 configs and the plan); changed: plans2/CURRENT2, besides this record and its tests.
+  HOURS EXPECTED for screens2_ext1 (each run: B = 250,019,840 slots over the median tok/s of its arm's three
+  g-checks, plus their mean lock time beyond training):
+    s018_base7_g4_s1 0.276, s018_smear7_g4_s1 0.284, s010_relu2_g4_s1 0.344, s012_top_g0.25_s1 0.380, s014_role_g4_s1
+    0.328, s016_mos_g4_s1 0.525, s017_span_g4_s1 0.341, s020_raw_g4_s1 0.353, s020_post_g4_s1 0.360, s021_path_g4_s1
+    2.468. About 5.66 h of lock time in all (2.47 h of it S021's). Planning figures only; NO CAP, so nothing is cut for
+    them.
+  AFTER ITS MARK (the rules, nothing decided here): analyze2.py picks on each extended arm's axis {0.5, 1, 2, 4} (S012
+    top {0.25, 0.5, 1, 2}); an arm whose pick is again at the edge (g 4; S012 top g 0.25) gets its second and last
+    extension (g 8; g 0.125); then, every pick decided, its own dated entry records them and screens2.py seeds writes
+    ORDER 2's seed sets with B6's g 1 IND-only runs beside every pick other than g 1. The 8 decided arms' picks are g
+    1, so none of them takes an IND-only run.
+  NOT DONE BY THIS ENTRY: no verdict and no comparison of any arm with BASE (no base2 run exists yet) or of one screen
+    with another; E2's "After E3" label is not read; no value beyond C3's two readings, the guard and the tie rule,
+    and the health facts above. Nothing is launched, bundled, pushed or marked: the next launch is the parent
+    session's, after an independent check of this entry.
+  TESTS  test_screens2_kit3.py's test_selection_result pins this entry (the recorded facts in
+    tests/s2select2_record.py, the tables recomputed by tests/s2select2_lib.py, the picks through analyze2.picks on
+    a fixture of the readings, the plan, the 10 configs, CURRENT2, the counts and times); test_launch_record and
+    test_launch_record_in_git pin the LAUNCH RECORD (2026-12-05); configs59(), test_build_wrote_the_s021_g_checks,
+    test_fixed_entry, test_launch_amendment, test_launch_amendment_diff_in_git, test_start_mark and
+    test_start_mark_in_git now hold the frozen 59 configs by name and screens2_select as the launched plan with
+    this entry's files present; new mutants in tests/mutants_screens2l.py (list L), read by mutation_screens2.py
+    after list K.
+  RUNS  Each run alone under its lock, 2026-12-06 07:46 to 08:21 EST, on an export of 7c6b06a and a scratch clone of
+    it, each with this step's 19 changed and new paths copied in. First, in the clone at 7c6b06a before the copy:
+    test_start_mark_in_git FAILED ("L is HEAD or HEAD's only parent", written while S was HEAD; 7c6b06a's parent is
+    S): the pin the LAUNCH RECORD owed. It now reads S from the LAUNCH RECORD and wants L as S's only parent. df
+    read 62 GB free before the screens suite. The screens suite in the clone: 1,313 passed, 5 skipped (batch 1
+    tests that need a PC copy or name a plan that is not current), 0 failed. The 17 batch 2 files on the export:
+    215 passed, 7 skipped (the three git tests, test_s2cuda_kit.py's four). test_screens2_kit3.py: 27 passed in the
+    clone; 24 passed and 3 skipped (the git tests) on the export. Batch 1's anchors: 1,074 mutants, 0 bad. Batch
+    2's anchors with list L: 561 + seq 22, 0 bad. List L: 64 of 64 killed. The earlier lists' mutants that target a
+    file this step changed or added or name test_screens2_kit3.py: 294 of 294 killed (k_am_current2 retargeted
+    first: CURRENT2 no longer names screens2_select, so its anchor was gone; it now edits the launched plan's
+    header, whose sha256 the queue's start line carries). The git tests by hand in the clone: an executed file
+    changed, a frozen config changed and the selection plan deleted each turned test_launch_amendment_diff_in_git
+    red; S written as L turned test_launch_record_in_git and test_start_mark_in_git red; L written as the
+    amendment's commit turned test_start_mark_in_git red; restored, all three passed. Not run: the whole
+    mutation_screens2.py sweep (no file the analyzer, planner, check2, queue, gate or harness executes changed),
+    the harness suite and its mutation_check.py (harness/ unchanged).
+  FINAL  2026-12-06 08:21 to 08:37 EST, on the text with the RUNS block: test_screens2_kit3.py 27 passed in the
+    clone, 24 passed and 3 skipped on the export; batch 1's anchors 1,074, 0 bad; batch 2's 561 + seq 22, 0 bad;
+    list L 64 of 64 killed; the earlier lists' 294 of 294 killed; the six git-test hand mutants each red, all
+    passing restored.

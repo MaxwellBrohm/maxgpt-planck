@@ -119,7 +119,8 @@ def test_build_wrote_the_s021_g_checks(capsys):
     import screens2
     assert screens2.main(["check"]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert len(out) == 59 and all(ln.startswith("ok  ") for ln in out)
+    assert all(ln.startswith("ok  ") for ln in out) and len(out) == 59 + len(added_after_fixed())
+    assert {"ok  " + os.path.basename(p) for p in configs59()} <= set(out)          # the frozen 59, by name
     assert "59 of 59 ok (56 + 3)" in FLAT and "(54 runs: 18 arms x 3)" in FLAT
 
 
@@ -627,13 +628,32 @@ def provenance() -> dict:
     return dict(re.findall(r"^  (\w+_sha256): ([0-9a-f]{64})$", src, re.M))
 
 
-def configs59() -> list[str]:
+def configs_by_recipe() -> list[str]:
     """FIXED's recipe: base2_s10?.yaml and every S009 to S021 config but prereg.yaml, by repo-relative path."""
     import glob
     pats = ["experiments/screens/configs2/base2_s10?.yaml"] + [f"experiments/S0{n:02d}_*/configs/*.yaml"
                                                               for n in range(9, 22)]
     got = {os.path.relpath(p, K.ROOT) for pat in pats for p in glob.glob(os.path.join(K.ROOT, pat))}
     return sorted(p for p in got if os.path.basename(p) != "prereg.yaml")
+
+
+def configs59() -> list[str]:
+    """FIXED's 59 configs, by name (base2_s101 to base2_s105 and the 18 arms' g-checks at g 0.5, 1 and 2, seed 1), by
+    repo-relative path. On the freeze commit's tree they were exactly the recipe's files; a config a later dated entry
+    adds (added_after_fixed) is not one of them."""
+    names = [f"experiments/screens/configs2/base2_s{s}.yaml" for s in (101, 102, 103, 104, 105)]
+    names += [f"experiments/{L2.SCREENS2[s]['dir']}/configs/{s.lower()}_{a}_g{g}_s1.yaml" for s in L2.ORDER2
+              for a in L2.SCREENS2[s]["arms"] for g in ("0.5", "1", "2")]
+    return sorted(names)
+
+
+def added_after_fixed() -> list[str]:
+    """The configs the dated entries after FIXED add, as each lists them (SELECTION RESULT (2026-12-06): its 10
+    extension configs)."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    if "\n" + SEL not in txt:
+        return []
+    return sorted(re.findall(r"^      (experiments/S0\d\d_\w+/configs/\S+\.yaml)$", entry_at(SEL), re.M))
 
 
 def test_freeze_entry():
@@ -723,7 +743,9 @@ def test_fixed_entry():
             "for S021 path;") in sec
     files = configs59()
     digest = hashlib.sha256("".join(sha_of(p) for p in files).encode("ascii")).hexdigest()
-    assert len(files) == 59 and sorted(os.path.relpath(p, K.ROOT) for p in L2.all_configs2()) == files
+    assert len(files) == 59 and all(os.path.isfile(os.path.join(K.ROOT, p)) for p in files)
+    assert sorted(os.path.relpath(p, K.ROOT) for p in L2.all_configs2()) == configs_by_recipe() == sorted(
+        files + added_after_fixed()) and not set(files) & set(added_after_fixed())
     assert f"Configs: {len(files)} (base2_s101 to base2_s105 and 18 arms x 3 g-checks)" in sec
     assert f"their digest {digest}, by this recipe" in sec
     import glob
@@ -937,8 +959,7 @@ def test_launch_amendment():
                              "(launch_screens2.sh reuses an existing clone, as the verifier found for 53c9ff2's)")
     assert 'git bundle list-heads "$B" refs/heads/main' in launch and "Q=$HOME/planck/qcode/${REF:0:12}" in launch
     assert '[ -d "$Q/.git" ] || git clone -q "$B" "$Q"' in launch
-    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
-           if x.strip() and not x.startswith("#")][0]
+    cur = launched_plan()
     assert 'echo "code $REF in qcode/${REF:0:12}, plan $PLAN"' in launch
     assert (f'launch_screens2.log reads "code <S> in qcode/<first 12 hex of S>, plan {cur}" and the queue log\'s '
             '"queue start" line names "code commit <S>".') in c["v"]
@@ -970,10 +991,12 @@ def test_launch_amendment():
 
 
 def test_launch_amendment_diff_in_git():
-    """Where the tree is a git checkout holding the freeze commit (a clone, the worktree), every path that differs from
-    674ea62, committed or not, is this file or under experiments/screens/tests/ (the amendment's own commit, then L
-    and S), and this file is among them; and the freeze commit is an ancestor of HEAD (so 53c9ff2, its merge's
-    parent, is one too). Skips in an export or a mutation scratch copy."""
+    """Where the tree is a git checkout holding the freeze commit (a clone, the worktree): the freeze commit is an
+    ancestor of HEAD (so 53c9ff2, its merge's parent, is one too) and of S, the mark commit (LAUNCH RECORD), and S of
+    HEAD; every path that differs from 674ea62 at S is this file or under experiments/screens/tests/ (the amendment's
+    own commit, then L and S), and this file is among them. After S (SELECTION RESULT (2026-12-06)), committed or
+    not, a path may also be a batch 2 config or a plans2/*.txt plan, each only ADDED, or plans2/CURRENT2, only
+    MODIFIED: no executed file of S changes. Skips in an export or a mutation scratch copy."""
     import subprocess
     import pytest
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -985,12 +1008,20 @@ def test_launch_amendment_diff_in_git():
             git("cat-file", "-e", FREEZE_SHA + "^{commit}").returncode:
         pytest.skip("no repository with the freeze commit at this tree")
     assert git("merge-base", "--is-ancestor", FREEZE_SHA, "HEAD").returncode == 0
-    for args in (("diff", "--name-only", FREEZE_SHA, "HEAD"), ("diff", "--name-only", FREEZE_SHA)):
+    s = mark_commit()
+    assert git("merge-base", "--is-ancestor", FREEZE_SHA, s).returncode == 0
+    assert git("merge-base", "--is-ancestor", s, "HEAD").returncode == 0
+    r = git("diff", "--name-only", FREEZE_SHA, s)
+    assert r.returncode == 0
+    paths = r.stdout.split()
+    assert "experiments/SCREENS2.txt" in paths
+    bad = [p for p in paths if not (p == PRE_MARK_PATHS[0] or p.startswith(PRE_MARK_PATHS[1]))]
+    assert bad == [], bad
+    for args in (("diff", "--name-status", s, "HEAD"), ("diff", "--name-status", s)):
         r = git(*args)
         assert r.returncode == 0
-        paths = r.stdout.split()
-        assert "experiments/SCREENS2.txt" in paths
-        bad = [p for p in paths if not (p == PRE_MARK_PATHS[0] or p.startswith(PRE_MARK_PATHS[1]))]
+        rows = [ln.split("\t") for ln in r.stdout.splitlines()]
+        bad = [x for x in rows if not post_mark_ok(*x)]
         assert bad == [], (args, bad)
 
 
@@ -1170,8 +1201,7 @@ def test_start_mark():
                      "them with their outputs in a dated entry after the launch.") == 1
     assert "LAUNCH CHECKS, each made by the parent session before the mark file" in " ".join(entry_at(AMEND).split())
     # what the mark permits
-    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
-           if x.strip() and not x.startswith("#")][0]
+    cur = launched_plan()
     ntrain = sum(1 for x in plan if x.startswith("train "))
     assert plan[-1] == "mark SCREENS2 SELECTION DONE" and ntrain == len(plan) - 2
     assert sec.count(f"The queue's ORDER 1, selection at seed 1: plans2/CURRENT2 {cur}, whose first line waits for "
@@ -1200,8 +1230,264 @@ def test_start_mark_in_git():
     at_l = subprocess.run(["git", "-C", K.ROOT, "show", f"{lsha}:experiments/SCREENS2.txt"], capture_output=True,
                           env=env).stdout
     assert hashlib.sha256(at_l).hexdigest() == PRE_MARK_SHA
-    head = git("rev-parse", "HEAD").stdout.strip()
-    parents = git("rev-list", "--parents", "-n1", "HEAD").stdout.split()[1:]
-    assert head == lsha or parents == [lsha], (head, parents)
+    s = mark_commit()
+    assert git("rev-list", "--parents", "-n1", s).stdout.split() == [s, lsha]          # S's only parent is L
+    assert git("merge-base", "--is-ancestor", s, "HEAD").returncode == 0
     listed = re.findall(r"^      (\S+)$", raw.split("its whole output:\n", 1)[1].split("\n    Every path", 1)[0], re.M)
     assert git("diff", "--name-only", FREEZE_SHA, lsha).stdout.split() == listed
+
+
+# ---------------------------------------------------------------- LAUNCH RECORD (2026-12-05) and SELECTION RESULT (2026-12-06)
+PRE_LAUNCH_SHA = "21026ce2624a2f7d9704b4f62af47a67505068a7776f6297cf37af04e0818161"   # SCREENS2.txt at S
+LAUNCH = "LAUNCH RECORD (2026-12-05 "
+PRE_SEL_SHA = "0e32499b0f95205a5fd97838718e66151233eae0bbf94b53581d9d17935944bf"      # SCREENS2.txt at 7c6b06a
+SEL = "SELECTION RESULT (2026-12-06 "
+POST_MARK_CONFIG = re.compile(r"^experiments/(screens/configs2|S0(09|1\d|2[01])_[a-z0-9_]+/configs)/[^/]+\.yaml$")
+
+
+def mark_commit() -> str:
+    """S, the mark commit, as the LAUNCH RECORD writes it out in full."""
+    return re.search(r"THE MARK COMMIT\. S = ([0-9a-f]{40}), committed", " ".join(entry_at(LAUNCH).split()))[1]
+
+
+def launched_plan() -> str:
+    """The plan the queue launched at S: SELECTION RESULT quotes the queue's start line with the plan's name and its
+    sha256's first 16 hex, which must be plans2/<plan>.txt's, and S in full."""
+    sec = " ".join(entry_at(SEL).split())
+    m = re.search(r'"2026-12-05 03:40:01 queue start: exp SCREENS2, plan (\w+)\.txt \(sha256 ([0-9a-f]{16})\), code '
+                  r'commit ([0-9a-f]{40})" \(S\);', sec)
+    assert m and m[3] == mark_commit()
+    path = os.path.join(L.HERE, "plans2", m[1] + ".txt")
+    assert hashlib.sha256(open(path, "rb").read()).hexdigest()[:16] == m[2]
+    return m[1]
+
+
+def post_mark_ok(status: str, path: str, *rest) -> bool:
+    """A path that may differ from S after the mark: the record, a test, an ADDED batch 2 config or plans2 plan, the
+    MODIFIED plans2/CURRENT2."""
+    if rest:
+        return False
+    if path == PRE_MARK_PATHS[0] or path.startswith(PRE_MARK_PATHS[1]):
+        return True
+    if status == "A":
+        return bool(POST_MARK_CONFIG.match(path)) or re.fullmatch(r"experiments/screens/plans2/\w+\.txt", path) is not None
+    return status == "M" and path == "experiments/screens/plans2/CURRENT2"
+
+
+def test_launch_record():
+    """LAUNCH RECORD (2026-12-05), owed with the next recorded entry: the file before it is the file at S
+    (append-only); S in full, its commit time and the push; the five launch checks (i) to (v) in order, each with its
+    outcome, and "All five passed."; the bundle; the times in order, and the queue's own lines as SELECTION RESULT
+    quotes them from the PC's log (the start, the seen mark, the first run); no value read, no rule changed."""
+    import s2select2_record as REC
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + LAUNCH)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_LAUNCH_SHA
+    raw = entry_at(LAUNCH)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    assert sec.startswith(LAUNCH + "03:42 EST, Claude, the parent session; after the launch, as AMENDMENT BEFORE THE "
+                          "START MARK asks; this entry is appended to main after the mark commit, so it is no part of "
+                          "what the queue runs)")
+    s = mark_commit()
+    assert sec.count(s) == 1 and f"qcode/{s[:12]}, plan screens2_select" in sec
+    assert f"S = {s}, committed 2026-12-05 03:39:03 EST by applying the patch" in sec
+    assert "(test_screens2_kit3.py on the patched tree: 24 passed)" in sec
+    checks = re.findall(r" \((i|ii|iii|iv|v)\) ", sec.split("THE LAUNCH CHECKS", 1)[1].split("All five passed.", 1)[0])
+    assert checks == ["i", "ii", "iii", "iv", "v"] and sec.count("All five passed.") == 1
+    for d in ('the push of S to origin\'s main was accepted as the fast-forward "53c9ff2..538e598" at 03:39:23 EST;',
+              "A first attempt at 03:39:12 failed on a shell quoting error in the parent's own command before it "
+              "reached the remote; nothing changed.",
+              "Its sha256 is fa38413e6a3098a7868089070110907b5e7609001ae8c435a9139e9c7088752a (41,496,318 bytes), "
+              "equal on both machines.",
+              "(iii) git rev-list --parents -n1 S printed S and L and nothing else: L is S's only parent.",
+              "from L to S it printed the record, mutants_screens2k.py and test_screens2_kit3.py.",
+              "At 03:39:45 EST, before the launch:", "The launch was made at 03:39:57.",
+              "Written on the PC at 03:40:13 EST, after the five checks and after the mark entry's commit and push.",
+              "No value of any batch 2 run has been read.",
+              "NOT DONE BY THIS ENTRY: no reading and no result. Its own pin test is owed with the next recorded "
+              "entry."):
+        assert sec.count(d) == 1, d
+    assert s.startswith("538e598")
+    # the times, in order, and the queue's own lines (SELECTION RESULT's quotes of the PC's log)
+    q = re.search(r'the queue log read "2026-12-05 (\d\d:\d\d:\d\d) queue start: exp SCREENS2, plan '
+                  r'screens2_select\.txt \(sha256 ([0-9a-f]{16})\), code commit" and S in full;', sec)
+    seen = re.search(r"had seen the mark at (\d\d:\d\d:\d\d) and started ORDER 1's first run, (\S+), at "
+                     r"(\d\d:\d\d:\d\d)\.", sec)
+    assert q and seen and q[2] == hashlib.sha256(open(os.path.join(L.HERE, "plans2", "screens2_select.txt"),
+                                                      "rb").read()).hexdigest()[:16]
+    assert "2026-12-05 " + q[1] == REC.QSTART and "2026-12-05 " + seen[1] == REC.QSEEN
+    assert (seen[2], "2026-12-05 " + seen[3]) == (REC.RUNS[0][0], REC.RUNS[0][3])
+    order = ["03:39:03", "03:39:12", "03:39:23", "03:39:45", "03:39:57", q[1], "03:40:13", seen[1], seen[3], "03:41:23"]
+    assert order == sorted(order) and all(t in sec for t in order)
+    assert launched_plan() == "screens2_select" and f'"{REC.QSTART} queue start' in " ".join(entry_at(SEL).split())
+    assert sec.count("NO RULE CHANGES.") == 1 and "nothing in this entry changes a rule." in sec
+
+
+def test_launch_record_in_git():
+    """Where the tree is a git checkout holding S: its commit time is the LAUNCH RECORD's, its only parent is L (the
+    mark's), and the file at S is the file before the LAUNCH RECORD. Skips in an export or a mutation scratch copy."""
+    import subprocess
+    import pytest
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(*a):
+        return subprocess.run(["git", "-C", K.ROOT, *a], capture_output=True, text=True, env=env)
+    s = mark_commit()
+    top = git("rev-parse", "--show-toplevel")
+    if top.returncode or os.path.realpath(top.stdout.strip()) != os.path.realpath(K.ROOT) or \
+            git("cat-file", "-e", s + "^{commit}").returncode:
+        pytest.skip("no repository with S at this tree")
+    assert git("show", "-s", "--format=%ci", s).stdout.strip() == "2026-12-05 03:39:03 -0500"
+    assert git("rev-list", "--parents", "-n1", s).stdout.split() == [s, LAUNCH_SHA]
+    at_s = subprocess.run(["git", "-C", K.ROOT, "show", f"{s}:experiments/SCREENS2.txt"], capture_output=True,
+                          env=env).stdout
+    assert hashlib.sha256(at_s).hexdigest() == PRE_LAUNCH_SHA
+
+
+def test_selection_result(tmp_path):
+    """SELECTION RESULT (2026-12-06): the file before it is the file at 7c6b06a (append-only); the queue's lines and
+    the copies' counts; the hours table, totals and lock waits recomputed from the recorded queue times
+    (s2select2_record.py) in the plan's order; the readings table and every pick through analyze2.picks on a fixture
+    tree that holds only the two C3 readings per run; the guard, the tie rule, the decided and edge lists; the
+    extension configs (each the edge g-check's config but for name, out_dir and LRs at g x LR5, check2 clean, its
+    sha256 in the entry); the plan line by line and its sha256; CURRENT2; no seed plan while a pick is undecided;
+    the expected hours; every figure with 3 or more decimals is one of these; no verdict word."""
+    import analyze2
+    import s2select2_lib as SL
+    import s2select2_record as REC
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + SEL)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_SEL_SHA
+    raw = entry_at(SEL)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(SEL) + r"(\d\d:\d\d) EST, Claude; ORDER 1's reading for B3's picks, recorded before any seed "
+                 r"of batch 2; Mac CPU, no GPU, no model;", sec)
+    assert m and REC.QEND[11:16] <= m[1] < "12:00"
+    assert sec.count("Selection runs at seed 1: read for C3 picks only, never as verdicts (B3 as C3, E3 change 3).") == 1
+    # the queue and the copies
+    s = mark_commit()
+    sel = open(os.path.join(L.HERE, "plans2", "screens2_select.txt"), encoding="utf-8").read().splitlines()
+    names = [x.split()[1] for x in sel if x.startswith("train ")]
+    assert [r[0] for r in REC.RUNS] == names and len(names) == 54 == len(REC.VALUES) == len(REC.TPS)
+    assert sel[-1] == "mark SCREENS2 SELECTION DONE" and sel[1] == "wait_mark SCREENS2 SCREENS2 PRECONDITIONS OK"
+    for d in (f'"{REC.QSTART} queue start: exp SCREENS2, plan screens2_select.txt (sha256 5085bb660c2f094e), code '
+              f'commit {s}" (S);', f'"seen SCREENS2: SCREENS2 PRECONDITIONS OK" at {REC.QSEEN[11:]};',
+              f"the first run, {names[0]}, trained from {REC.RUNS[0][3][11:]};",
+              f'"{REC.QEND} MARK SCREENS2 SELECTION DONE" and "{REC.QEND} plan finished: screens2_select.txt", '
+              f"{(SL.ts(REC.QEND) - SL.ts(REC.QSTART)).total_seconds() / 3600:.3f} h of wall clock",
+              f"The log's {3 + 7 * len(names) + 2} lines are the start, the wait, the seen line, for each of the "
+              f"{len(names)} runs", "653 files, no checkpoint.", "653 OK", "The code list's 767 sha256s equal the files "
+              f"of the mark commit S ({s})", f"status.jsonl: {len(names)} lines, one per run, each \"done and scored\".",
+              "marks/SCREENS2_PRECONDITIONS_OK and marks/SCREENS2_SELECTION_DONE are on the PC",
+              "e9f4fe8f1954336679b4b7479ac00955508256ef53b668af31ee43067af90d31",
+              "log.jsonl 763 records, the last at step 7,630", "bpb.jsonl 39 lines", "diag.jsonl 50 IND readings",
+              "(7,344 and 7,497)"):
+        assert sec.count(d) == 1, d
+    t = [SL.ts(x) for r in REC.RUNS for x in r[1:]]
+    assert t == sorted(t) and SL.ts(REC.QSEEN) <= t[0] and t[-1] <= SL.ts(REC.QEND)
+    # hours and lock waits
+    hs = SL.hours()
+    for ln in SL.hours_lines():
+        assert ln in raw.splitlines(), ln
+    lock, trn = sum(h[0] for h in hs.values()), sum(h[1] for h in hs.values())
+    assert f"Total {lock:.3f} GPU hours held for the 54 g-checks ({trn:.3f} h training, {lock - trn:.3f} h scoring" in sec
+    by: dict = {}
+    for n, h in hs.items():
+        by[n.split("_")[0].upper()] = by.get(n.split("_")[0].upper(), 0.0) + h[0]
+    assert "By screen (lock h): " + ", ".join(f"{k} {v:.3f}" for k, v in by.items()) + "." in sec
+    s21 = [hs[f"s021_path_g{g}_s1"][0] for g in ("0.5", "1", "2")]
+    assert f"S021 path held the lock {min(s21):.3f} to {max(s21):.3f} h a run against FREEZE's planning figure of " \
+           "about 2.408 h." in sec and "about 2.408 h per run" in " ".join(entry_at("FREEZE (2026-12-05 ").split())
+    waits = {n: h[3] for n, h in hs.items()}
+    one = [n for n, w in waits.items() if w == 1]
+    assert set(waits.values()) == {0, 1} and f"(0 s for {len(names) - len(one)} runs, 1 s for {one[0]} and {one[1]})" \
+        in sec and len(one) == 2
+    # the picks, from the readings alone
+    pk = analyze2.picks(SL.fixture(str(tmp_path)))
+    assert list(pk) == [f"{a}.{b}" for a, b in SL.arms()] and len(pk) == 18
+    for ln in SL.readings_lines(pk):
+        assert ln in raw.splitlines(), ln
+    assert all(r["ready"] and not r["guard_moved"] and r["extensions_used"] == 0 and r["pick"] == r["argmin"]
+               for r in pk.values())
+    lab = lambda k: k.replace(".", " ")                                          # noqa: E731
+    dec = [lab(k) for k, r in pk.items() if r["decided"]]
+    high = [lab(k) for k, r in pk.items() if not r["decided"] and r["at_edge"] == "high"]
+    low = [lab(k) for k, r in pk.items() if not r["decided"] and r["at_edge"] == "low"]
+    assert all(pk[k.replace(" ", ".")]["pick"] == 1.0 for k in dec) and len(dec) + len(high) + len(low) == 18
+    assert f"each at g 1: {', '.join(dec)} ({len(dec)} arms)." in sec
+    assert f"the high edge g 2, extend_with [4.0]: {', '.join(high)} ({len(high)} arms);" in sec
+    assert f"the low edge g 0.5, extend_with [0.25]: {', '.join(low)} ({len(low)} arm)." in sec
+    guard = [(s_, a, SL.prose_over(s_, a, pk[f"{s_}.{a}"]["pick"])) for s_, a in SL.arms()]
+    assert all(g < 1.0 for *_, g in guard)
+    assert "in %: " + "; ".join(f"{s_} {a} {g:.3f}" for s_, a, g in guard) + ". A pick at 0.000 is also" in sec
+    c4 = {k: {g: round(REC.VALUES[SL.run(*k.split("."), g)][0], 4) for g in (0.5, 1, 2)} for k in pk}
+    assert all(list(c4[k].values()).count(c4[k][pk[k]["argmin"]]) == 1 for k in pk)          # no tie at the argmin
+    for k, lo_, hi_ in (("S010.relu2", 2, 1), ("S021.path", 2, 1)):
+        assert round(c4[k][hi_] - c4[k][lo_], 4) == 0.0001 and pk[k]["argmin"] == 2.0
+        assert f"{lab(k)} g {lo_} {c4[k][lo_]:.4f} against g {hi_} {c4[k][hi_]:.4f}" in sec
+    # the extension configs and the plan
+    ext = SL.extension_runs(pk)
+    assert len(ext) == len(high) + len(low) == 10
+    plan_p = os.path.join(L.HERE, "plans2", SL.EXT_PLAN + ".txt")
+    plan = open(plan_p, encoding="utf-8").read().splitlines()
+    assert plan[0] == ("# SCREENS2 ORDER 1: B3 extensions at seed 1 (edge picks, SELECTION RESULT); the seed sets wait "
+                       "for every pick (screens2.py). train = screens check, preflight, train, score")
+    assert plan[1:] == [f"wait_mark SCREENS2 {sel[-1][5:]}"] + [f"train {r}" for r in ext] + [f"mark {SL.EXT_MARK}"]
+    assert f"sha256 {hashlib.sha256(open(plan_p, 'rb').read()).hexdigest()}, its {len(plan)} lines:" in sec
+    body = raw.split("lines:\n", 1)[1].split("\n    Its wait line", 1)[0].splitlines()
+    assert [x.strip() for x in body] == [plan[0][:plan[0].index(" (screens2.py)")], "(screens2.py). train = screens "
+                                         "check, preflight, train, score   [one line in the file]"] + plan[1:]
+    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+           if x.strip() and not x.startswith("#")]
+    com = " ".join(x[2:].strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+                   if x.startswith("#"))
+    assert cur == [SL.EXT_PLAN] and f"waits for {sel[-1][5:].replace(' ', '_')} and stops at " \
+        f"{SL.EXT_MARK.replace(' ', '_')}" in com
+    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == ["CURRENT2", SL.EXT_PLAN + ".txt",
+                                                                    "screens2_select.txt"]       # no seed plan yet
+    listed = added_after_fixed()
+    assert len(listed) == 10
+    for r in ext:
+        (k,) = [k for k in pk if pk[k]["extend_with"] and SL.run(*k.split("."), pk[k]["extend_with"][0]) == r]
+        sid, a = k.split(".")
+        (p,) = L2.find2(r)
+        rel = os.path.relpath(p, K.ROOT)
+        assert rel in listed and f"{rel} sha256 {hashlib.sha256(open(p, 'rb').read()).hexdigest()}" in sec
+        assert L2.check2(p, P) == []
+        edge = L.flat(L.resolve(L2.find2(SL.run(sid, a, pk[k]["pick"]))[0]))
+        mine = L.flat(L.resolve(p))
+        g = pk[k]["extend_with"][0]
+        assert g == (pk[k]["pick"] * 2 if pk[k]["at_edge"] == "high" else pk[k]["pick"] / 2)
+        assert L.diff(mine, edge) == {"name", "out_dir", *L.LRK} and mine["seed"] == 1
+        assert all(abs(mine[x] - v) < 1e-12 for x, v in L.lrs(*P["lr5"], g).items())
+        assert open(p).readline() == f"# SCREENS2 {sid} arm {a}, g {L.num(g)} x LR5, seed 1 (screens2.py)\n"
+    assert "screens2.py check: 10 ok on the plan's runs; 69 ok over every batch 2 config (the 59 of FIXED and these " \
+           "10), rc 0." in sec and len(L2.all_configs2()) == 69
+    assert "New files: 11 (the 10 configs and the plan); changed: plans2/CURRENT2" in sec
+    # the expected hours
+    eh = SL.ext_hours(pk)
+    assert list(eh) == ext
+    assert ", ".join(f"{r} {v:.3f}" for r, v in eh.items()) + f". About {sum(eh.values()):.2f} h of lock time in all " \
+        f"({eh['s021_path_g4_s1']:.2f} h of it S021's)." in sec
+    # every figure with 3 or more decimals is one of the above
+    ok = {f"{x:.3f}" for h in hs.values() for x in h[:2]} | {f"{lock:.3f}", f"{trn:.3f}", f"{lock - trn:.3f}"}
+    ok |= {f"{v:.3f}" for v in by.values()} | {f"{g:.3f}" for *_, g in guard} | {f"{v:.3f}" for v in eh.values()}
+    ok |= {f"{(SL.ts(REC.QEND) - SL.ts(REC.QSTART)).total_seconds() / 3600:.3f}", "2.408", "0.012", "0.00075"}
+    ok |= {L.num(pk[k]["extend_with"][0] / 2) for k in pk if pk[k]["at_edge"] == "low"}        # a second extension
+    ok |= {f"{v:.5f}" for c in REC.VALUES.values() for v in c} | {f"{v:.4f}" for c in c4.values() for v in c.values()}
+    nums = set(re.findall(r"(?<![\w.])\d+\.\d{3,}(?![\w.])", sec))
+    assert nums <= ok, sorted(nums - ok)
+    # what it does not do
+    for w in ("NOMINATE", "REJECT", "BETTER", "WORSE", "INCONCLUSIVE", "GUARD-FAIL"):
+        assert w not in sec, w
+    for d in ("NOT DONE BY THIS ENTRY: no verdict and no comparison of any arm with BASE (no base2 run exists yet) or "
+              "of one screen with another;", "the next launch is the parent session's, after an independent check of "
+              "this entry.", "so no seed set is written: screens2.py seeds needs every arm's pick (\"seeds: every arm "
+              "needs its pick first\") and was not run.", 'C3: "one more factor-2 point beyond an edge pick, at most 2 '
+              '(E2\'s extension rule)"; B3: "at most 2 extensions".', "None is C3's pick, its 1% PROSE guard or its "
+              "tie rule, so no reading or pick above depends on them."):
+        assert sec.count(d) == 1, d
+    import screens2
+    assert 'sys.exit(f"seeds: every arm needs its pick first' in open(screens2.__file__, encoding="utf-8").read()
