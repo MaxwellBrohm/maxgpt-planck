@@ -372,6 +372,9 @@ def test_ood_beside_none_where_no_barred_rule_and_no_mark_off_f():
     o = A.ood_beside(ood_summary(), ood_check(), OOD_SHA)
     assert o["ATTH"]["U"] == {"lik": 0.5, "n": 2, "rule": None, "rule_value": None, "mark": None, "mark_value": None}
     assert o["ATTH"]["B"]["rule"] is None and o["KMANY"]["U"]["rule"] is None
+    # a family with no rows and no table: n 0 and LIK None, never a LIK of 0.0 (close-out D-4)
+    none = {"lik": None, "n": 0, "rule": None, "rule_value": None, "mark": None, "mark_value": None}
+    assert o["ATTH"]["B"] == none and o["KMANY"]["U"] == none
     for col, fams in o.items():
         for fam, e in fams.items():
             if fam != "F":
@@ -385,8 +388,9 @@ def test_ood_beside_refuses_check_json_of_other_ood_rows():
     del chk["evals_sha256"]["k_eval_ood.jsonl"]
     with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
         A.ood_beside(ood_summary(), chk, OOD_SHA)
-    with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
+    with pytest.raises(Exception) as ei:
         A.ood_beside(ood_summary(), chk, None)
+    assert ei.type is ValueError and "k_eval_ood.jsonl" in str(ei.value), ei
     with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
         A.ood_beside(ood_summary(), ood_check(sha="AB" * 32), "AB" * 32)
 
@@ -408,10 +412,19 @@ def test_ood_beside_ties_name_the_first_rule_in_th_order():
     assert (o["ENTS"]["R"]["rule"], o["ENTS"]["R"]["rule_value"]) == ("O2", 0.60)
 
 
+def test_ood_beside_mark_ties_name_the_first_mark_in_th_order():
+    """Close-out D-1: oracles.TH lists the marks O13e, O13a, O14e, O14a, SURFe, SURFa, so SURFa and O13a tied at the
+    top name O13a."""
+    chk = ood_check()
+    chk["sets"]["OOD-ATTH"]["oracles"]["F"]["O13a"] = 0.905
+    f = A.ood_beside(ood_summary(), chk, OOD_SHA)["ATTH"]["F"]
+    assert (f["mark"], f["mark_value"]) == ("O13a", 0.905)
+
+
 def test_ood_beside_refuses_a_rows_sha_not_64_characters():
-    sha = "a" * 65
-    with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
-        A.ood_beside(ood_summary(), ood_check(sha=sha), sha)
+    for sha in ("a" * 65, "a" * 63):
+        with pytest.raises(ValueError, match="k_eval_ood.jsonl"):
+            A.ood_beside(ood_summary(), ood_check(sha=sha), sha)
 
 
 def test_ood_beside_refuses_rows_not_counted_by_the_table():
@@ -447,3 +460,20 @@ def test_ood_beside_refuses_a_reading_that_is_not_a_number():
     chk["sets"]["OOD-DFAR"]["oracles"]["R"] = {"n": 1, "U-TIGHTSPAN": True}
     with pytest.raises(ValueError, match="readings of U-TIGHTSPAN are not numbers"):
         A.ood_beside(ood_summary(), chk, OOD_SHA)
+    # a mark reading too (close-out D-2), the only mark on the table so nothing else compares it
+    for bad in (None, "0.9", True):
+        chk = ood_check()
+        chk["sets"]["OOD-ATTH"]["oracles"]["F"] = {"n": 2, "O2": 0.30, "O4": 0.40, "T": 0.55, "SURFa": bad}
+        with pytest.raises(ValueError, match="OOD-ATTH F: check.json's readings of SURFa are not numbers"):
+            A.ood_beside(ood_summary(), chk, OOD_SHA)
+
+
+def test_ood_beside_reads_an_int_reading():
+    """Close-out D-5: a reading of 1 (an int) is a number and is printed."""
+    chk = ood_check()
+    chk["sets"]["OOD-DFAR"]["oracles"]["R"]["U-TIGHTSPAN"] = 1
+    try:
+        r = A.ood_beside(ood_summary(), chk, OOD_SHA)["DFAR"]["R"]
+    except ValueError as e:
+        pytest.fail(f"an int reading was refused: {e}")
+    assert (r["rule"], r["rule_value"]) == ("U-TIGHTSPAN", 1)

@@ -57,6 +57,26 @@ M = [
      "a reading that is not a number printed"),
     ("m8_bool_reading_ok", "analyze_k.py", "isinstance(tab[o], bool) or not", "not", [AN],
      "a true/false reading printed as a number"),
+    # close-out (Amendment 1, D-1 to D-5), from the round 3 rule verifier's survivors
+    ("d1_mark_tie_last", "analyze_k.py",
+     "mark = max([o for o in barred if o in C.MARKS], key=lambda o: tab[o], default=None)",
+     "mark = (sorted([o for o in barred if o in C.MARKS], key=lambda o: tab[o]) or [None])[-1]", [AN],
+     "a mark tie names the last mark in TH order"),
+    ("d2_mark_reading_unchecked", "analyze_k.py",
+     "bad = [o for o in barred if isinstance(tab[o], bool) or not isinstance(tab[o], (int, float))]",
+     "bad = [o for o in barred if o not in C.MARKS and (isinstance(tab[o], bool) or not isinstance(tab[o], "
+     "(int, float)))]", [AN], "a mark reading that is not a number printed"),
+    ("d2_mark_bool_ok", "analyze_k.py", "bad = [o for o in barred if isinstance",
+     "bad = [o for o in barred if o not in C.MARKS and isinstance", [AN],
+     "a true/false mark reading printed (the verifier's v13: and binds before or)"),
+    ("d3_short_sha", "analyze_k.py", "len(rows_sha) == 64", "len(rows_sha) <= 64", [AN],
+     "a rows sha shorter than 64 characters read"),
+    ("d4_lik_zero", "analyze_k.py", '{"lik": f.get("lik"),', '{"lik": f.get("lik", 0.0),', [AN],
+     "a family with no rows prints LIK 0.0"),
+    ("d5_int_refused", "analyze_k.py", "isinstance(tab[o], (int, float))", "isinstance(tab[o], float)", [AN],
+     "an int reading refused"),
+    ("d5_none_sha_typeerror", "analyze_k.py", "sha_ok = isinstance(rows_sha, str) and ", "sha_ok = ", [AN],
+     "a None rows sha raises TypeError, not the refusal"),
 ]
 
 

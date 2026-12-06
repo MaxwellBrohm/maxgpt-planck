@@ -245,7 +245,8 @@ def ood_beside(summary: dict, check: dict, rows_sha: str) -> dict:
     tables print; decides nothing. Ties name the first rule in oracles.TH order, as check_k.ceilings does.
     rows_sha: the sha256 of the k_eval_ood.jsonl the rows were scored on; a rows_sha that is not 64 hex characters,
     or a check.json read on other files, is refused. A family with rows but no table in check.json is refused, so a
-    None rule means no barred rule on the file, never a missing table; so are rows whose count is not the table's n
+    None rule with n > 0 means no barred rule on the file, never a missing table; a family with no rows reads n 0,
+    lik None and rule None. Also refused: rows whose count is not the table's n
     (rows dropped or added), rows of an OOD column or family not in skill.OOD_FAMS, and a barred reading that is not
     a number.
     -> {col: {fam: {"lik", "n", "rule", "rule_value", "mark", "mark_value"}}}"""
