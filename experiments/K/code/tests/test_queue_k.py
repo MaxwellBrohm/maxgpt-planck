@@ -673,3 +673,59 @@ def test_score_err_keeps_the_final_call_s_stderr_after_the_late_calls(ctx):
     assert (ctx["out"] / "k1_fh_s201" / "score.err").read_text().splitlines() == [
         f"fake probes {c}" for c in ("final_00007630.pt", "ckpt_00007344.pt", "ckpt_00007497.pt")], log
     assert rc == 0, log
+
+
+def test_a_gap_run_then_a_refusing_gate_stops_the_queue(ctx):
+    """R2: FH seed 201 ends GAP (a second crash); the gate after it refuses (the real reader exits 2 naming GAP,
+    test_k1gate.py), so the queue stops before the next run and the gate is not marked."""
+    (ctx["tmp"] / "plan.txt").write_text("train k1_fh_s201\ngate k1b\ntrain k1_f0_s201\n")
+    rc, calls, log = run(ctx, FAKE_PLAN={"k1_fh_s201": ["crash", "crash"]}, FAKE_GATE={"k1b": 2})
+    assert (ctx["out"] / "k1_fh_s201" / "GAP").exists() and not (ctx["out"] / "k1_fh_s201" / "SCORED").exists()
+    assert [x["args"][:2] for x in _gates(calls)] == [["gate", "k1b"]], log
+    assert rc == 1 and "gate k1b  refused (rc 2): queue stops" in log, log
+    assert _trained(ctx) == ["k1_fh_s201.yaml", "k1_fh_s201.yaml"]
+    assert not (ctx["out"] / "marks" / "gate_k1b__passed").exists()
+
+
+def test_every_flag_the_queue_passes_is_accepted_by_the_real_readers(ctx, monkeypatch):
+    """R11's contract: each k1read.py and probes.py call the queue makes, flags and all, parses with the real argparse,
+    and the real probes.py creates its --names-out and --splits-out files even when no row goes in them (score_k
+    moves both)."""
+    import k1read as R
+    import probes as PR
+    from kfix import tiny_model
+    (ctx["tmp"] / "plan.txt").write_text("train k0cap_s200\ngate cap\ntrain k1_fh_s201\ngate k1b\ntrain k1_f0_s201\n"
+                                         "gate floor k1_f0_s201\ntrain k0g_g1_s199\ntrain k5_x_s201\n")
+    rc, calls, log = run(ctx)
+    assert rc == 0, log
+    gates = [x["args"] for x in _gates(calls)]
+    assert [a[:2] for a in gates] == [["gate", "cap"], ["gate", "k1b"], ["gate", "floor"]], gates
+    for a in gates:
+        try:
+            ns = R.parser().parse_args(a)
+        except SystemExit:
+            pytest.fail(f"k1read.py's argparse refused the queue's call {a}")
+        assert (ns.cmd, ns.runs, ns.readings) == ("gate", str(ctx["out"]), str(ctx["out"] / "readings.jsonl"))
+    for p in {p for x in calls if x["tool"] == "probes.py" for p in x["args"][x["args"].index("--items") + 1:]}:
+        open(p, "w").close()
+    m, orig, devs = tiny_model(vocab=8192), PR.model_fn, []
+    monkeypatch.setattr(PR, "load", lambda ck, device="cpu": (m, "0" * 64))
+    monkeypatch.setattr(PR, "model_fn", lambda model, device="cpu": devs.append(device) or orig(model, "cpu"))
+    pcalls = [x["args"] for x in calls if x["tool"] == "probes.py"]
+    assert len(pcalls) == 3 + 3 + 3 + 1 + 1, pcalls
+    made = []
+    for a in pcalls:
+        for flag in ("--names-out", "--splits-out", "--out"):
+            if flag in a and os.path.exists(a[a.index(flag) + 1]):
+                os.remove(a[a.index(flag) + 1])
+        try:
+            assert PR.main(a) == 0, a
+        except SystemExit:
+            pytest.fail(f"probes.py's argparse refused the queue's call {a}")
+        for flag in ("--names-out", "--splits-out"):
+            if flag in a:
+                p = a[a.index(flag) + 1]
+                assert os.path.isfile(p) and os.path.getsize(p) == 0, (flag, a)
+                made.append(flag)
+    assert devs == ["cuda"] * len(pcalls)
+    assert made.count("--names-out") == 3 + 3 + 3 + 1 and made.count("--splits-out") == 2, made

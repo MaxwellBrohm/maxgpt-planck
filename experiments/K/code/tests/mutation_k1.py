@@ -2,7 +2,8 @@
 experiments/K/code, the named test files only, KILLED = pytest exit 1, a target not occurring exactly once INVALID).
 WP4: kfacts.py, the spec's 13 (m4_*) and the rulings' (R4 join keys, R7 the final's step, R8 the paired SE, R9 the
 histogram rule), plus each refusal's own. WP5: k1read.py cap, the spec's 8 (m5_*), the rulings' (E4, E11, E34, R2,
-R7, R8, R9) and each refusal's own.
+R7, R8, R9) and each refusal's own. WP6: k1read.py gate, the spec's reader mutants (m6_*; the queue verb's are
+lane C's, mutation_k1c.py, R6) and the rulings' (R2, R11) and each refusal's own.
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -15,6 +16,8 @@ import mutation_k as MK  # noqa: E402
 
 KF = "test_kfacts.py"
 KR = "test_k1read.py"
+KG = "test_k1gate.py"
+KQ = "test_queue_k.py"
 RCAP = 'r_cap = (fin["vb"]["total"] + fin["nb"]["total"]) / p_used'
 WINDOW = "    bad = [s for s in steps if not LATE_FLOOR < s <= FINAL_STEP]\n"
 M = [
@@ -176,6 +179,99 @@ M = [
      "the name rows' weights_sha256 not compared"),
     ("m5_main_unwrapped", "k1read.py", "    except Exception as e:", "    except ValueError as e:", [KR],
      "an error that is no ValueError escapes main"),
+    # WP6, the spec's reader mutants (the queue verb's m6_* are in mutation_k1c.py, R6)
+    ("m6_thr_formula_max", "k1read.py", "    fm = min(ABS_THR, rel)\n", "    fm = max(ABS_THR, rel)\n", [KG],
+     "thr_min_formula records max(0.50, 0.6 x R_cap)"),
+    ("m6_thr_calibrated_relative", "k1read.py",
+     '        return {"thr": ABS_THR, "term": TERMS[0], "thr_min_formula": fm}\n',
+     '        return {"thr": rel, "term": TERMS[0], "thr_min_formula": fm}\n', [KG],
+     "E9: a CALIBRATED K0-cap gives 0.6 x R_cap"),
+    ("m6_loaded_gt", "k1read.py", '    loaded = x >= t["thr"]\n', '    loaded = x > t["thr"]\n', [KG],
+     "bits/param equal to thr read NOT-LOADED"),
+    ("m6_floor_bio_le", "k1read.py", "    return acc < FLOOR_ACC\n", "    return acc <= FLOOR_ACC\n", [KG],
+     "F0's BIO_acc 0.01 passes the floor"),
+    ("m6_floor_counts_qa", "k1read.py", '        if o.get("fam") == "bio":\n            n += 1\n',
+     "        if True:\n            n += 1\n", [KG], "BIO_acc counts QA rows"),
+    ("m6_cap_div_ok", "k1read.py", '        return row.get("R_cap") is not None and row.get("label") != "DIVERGED"\n',
+     "        return True\n", [KG], "a DIVERGED K0-cap passes gate cap"),
+    ("m6_rcap_recomputed", "k1read.py", "    k0 = k0cap_line(readings)\n",
+     '    k0 = cap(runs_dir, data_root, readings + ".k0")[0]\n', [KG],
+     "gate k1b computes R_cap from the K0-cap run instead of reading the line"),
+    # WP6, the rulings (R2, R11)
+    ("m6_gap_read_as_diverged", "k1read.py",
+     '    if "GAP" in have:\n        raise ValueError(f"{run}: GAP (a second crash): neither SCORED nor DIVERGED; a '
+     'person looks at the crash")\n', '    if "GAP" in have:\n        have = ["DIVERGED"]\n', [KG],
+     "R2: a GAP run read as DIVERGED at a gate"),
+    ("m6_fail_on_file_exits_1", "k1read.py", "    if not new:\n", "    if False:\n", [KG],
+     "R11: a failing line already on file exits 1"),
+    ("m6_fail_appended_exits_2", "k1read.py", "    return row, new, 1\n", "    return row, new, 2\n", [KG],
+     "R11: a failing line appended now exits 2"),
+    ("m6_gate_exception_escapes", "k1read.py", "    except Exception as e:", "    except ValueError as e:", [KG],
+     "R11: an error that is no ValueError escapes the gate"),
+    ("m6_torn_unchecked", "k1read.py",
+     '    if raw and not raw.endswith(b"\\n"):\n        raise ValueError(f"{readings}: the last line is incomplete")\n',
+     "", [KG], "R11: a torn readings file read by the gates"),
+    ("m6_append_torn_unchecked", "analyze_k.py",
+     '        if raw and not raw.endswith(b"\\n"):\n            raise ValueError(f"{path}: the last line is incomplete; '
+     'refusing to append")\n', "", [KG], "R11: append_reading appends after a torn line"),
+    ("m6_contract_k1read_flag", "k1read.py", '    g.add_argument("--runs", required=True)\n',
+     '    g.add_argument("--root", required=True)\n', [KQ], "R11: k1read.py gate refuses the queue's --runs"),
+    ("m6_contract_probes_flag", "probes.py", '    ap.add_argument("--splits-out", help=',
+     '    ap.add_argument("--split-out", dest="splits_out", help=', [KQ], "R11: probes.py refuses the queue's --splits-out"),
+    ("m6_names_file_only_with_rows", "probes.py", "    if a.names_out:\n        K.write_jsonl(a.names_out, names)\n",
+     "    if a.names_out and names:\n        K.write_jsonl(a.names_out, names)\n", [KQ],
+     "R11: no --names-out file when no name row goes in it"),
+    ("m6_splits_file_only_with_rows", "probes.py", "    if a.splits_out:\n        K.write_jsonl(a.splits_out, spl)\n",
+     "    if a.splits_out and spl:\n        K.write_jsonl(a.splits_out, spl)\n", [KQ],
+     "R11: no --splits-out file when no split row goes in it"),
+    ("m6_gap_stops_at_train", "queue_k.sh", '        11) status "$name" gap ;;\n',
+     '        11) status "$name" gap; gpu_unlock; return 1 ;;\n', [KQ],
+     "R2: a GAP run stops the queue at its train line, before the gate"),
+    # WP6, the K1-b line and the refusals
+    ("m6_late_decides", "k1read.py", '"loaded": loaded, "label": "LOADED" if loaded else "NOT-LOADED",',
+     '"loaded": lt["7344"]["loaded_if_read_here"], "label": "LOADED" if loaded else "NOT-LOADED",', [KG],
+     "E11: LOADED read from the 7,344 checkpoint"),
+    ("m6_late_reads_final", "k1read.py", 'd = read_fb(run_dir, f"_ckpt_{s:08d}", data_root, FH_RUN, idx)',
+     'd = read_fb(run_dir, "", data_root, FH_RUN, idx)', [KG], "the K1-b late values read from the final's rows"),
+    ("m6_fh_low_only", "k1read.py", 'FH_RUN, FH_SEED, FH_STRATA = "k1_fh_s201", 201, ("low", "mid")',
+     'FH_RUN, FH_SEED, FH_STRATA = "k1_fh_s201", 201, ("low",)', [KG], "S_FH over stratum low only"),
+    ("m6_p_total", "k1read.py", '    x = (s_fh - floor) / rt["P_used"]\n', '    x = (s_fh - floor) / rt["total"]\n',
+     [KG], "K1-b's P replaced by the total 5,010,133"),
+    ("m6_name_term_in_s", "k1read.py", '    s_fh = fin["vb"]["total"]\n',
+     '    s_fh = fin["vb"]["total"] + fin["nb"]["total"]\n', [KG], "the name term added to LOADED's S"),
+    ("m6_k0cap_count_unchecked", "k1read.py", "    if len(k0s) != 1:\n", "    if False:\n", [KG],
+     "no K0-cap line, or two, read"),
+    ("m6_k0cap_null_read", "k1read.py", '    if k0.get("R_cap") is None:\n', "    if False:\n", [KG],
+     "a K0-cap line with R_cap null read"),
+    ("m6_k0cap_label_unchecked", "k1read.py", '    if k0.get("label") != label(k0["R_cap"]):\n', "    if False:\n",
+     [KG], "a K0-cap line whose label is not its R_cap's read"),
+    ("m6_k0cap_not_in_inputs", "k1read.py",
+     '    shas["readings/K0-cap"] = hashlib.sha256(json.dumps(k0, sort_keys=True).encode()).hexdigest()\n', "",
+     [KG], "the K0-cap line read left out of K1-b's inputs"),
+    ("m6_k1b_rerun_appends", "k1read.py", '    had = on_file(readings, "K1-b", FH_RUN, inputs)\n',
+     "    had = None\n", [KG], "a K1-b rerun on the same inputs appends again"),
+    ("m6_other_inputs_read", "k1read.py", '    if have and have[0].get("inputs") != inputs:\n', "    if False:\n", [KG],
+     "a gate line on other inputs taken as on file"),
+    ("m6_fb_rows_unchecked", "k1read.py", "    if sum(nfb.values()) != FB_ROWS:\n", "    if False:\n", [KG],
+     "a k_eval file short of 147,456 FB-PROBE rows read"),
+    ("m6_fb_bio_unchecked", "k1read.py", "    if n != FB_BIO:\n", "    if False:\n", [KG],
+     "a file short of 98,304 FB-PROBE BIO rows read"),
+    ("m6_fb_names_unchecked", "k1read.py", "    if len(nrows) != FB_NAMES:\n", "    if False:\n", [KG],
+     "a names file short of 8,192 rows read"),
+    ("m6_fb_weights_unchecked", "k1read.py", "    if len(wts) != 1 or None in wts:\n", "    if False:\n", [KG],
+     "rows of one checkpoint on two weights read"),
+    ("m6_fb_weights_fb_only", "k1read.py",
+     '            wts.add(o.get("weights_sha256"))\n            if o.get("set") == FB:\n',
+     '            if o.get("set") == FB:\n                wts.add(o.get("weights_sha256"))\n', [KG],
+     "the other sets' weights_sha256 in the final's file not compared"),
+    ("m6_run_flag_ignored", "k1read.py", '    if kind != "floor" and run is not None:\n', "    if False:\n", [KG],
+     "--run accepted by gate cap and gate k1b"),
+    ("m6_floor_run_unchecked", "k1read.py", "    if run not in F0_RUNS:\n", "    if False:\n", [KG],
+     "gate floor reads a run that is not F0's"),
+    ("m6_floor_diverged_passes", "k1read.py", '        rec["pass"] = False\n', '        rec["pass"] = True\n',
+     [KG], "E12 (b1): a DIVERGED F0 passes the floor"),
+    ("m6_fh_diverged_loaded", "k1read.py", 'loaded=False, label="NOT-LOADED",', 'loaded=True, label="LOADED",', [KG],
+     "a DIVERGED FH run read LOADED"),
 ]
 
 
