@@ -75,6 +75,23 @@ M = [
      NPLAN.replace('if self.arm == "CAP"', 'if self.arm in ("CAP", "FH")').replace('"FH": self.n_high',
                                                                                    '"FH": self.n_cap'),
      [FC], "FH's plan and keep reach N_CAP: extra entities in a K1 arm's stream"),
+    # close-out A-1 to A-4 (Amendment 1): the stage 1 verifiers' survivors and the claims they found unasserted
+    ("k1c_cap_held_1024", "evalsets.py", "CAP_SAMPLE = (2048, 2048)", "CAP_SAMPLE = (2048, 1024)", [FC],
+     "A-1: 1,024 QA-held extra entities at full size, the small file unchanged (T7's QA-held case also kills it)"),
+    ("k1c_cap_held_past_32", "evalsets.py", "    ch = r.permutation(ids[~qt])[:CAP_SAMPLE[1]]\n",
+     "    ch = r.permutation(ids[~qt])[:CAP_SAMPLE[1]]\n    ch[32:] = np.sort(ch[32:])\n", [FC],
+     "A-1: the held list moves past the small file's 32 ids: only the full-size file changes"),
+    ("k1c_held_refusal_off", "evalsets.py", "qt.sum() >= CAP_SAMPLE[0] and (~qt).sum() >= CAP_SAMPLE[1]",
+     "qt.sum() >= CAP_SAMPLE[0]", [FC], "A-2: no availability refusal for a short QA-held side"),
+    ("k1c_held_refusal_and_len_off", "evalsets.py", BODY,
+     BODY.replace(" and (~qt).sum() >= CAP_SAMPLE[1]", "").replace("len(out[key]) == n and ", ""), [FC],
+     "A-2: a short QA-held side returns fewer held ids with no refusal at all"),
+    ("k1c_extra_names_high", "world.py", '    values = pools["V"][K.rng("fb_values")',
+     '    names[K.N_HIGH:] = names[:K.N_CAP - K.N_HIGH]\n    values = pools["V"][K.rng("fb_values")', [FC],
+     "A-3, shortcut rule (d): every extra entity carries an FB_high name"),
+    ("k1c_cap_qa_takes_held", "world.py", "qents = np.flatnonzero(world.qa_train[:n])",
+     "qents = np.flatnonzero(np.r_[world.qa_train[:c.n_high], ~world.qa_train[c.n_high:n]])", [FC],
+     "A-4: K0-cap's QA plan holds the QA-held extra entities instead of the QA-train ones (same count)"),
 ]
 
 

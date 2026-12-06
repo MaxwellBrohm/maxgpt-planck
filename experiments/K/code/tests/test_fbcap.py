@@ -29,6 +29,7 @@ BASE_SMALL = {
     "k_probe": "67dfeb9c55f1ddb387be6f17fda65e9f7ec36a8fe8b5d02870159146846ec808",
 }
 CAP_SMALL = "04af3b3df815d418cd430e16cd1bd0aa78ca0080a0fa97c4dc80f7329b06ea83"       # K1 build spec WP1, fixed
+CAP_FULL = (73728, "600ec0842d3eff40e59a37c7bf4cfd879e501f4782b4a598204bf659fe6f127e")
 
 
 @pytest.fixture(scope="module")
@@ -60,6 +61,17 @@ def _copy_rate(recs):
     return sum(r["gold"] in r["ids"][3:-1][1::2] for r in bio) / len(bio), len(bio)
 
 
+def _pick_rate(recs):
+    """Rule (b): pick the first candidate found in the prompt, else wrong."""
+    pick = nb = 0
+    for r in recs:
+        if r["kind"] == "bio":
+            inp = [c for c in r["cands"] if c in _prompt(r)]
+            pick += bool(inp) and inp[0] == r["gold"]
+            nb += 1
+    return pick / nb
+
+
 def test_fb_probe_cap_entities(root, world):
     recs = _read(root, CAP)
     ents = sorted({r["ent"] for r in recs})
@@ -68,6 +80,9 @@ def test_fb_probe_cap_entities(root, world):
     assert int(world.qa_train[ents].sum()) * 2 == len(ents), int(world.qa_train[ents].sum())
     bad = [r["id"] for r in recs if r["block"] != ("cap_qa" if world.qa_train[r["ent"]] else "cap_held")]
     assert not bad, bad[:5]
+    high = set(map(tuple, world.names[:K.N_HIGH].tolist()))
+    dup = sorted({(r["ent"], tuple(_prompt(r)[:3])) for r in recs if tuple(_prompt(r)[:3]) in high})
+    assert not dup, dup[:5]
     for name in _man(root)["sets"]:
         if name != CAP:
             other = {r["ent"] for r in _read(root, name) if r.get("ent", -1) >= 0}
@@ -82,12 +97,8 @@ def test_fb_probe_cap_shortcuts(root):
     base, nf = _copy_rate(_read(root, "fb_probe"))
     p = (rate * nb + base * nf) / (nb + nf)
     assert abs(rate - base) <= 3 * math.sqrt(max(p * (1 - p), 1e-12) * (1 / nb + 1 / nf)), (rate, base)
-    pick = 0
-    for r in recs:
-        if r["kind"] == "bio":
-            inp = [c for c in r["cands"] if c in _prompt(r)]
-            pick += bool(inp) and inp[0] == r["gold"]
-    assert pick / nb <= 0.01, pick / nb
+    pick = _pick_rate(recs)
+    assert pick <= 0.01, pick
     keys = {}
     for r in recs:
         keys.setdefault((r["ent"], r["attr"]), set()).add((tuple(r["cands"]), r["gold"]))
@@ -128,13 +139,18 @@ def test_extra_entities_only_in_cap(world):
              for a in Wd.ARMS}
     cnt = np.bincount(plans["CAP"]["bio"][plans["CAP"]["bio"] >= 0], minlength=128)
     assert (cnt[64:128] == K.E_BIO).all(), cnt[64:128]
+    qe = plans["CAP"]["qa_ent"][plans["CAP"]["qa_ent"] >= 0]
+    assert world.qa_train[qe].all(), sorted(set(qe[~world.qa_train[qe]].tolist()))[:5]
     for a in ("F0", "FL", "FH"):
         assert not (plans[a]["bio"] >= 64).any() and not (plans[a]["qa_ent"] >= 64).any(), a
 
 
-def test_cap_extra_refuses_small_block():
+@pytest.mark.parametrize("short", ["qa_train", "qa_held"])
+def test_cap_extra_refuses_small_block(short):
     qa = np.zeros(K.N_CAP, dtype=bool)
     qa[K.N_HIGH:K.N_HIGH + 2047] = True
+    if short == "qa_held":
+        qa[K.N_HIGH:] = ~qa[K.N_HIGH:]
     with pytest.raises(AssertionError, match="too few extra entities"):
         E.cap_extra(SimpleNamespace(qa_train=qa))
 
@@ -146,3 +162,17 @@ def test_eval_files_match_expected_sha256(root):
     assert got == BASE_SMALL, {k: v for k, v in got.items() if BASE_SMALL.get(k) != v}
     assert (sets[CAP]["n"], sets[CAP]["sha256"]) == (1152, CAP_SMALL), sets[CAP]
     assert K.sha256_file(os.path.join(root, "evals", f"{CAP}.jsonl")) == CAP_SMALL
+
+
+def test_fb_probe_cap_full_size(root, world, tmp_path):
+    """The full-size file, which the small fixture's first n(2048) ids of each list never reach."""
+    ex, cs = E.cap_extra(world), _man(root)["fact_cand_size"]
+    assert (len(ex["ct"]), len(ex["ch"])) == (2048, 2048), (len(ex["ct"]), len(ex["ch"]))
+    pl = P.get()
+    recs = (E.bio_prompts(world, pl, ex["ct"], K.SEEDS["eval"], "FB-PROBE-CAP", csize=cs, block="cap_qa")
+            + E.bio_prompts(world, pl, ex["ch"], K.SEEDS["eval"], "FB-PROBE-CAP", csize=cs, block="cap_held"))
+    rate, pick = _copy_rate(recs)[0], _pick_rate(recs)
+    assert rate <= 0.01 and pick <= 0.005, (rate, pick)
+    p = str(tmp_path / f"{CAP}.jsonl")
+    K.write_jsonl(p, recs)
+    assert (len(recs), K.sha256_file(p)) == CAP_FULL, (len(recs), K.sha256_file(p))
