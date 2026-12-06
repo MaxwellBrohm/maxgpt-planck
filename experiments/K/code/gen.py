@@ -155,6 +155,11 @@ def write_evals(out: str, small: bool = False) -> dict:
                                                  + E.bio_prompts(w, pl, ents, seed, split, csize=cs, qa=False)
                                                  + E.conflict(w, pl, al[key]["lt"] + al[key]["lh"], seed, n(128),
                                                               tag=split + "-CONFLICT"))
+    ex = E.cap_extra(w)
+    sets["fb_probe_cap"] = (E.bio_prompts(w, pl, ex["ct"][:n(2048)], K.SEEDS["eval"], "FB-PROBE-CAP", csize=cs,
+                                          block="cap_qa")
+                            + E.bio_prompts(w, pl, ex["ch"][:n(2048)], K.SEEDS["eval"], "FB-PROBE-CAP", csize=cs,
+                                            block="cap_held"))
     man = {"sets": {}, "fact_cand_size": cs}
     for name, recs in sets.items():
         p = os.path.join(d, f"{name}.jsonl")

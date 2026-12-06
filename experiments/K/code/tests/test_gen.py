@@ -122,7 +122,7 @@ def test_fact_bytes_deterministic(root, tmp_path):
 def test_eval_manifest_has_every_set(root):
     man = json.load(open(os.path.join(root, "evals", "manifest.json")))
     assert set(man["sets"]) == {"k_eval_id", "k_eval_s", "k_eval_ood", "fb_probe", "conflict", "k5", "k_dev",
-                                "k_probe", "k2_a", "k2_b"}
+                                "k_probe", "k2_a", "k2_b", "fb_probe_cap"}
     for name, v in man["sets"].items():
         assert K.sha256_file(os.path.join(root, "evals", f"{name}.jsonl")) == v["sha256"]
     fb = K.read_jsonl(os.path.join(root, "evals", "fb_probe.jsonl"))
