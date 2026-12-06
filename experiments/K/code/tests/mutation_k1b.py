@@ -101,6 +101,29 @@ M = [
     ("m9_ood_dropped", "probes.py", SPLIT_SET, "return s in SPLIT_SETS", [PR], "K-EVAL-OOD gets no split rows"),
     ("m9_gold_twice_ok", "probes.py", "            if len(hit) != 1:\n", "            if len(hit) == 0:\n", [PR],
      "a gold twice among the candidates passes"),
+    # close-out (Amendment 1): B-2 and B-3, the round 3 verifier's mutants as it wrote them
+    ("r3_earlier_gold_final", "probes.py", 'return (base + [ans[0]] if len(ans) == 2 else base), int(q["gold"])',
+     'return (base + [ans[0]] if len(ans) == 2 else base), int(rec["qs"][-1]["gold"])', [PR],
+     "earlier questions' lik and ce_c read at the final question's gold"),
+    ("r3_earlier_greedy", "probes.py", '"greedy": int(lp[row].argmax())',
+     '"greedy": int(lp[row].argmax()) if i == len(r["qs"]) - 1 else 0', [PR], "earlier questions' greedy wrong"),
+    ("r3_earlier_lik_final", "probes.py", '"lik": float(top[k]) / float(top.sum())',
+     '"lik": (float(top[k]) / float(top.sum())) if i == len(r["qs"]) - 1 else 1.0', [PR],
+     "earlier questions' lik always 1"),
+    ("r3_names_skip_f", "probes.py", '[int(x) for x in r["ids"][:3]]', '[int(x) for x in r["ids"][1:4]]', [PR],
+     "the name read one token late"),
+    # close-out B-1 (ruling R1): P split rows carry the persistence marker
+    ("b1_marker_always_true", "probes.py", 'out[n]["marker"] = int(g[k]) == jobs[n][2][-1]',
+     'out[n]["marker"] = True', [PR], "every split row's marker reads True"),
+    ("b1_marker_post_prompt", "probes.py", "g = fn([jobs[n][2][:-1] for n in ns]).argmax(-1)",
+     "g = fn([jobs[n][2] for n in ns]).argmax(-1)", [PR], "the marker read at the prompt after y"),
+    ("b1_marker_final_copied", "probes.py", "g = fn([jobs[n][2][:-1] for n in ns]).argmax(-1)",
+     "g = fn([question_prompt(jobs[n][0], -1)[0][:-1] for n in ns]).argmax(-1)", [PR],
+     "every question's marker is the final question's"),
+    ("b1_marker_every_row", "probes.py", ']["ids"]) == 2]', ']["ids"]) >= 1]', [PR],
+     "a marker pass for every question, 1-token answers included"),
+    ("b1_marker_key_one_token", "probes.py", '"final": i == len(r["qs"]) - 1, "lik"',
+     '"final": i == len(r["qs"]) - 1, "marker": False, "lik"', [PR], "rows of 1-token answers carry a marker key"),
 ]
 
 

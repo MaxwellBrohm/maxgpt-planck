@@ -174,7 +174,9 @@ def question_prompt(rec: dict, i: int) -> tuple[list[int], int]:
 
 def splits(fn, recs: list[dict], vpool, batch: int = 64) -> list[dict]:
     """One row per question i (earlier and final) of each skill record: {"id", "set", "fam", "qi": i, "final",
-    "lik", "ce_c", "greedy", "cand_lp": [log p(c) over the full vocabulary for c in the record's cands]}. The final
+    "lik", "ce_c", "greedy", "cand_lp": [log p(c) over the full vocabulary for c in the record's cands]}, plus
+    "marker" on a question whose answer turn has 2 tokens (P, " y v"): the greedy token at the prompt before y is y,
+    score's rule, one more pass per such question; other rows carry no marker key. The final
     question's lik, ce_c and greedy are score's for the record up to float noise from batching other prompts
     together (exact with a prompt-wise fn; ce_c within 1e-6 nats on the tiny fixture model, and a near-tie can
     move lik or greedy). vpool is unused (score's signature). Ids repeat across sets (K-EVAL-ID and K-EVAL-S share
@@ -196,6 +198,11 @@ def splits(fn, recs: list[dict], vpool, batch: int = 64) -> list[dict]:
                         "final": i == len(r["qs"]) - 1, "lik": float(top[k]) / float(top.sum()),
                         "ce_c": float(-(cl[k] - torch.logsumexp(cl, 0))), "greedy": int(lp[row].argmax()),
                         "cand_lp": [float(x) for x in cl]})
+    mk = [n for n, (r, i, _, _) in enumerate(jobs) if len(r["turns"][r["qs"][i]["turn"]]["ids"]) == 2]
+    for ns in _chunks(mk, batch):
+        g = fn([jobs[n][2][:-1] for n in ns]).argmax(-1)
+        for k, n in enumerate(ns):
+            out[n]["marker"] = int(g[k]) == jobs[n][2][-1]
     return out
 
 

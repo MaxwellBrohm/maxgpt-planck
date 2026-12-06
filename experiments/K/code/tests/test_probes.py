@@ -252,14 +252,24 @@ def test_name_rows_by_hand():
             elif nm is not None and p == nm[:2]:
                 out[i, nm[2]], out[i, v1], out[i, v2] = math.log(.25), math.log(.5), math.log(.25)
         return out
+    def check(rows):
+        assert [r["ent"] for r in rows] == sorted(keep) and len({r["id"] for r in rows}) == len(keep)
+        for r in rows:
+            nm = [int(x) for x in w.names[r["ent"]]]
+            assert r["id"] == f"FB-PROBE.name.{r['ent']}" and r["set"] == "FB-PROBE" and r["fam"] == "name"
+            assert r["ce_m"] == pytest.approx(math.log(2), abs=1e-5)
+            assert r["ce_l"] == pytest.approx(math.log(4), abs=1e-5)
+            assert r["greedy_m"] == nm[1] and r["greedy_l"] == v1
     assert len(keep) >= 20 and len(recs) == 18 * len(keep)
-    rows = PR.name_rows(fn, recs, batch=5)
-    assert [r["ent"] for r in rows] == sorted(keep) and len({r["id"] for r in rows}) == len(keep)
-    for r in rows:
-        nm = [int(x) for x in w.names[r["ent"]]]
-        assert r["id"] == f"FB-PROBE.name.{r['ent']}" and r["set"] == "FB-PROBE" and r["fam"] == "name"
-        assert r["ce_m"] == pytest.approx(math.log(2), abs=1e-5) and r["ce_l"] == pytest.approx(math.log(4), abs=1e-5)
-        assert r["greedy_m"] == nm[1] and r["greedy_l"] == v1
+    # one record per entity first: any 3-token window of the ids is then one name per entity, so a name read from
+    # the wrong window fails here rather than on the "two names" refusal
+    first = {}
+    for r in recs:
+        first.setdefault(r["ent"], r)
+    assert len(first) == len(keep)
+    check(PR.name_rows(fn, list(first.values()), batch=5))
+    seen.clear()
+    check(PR.name_rows(fn, recs, batch=5))
     want = sorted(x for e in keep for x in ([int(w.names[e][0])], [int(w.names[e][0]), int(w.names[e][1])]))
     assert sorted(seen) == want
 
@@ -405,12 +415,14 @@ def test_splits_by_hand():
         seen.extend(list(p) for p in prompts)
         return hash_fn(prompts)
     rows = PR.splits(fn, recs, pools()["V"], batch=7)
-    assert len(rows) == len(seen) == sum(len(r["qs"]) for r in recs)
+    n2 = sum(len(r["turns"][q["turn"]]["ids"]) == 2 for r in recs for q in r["qs"])
+    assert len(rows) == sum(len(r["qs"]) for r in recs) and len(seen) == len(rows) + n2 and n2
     assert any(len(r["qs"]) > 1 for r in recs)
     by_rec = {}
-    for o, p in zip(rows, seen):
+    for o, p in zip(rows, seen[:len(rows)]):
         by_rec.setdefault(o["id"], []).append((o, p))
     final = {o["id"]: o for o in PR.score(hash_fn, recs, pools()["V"])}
+    earlier_gold_differs = 0
     for rec in recs:
         got = by_rec[rec["id"]]
         assert [o["qi"] for o, _ in got] == list(range(len(rec["qs"])))
@@ -422,14 +434,55 @@ def test_splits_by_hand():
             lp = torch.log_softmax(hash_fn([p])[0], -1)
             assert o["cand_lp"] == pytest.approx([float(lp[c]) for c in rec["cands"]], abs=1e-5)
             assert o["set"] == rec["set"] and o["fam"] == rec["fam"]
+            lc, k = lp[torch.as_tensor(rec["cands"])], rec["cands"].index(q["gold"])
+            top = lc == lc.max()
+            assert o["greedy"] == int(lp.argmax()), (rec["id"], o["qi"])
+            assert o["ce_c"] == pytest.approx(float(-(lc[k] - torch.logsumexp(lc, 0))), abs=1e-5), (rec["id"], o["qi"])
+            assert o["lik"] == float(top[k]) / float(top.sum()), (rec["id"], o["qi"])
+            earlier_gold_differs += o["qi"] < len(rec["qs"]) - 1 and q["gold"] != rec["qs"][-1]["gold"]
         o = got[-1][0]
         f = final[rec["id"]]
         assert (o["lik"], o["ce_c"], o["greedy"]) == (f["lik"], f["ce_c"], f["greedy"]), rec["id"]
-    flat = PR.splits(lambda ps: torch.zeros(len(ps), VOCAB), recs, pools()["V"])
+    assert earlier_gold_differs, "no earlier question has a gold other than its record's final gold"
+    flat =PR.splits(lambda ps: torch.zeros(len(ps), VOCAB), recs, pools()["V"])
     for o, rec in zip(flat, [r for r in recs for _ in r["qs"]]):
         n = len(rec["cands"])
         assert o["lik"] == pytest.approx(1 / n) and o["ce_c"] == pytest.approx(math.log(n), abs=1e-5)
         assert o["cand_lp"] == pytest.approx([-math.log(VOCAB)] * n, abs=1e-5)
+
+
+def mark_fn(prompts):
+    """hash_fn, but at about half the prompts that end in ASST after a system turn the system turn's first token
+    (P's marker y) is the argmax: markers then read True and False across one record's questions."""
+    out = hash_fn(prompts)
+    for i, p in enumerate(prompts):
+        if p[0] == K.SYS and p[-1] == K.ASST and hash(tuple(p)) % 2:
+            out[i, p[1]] = 100.0
+    return out
+
+
+def test_split_markers():
+    """Amendment 1, R1: a split row whose answer turn has 2 tokens (P, " y v") carries "marker", the greedy token at
+    the prompt before y is y (score's rule); other rows carry no marker key."""
+    recs = items()
+    rows = PR.splits(mark_fn, recs, pools()["V"], batch=7)
+    by_rec, mixed = {}, 0
+    for o, (rec, q) in zip(rows, [(r, q) for r in recs for q in r["qs"]]):
+        ans = rec["turns"][q["turn"]]["ids"]
+        if len(ans) != 2:
+            assert "marker" not in o, (rec["id"], o["qi"])
+            continue
+        base = PR.chat_ids(rec["turns"][:q["turn"]]) + [K.ASST]
+        assert o["marker"] == (int(mark_fn([base])[0].argmax()) == ans[0]), (rec["id"], o["qi"])
+        by_rec.setdefault(rec["id"], []).append(o["marker"])
+    assert {m for ms in by_rec.values() for m in ms} == {True, False}
+    assert any(len(set(ms)) == 2 for ms in by_rec.values()), "no record's markers differ across its questions"
+    final = {o["id"]: o for o in PR.score(mark_fn, recs, pools()["V"]) if "marker" in o}
+    assert final and set(final) == set(by_rec)
+    for rec_id, f in final.items():
+        assert by_rec[rec_id][-1] == f["marker"], rec_id
+    ideal = [o for o in PR.splits(ideal_fn, recs, pools()["V"], batch=7) if o["fam"] == "P"]
+    assert len(ideal) == sum(len(ms) for ms in by_rec.values()) and all(o["marker"] for o in ideal)
 
 
 def test_splits_refuse_a_gold_not_once_in_cands():
