@@ -16,6 +16,7 @@ import kcommon as K
 import kconfig as KC
 import kfacts as F
 import k1read as R
+import pools as PL
 import skill as Sk
 import test_k1gate as G
 import test_k1read as T
@@ -246,6 +247,13 @@ def frames_stub(krows, items, lex):
                                 "crossed": {"n": len(items), "lik": None, "gen": None}}}}
 
 
+def frames_lex(krows, items, lex):
+    """frames_stub inside k1, refusing any lex but the pools' own."""
+    if type(lex) is not PL.Lex:
+        raise TypeError(f"frames given {type(lex).__name__}, not the pools' Lex")
+    return frames_stub(krows, items, lex)
+
+
 def a_stub(krows, items, lex):
     return {"K-EVAL-ID": {"A1H_context": {"in": {"n": sum(o["fam"] == "A" for o in krows), "lik": None}}}}
 
@@ -258,7 +266,7 @@ def kx(tmp_path_factory):
     mp.setattr(KC, "CONF", b["conf"])
     mp.setattr(KC, "READINGS", b["k0g"])
     mp.setattr(R, "K1_NOTES", b["notes"])
-    mp.setattr(R.A, "frames", frames_stub)
+    mp.setattr(R.A, "frames", frames_lex)
     mp.setattr(R.A, "a_splits", a_stub)
     yield b
     mp.undo()
@@ -326,6 +334,10 @@ def test_k1_reports_by_hand(kx, red):
     assert fa["FL 203"]["histogram_bits"]["strata"].keys() == {"low"}
     assert (v["drawn"]["min"], v["drawn"]["n_deviations"], fa["FL 201"]["drawn"]["min"]) == (100, 0, 100)
     assert fa["F0 201"]["drawn"] is None
+    per = v["acc_strata"]
+    assert (per["low"]["bio_acc"], per["low"]["qa_train_acc"], per["low"]["qa_held_acc"]) == (0.75, 1.0, 0.0)
+    assert (per["mid"]["bio_acc"], per["mid"]["qa_train_acc"], per["mid"]["qa_held_acc"]) == (1.0, 1.0, 1.0)
+    assert (per["low"]["n_bio"], per["mid"]["n_bio"]) == (4096 * 12, 4096 * 12)
     d = r["fact"]["dilution"]
     assert d["201"]["final"] == {"low": pytest.approx(51), "mid": pytest.approx(30)}
     assert d["201"]["late"]["7344"] == {"low": pytest.approx(6), "mid": pytest.approx(6)}
@@ -399,6 +411,9 @@ def test_k1_outputs_and_no_physics_wording(red):
     assert ("bits on low and mid K0-cap: final 2790000 bits, 0.6975 bits/param (R_cap 0.6000), 7344 3162000 bits, "
             "0.7905 bits/param (R_cap 0.7000)") in tab
     assert "Holm k1n_126_family (K1 notes" in tab and "Holm spec_479_all (SPEC 10" in tab
+    assert re.search(r"\nlate F0 203: step 7344 S \d+ BIO_acc 0\.0000 past region -146 floor pass True, step 7497 S \d+ "
+                     r"BIO_acc 0\.0000 past region 7 floor pass True; ", tab)
+    assert re.search(r"\nlate FH 201: step 7344 ", tab) and not re.search(r"\nlate F[HL] [^\n]*floor pass", tab)
 
 
 def test_k1_rerun_appends_nothing(kx, red, tmp_path, capsys):
@@ -408,6 +423,33 @@ def test_k1_rerun_appends_nothing(kx, red, tmp_path, capsys):
     assert (tmp_path / "o2").is_dir() and sorted(os.listdir(tmp_path / "o2")) == ["results.json", "tables.txt"]
     for x in ("results.json", "tables.txt"):
         assert (tmp_path / "o2" / x).read_bytes() == (red["out"] / x).read_bytes()
+
+
+def test_k1_labels_a_short_draw_and_moved_late_steps(kx, tmp_path):
+    """k1_fh_s201's last log record has drawn 100 bio docs (its sampled entities fall short of E: E29 (a)'s
+    DEVIATION), and its late pair is 7344 and 7630 (off the grid, E34; 7630 the final's step, R7): the K1 line
+    carries the three labels, and no other run's."""
+    def edit(d):
+        recs = [json.loads(x) for x in open(os.path.join(d, "log.jsonl"))]
+        recs[-1]["drawn_fact_bio"] = 100 * 16
+        os.remove(os.path.join(d, "log.jsonl"))
+        open(os.path.join(d, "log.jsonl"), "w").write("".join(json.dumps(r) + "\n" for r in recs))
+        for x in ("k_eval", "k_names"):
+            src = os.path.realpath(os.path.join(d, f"{x}_ckpt_00007497.jsonl"))
+            os.remove(os.path.join(d, f"{x}_ckpt_00007497.jsonl"))
+            os.symlink(src, os.path.join(d, f"{x}_ckpt_00007630.jsonl"))
+    runs = runs_variant(kx, str(tmp_path), "k1_fh_s201", edit)
+    rd = tmp_path / "readings.jsonl"
+    k0line(rd)
+    rc, _ = k1(runs, kx["data"], rd, tmp_path / "out")
+    assert rc == 0
+    r = [json.loads(x) for x in open(rd)][-1]
+    n = r["fact"]["fact"]["FH 201"]["drawn"]["n_deviations"]
+    assert n > 0 and r["fact"]["fact"]["FH 202"]["drawn"]["n_deviations"] == 0
+    assert [x for x in r["labels"] if x.startswith(("k1_", R.DEVIATION))] == [
+        f"{R.DEVIATION}: k1_fh_s201, {n} sampled entities drawn fewer than E times",
+        f"k1_fh_s201: {F.OFF_GRID}", f"k1_fh_s201: {F.FINAL_WEIGHTS}"]
+    assert set(r["fact"]["late"]["FH 201"]["late"]) == {"7344", "7630"}
 
 
 def runs_variant(kx, base, name, edit):

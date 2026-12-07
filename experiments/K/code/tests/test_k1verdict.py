@@ -55,6 +55,7 @@ def test_every_cell_of_the_table(cell):
     assert (r["verdict_raw"]["S_ID"], r["verdict_raw"]["S_ID_S"]) == cell
     assert r["verdict"] == EXPECT[cell] and r["manip"]["LOADED_FH"] and r["manip"]["floor_failed"] == []
     assert r["labels"][:2] == ["K0-cap PARTIAL", "LOADED(FH) term: relative 0.6 x R_cap"]
+    assert (r["monotone"] is None) == (EXPECT[cell] != "CROWD-OUT")
 
 
 def test_not_loaded_overrides_a_lower():
@@ -231,3 +232,18 @@ def test_k1_loaded_at_equality():
     v = vals("LOWER", "LOWER", fh_bits=(thr * 2 ** 22, 0.0), f0_bits=(0.0, 0.0))
     m = R.decide(v, {"R_cap": 0.5, "label": "PARTIAL"}, {"FH": 2 ** 22, "FL": 4_000_000})["manip"]
     assert m["thr"] == thr and m["seeds"]["202"]["x_FH"] == thr and m["LOADED_FH"]
+
+
+def test_lang_cost_reads_a_diverged_fh_seed_as_worst():
+    """E22 with FH seed 202 diverged: its bpb difference reads +inf (the worst), so with FH 0.001 over F0 at 201 and
+    203 the cost reads worse on both classes."""
+    v = vals("LOWER", "LOWER")
+    for i, s in enumerate(SEEDS):
+        v["F0"][s]["bpb"] = {"CHAT": 1.15 + i / 100, "PROSE": 1.38}
+        v["FH"][s]["bpb"] = {"CHAT": 1.151 + i / 100, "PROSE": 1.381}
+    v["FH"][202] = None
+    e3 = {n: {"df": 7, "SD_d_rel": 0.0024} for n in ("F(CHAT)", "F(PROSE)")}
+    c = R.lang_cost(v, e3)
+    for n in ("F(CHAT)", "F(PROSE)"):
+        assert c[n]["d"][202] == math.inf and c[n]["d"][201] == pytest.approx(0.001)
+        assert c[n]["worse"] is True and c[n]["labels"] == ["GENERAL-LANGUAGE COST"]

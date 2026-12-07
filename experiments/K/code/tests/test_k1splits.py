@@ -202,6 +202,17 @@ def test_frames_matched_vs_crossed():
     assert f[S]["R"]["matched"]["n"] == 2 and set(f) == {ID, S}
 
 
+def test_frames_read_the_final_question():
+    """F0 a0 V1 | a0 F0 M0 L0 ? -> V1 (O5_3 reads V1: matched) | F0 a1 V3 | a0 F0 M0 L0 ? -> V1 (O5_3 now reads V3):
+    the item is crossed, by its final question."""
+    rec = item(ID, "X.i1", "U", [(full(0, 0, 1), OK), (ask1(0, 0), [V[1]]), (full(0, 1, 3), OK), (ask1(0, 0), [V[1]])],
+               [V[1], V[3], V[5], K.NONE])
+    st, qs, _ = O.parse(rec, lex())
+    assert [O.answers(st, q, O.prompt_of(rec, q["turn"]), lex())["O5_3"] for q in qs] == [V[1], V[3]]
+    f = A.frames([krow(rec, 1.0, gen=False)], [rec], lex())
+    assert f[ID]["U"]["crossed"]["n"] == 1 and f[ID]["U"]["matched"]["n"] == 0
+
+
 def test_a_splits_by_hand():
     items, _, kr = world()
     a = A.a_splits(kr, items, lex())
@@ -328,3 +339,12 @@ def test_split_reports_and_lines(tmp_path):
     assert "frames k1_fh_s201 K-EVAL-ID U: matched LIK None GEN None (n 0), crossed LIK 1.0000 GEN 0.0000 (n 1)" in L
     assert ("earlier questions k1_fh_s201 K-EVAL-ID: P LIK 0.3333 CE_C 1.5000 (n 3), R LIK 0.0000 CE_C 2.0000 (n 1)"
             in L)
+
+
+def test_split_reports_name_the_run(tmp_path):
+    """A reader's refusal inside split_reports names the run (nine runs share one K1 line)."""
+    items, sp, kr = world()
+    lx = lex()
+    for path, k in ((None, kr + kr[:1]), (split_file(tmp_path, sp + sp[:1]), kr)):
+        msg = raised(R.split_reports, path, k, items, lx, WS, ISHA, "k1_fl_s202")
+        assert msg.startswith("ValueError: k1_fl_s202: ") and "twice" in msg, msg

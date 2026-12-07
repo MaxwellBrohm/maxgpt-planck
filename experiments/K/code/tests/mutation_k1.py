@@ -7,8 +7,8 @@ lane C's, mutation_k1c.py, R6) and the rulings' (R2, R11) and each refusal's own
 (m7_*) and the rulings' (R2, R10, E10, E12 (b3), E20, E21, E22, E23) and each refusal's own. WP9's readers:
 analyze_k.py's split reports and k1read.py's place for them, the spec's 3 (m9_*) and the rulings' (R1, R4) and each
 refusal's own (the scorer's m9_* are lane B's, mutation_k1b.py). WP11: k1read.py fixed and registry (m11_*), the
-spec's 2 and each claim and refusal's own. Fix round 1 (f1_*): each claim the stage 2 verifiers found unpinned, and
-each fix's own.
+spec's 2 and each claim and refusal's own. Fix round 1 (f1_*) and fix round 2 (r2_*): each claim the stage 2
+verifiers found unpinned, and each fix's own.
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -574,10 +574,11 @@ M = [
      'tot.update({st: tot_of(v["S_low"] + v["S_mid"], p_used["FH"]) for st, x in v["late"].items()})', [KK],
      "E28: FH's late totals read at the final"),
     ("f1_frames_need_splits", "k1read.py",
-     '    out = {"present": path is not None, "frames": A.frames(krows, items, lex),\n'
-     '           "a_splits": A.a_splits(krows, items, lex)}\n    if path is None:\n        return out\n',
+     '    out = {"present": path is not None, "frames": named(A.frames, krows, items, lex),\n'
+     '           "a_splits": named(A.a_splits, krows, items, lex)}\n    if path is None:\n        return out\n',
      '    out = {"present": path is not None}\n    if path is None:\n        return out\n'
-     '    out.update(frames=A.frames(krows, items, lex), a_splits=A.a_splits(krows, items, lex))\n', [KS, KK],
+     '    out.update(frames=named(A.frames, krows, items, lex), a_splits=named(A.a_splits, krows, items, lex))\n',
+     [KS, KK],
      "frames and A splits lost with the splits file"),
     ("f1_absent_untabled", "k1read.py", '            L.append(f"splits {run}: no k_splits.jsonl")\n',
      '            L.append(f"splits {run}: no k_splits.jsonl")\n            continue\n', [KS],
@@ -600,6 +601,50 @@ M = [
      "a question without a split row"),
     ("f1_queue_code_after", "k1read.py", "0 <= (\n        t0 - datetime", "-120 <= (\n        t0 - datetime", [KR11],
      "a code list written after the queue start taken"),
+    # Fix round 2 (r2_*): each claim the round 2 verifiers found unpinned, and each fix's own
+    ("r2_k1_deviation_off", "k1read.py", '        if v["drawn"] and v["drawn"]["deviations"]:\n', "        if False:\n",
+     [KK], "K1 never labels a DEVIATION (E29 (a))"),
+    ("r2_k1_late_labels_off", "k1read.py", '        rec["labels"] += [f"{name}: {x}" for x in v["late_labels"]]\n', "",
+     [KK], "K1 drops the runs' late labels (E34, R7)"),
+    ("r2_bpb_higher_better", "k1read.py",
+     '{s: None if vals["F0"][s] is None else vals["F0"][s]["bpb"][key] for s in SEEDS},\n                     '
+     'higher_better=False)',
+     '{s: None if vals["F0"][s] is None else vals["F0"][s]["bpb"][key] for s in SEEDS},\n                     '
+     'higher_better=True)', [KV], "a diverged FH seed's bpb read as the best value"),
+    ("r2_frames_first_q", "analyze_k.py", "        q = qs[-1]\n        hit = O.answers",
+     "        q = qs[0]\n        hit = O.answers", [KS], "frames read the first question, not the final"),
+    ("r2_fb_item_file_unchecked", "k1read.py", '    if shas["data/evals/fb_probe.jsonl"] != want:\n', "    if False:\n",
+     [KG], "a gate reads an evals/fb_probe.jsonl that is not the manifest's"),
+    ("r2_on_file_two_ok", "k1read.py", "    if len(have) > 1:\n", "    if False:\n", [KG],
+     "two lines of one gate run on file accepted"),
+    ("r2_cap_log_undigested", "k1read.py",
+     '        files[f"run/{CAP_RUN}/log.jsonl"] = os.path.join(run_dir, "log.jsonl")\n', "", [KR],
+     "K0-cap's log.jsonl outside its inputs digest"),
+    ("r2_k1b_names_undigested", "k1read.py", '(("k_eval", "k_names") if names else ("k_eval",))', '("k_eval",)', [KG],
+     "K1-b's k_names files outside its inputs digest"),
+    ("r2_acc_strata_low", "k1read.py", 'o["block"] in F.SAMPLE[h][1]), world)', 'o["block"] in F.SAMPLE["low"][1]), world)',
+     [KK], "every stratum's accuracies read from low's blocks"),
+    ("r2_monotone_any_crowd", "k1read.py", '    if word == "CROWD-OUT":\n', "    if word in CROWD:\n", [KV],
+     "E20's monotone statement under CROWD-OUT (TRAINED NAMES) too"),
+    ("r2_pos_per_set", "kfacts.py", '        blk = r.get("block", "")\n', '        blk = ""\n', [KF],
+     "item_index ranks entities per set, not per (set, block)"),
+    ("r2_paired_unequal_ok", "kfacts.py", "        if not ka or ka != sorted(k[1:] for k in x if k[0] == b):\n",
+     "        if not ka:\n", [KF], "paired_diff's key-for-key refusal"),
+    ("r2_paired_rows_unchecked", "kfacts.py", "            if len(va) != 2 or len(vb) != 2:\n", "            if False:\n",
+     [KF], "paired_diff's 2-row refusal"),
+    ("r2_set_no_file_unrefused", "kfacts.py", "        if f not in man:\n", "        if False:\n", [KF],
+     "item_shas' refusal of a set with no file in the manifest"),
+    ("r2_acc_empty_zero", "kfacts.py", 'f"{g}_acc": right / n if n else None', 'f"{g}_acc": right / max(n, 1)', [KF],
+     "an empty accuracy group reads 0, not None"),
+    ("r2_late_floor_untabled", "k1read.py",
+     "                                               + (f\" floor pass {x['floor_pass_if_read_here']}\"\n"
+     "                                                  if \"floor_pass_if_read_here\" in x else \"\")\n", "", [KK],
+     "tables.txt without F0's late floor result"),
+    ("r2_late_floor_every_arm", "k1read.py", "if \"floor_pass_if_read_here\" in x else \"\")",
+     "if \"floor_pass_if_read_here\" in x else \" floor pass None\")", [KK], "a floor result printed for FH and FL"),
+    ("r2_splits_unnamed", "k1read.py", '            raise ValueError(f"{where}: {e}") from None\n', "            raise\n",
+     [KS], "a WP9 reader's refusal inside k1 does not name the run"),
+    ("r2_k1_lex_none", "k1read.py", '"lex": P.Lex(P.get())', '"lex": None', [KK], "k1 hands the readers no lex"),
 ]
 
 

@@ -869,9 +869,14 @@ def queue_hours(runs_dir: str) -> dict:
 
 def split_reports(path: str | None, krows: list, items: list, lex, wsha: str, shas: dict, where: str) -> dict:
     """WP9's readers on one run's final K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (frames, a_splits: always) and on its
-    k_splits.jsonl (path None: no file, "present" false)."""
-    out = {"present": path is not None, "frames": A.frames(krows, items, lex),
-           "a_splits": A.a_splits(krows, items, lex)}
+    k_splits.jsonl (path None: no file, "present" false). A reader's refusal is re-raised naming the run."""
+    def named(fn, *a):
+        try:
+            return fn(*a)
+        except ValueError as e:
+            raise ValueError(f"{where}: {e}") from None
+    out = {"present": path is not None, "frames": named(A.frames, krows, items, lex),
+           "a_splits": named(A.a_splits, krows, items, lex)}
     if path is None:
         return out
     rows = K.read_jsonl(path)
@@ -881,8 +886,8 @@ def split_reports(path: str | None, krows: list, items: list, lex, wsha: str, sh
     if foreign:
         raise ValueError(f"{where}: split rows of {', '.join(foreign)} were scored on another item file than "
                          "k_eval.jsonl's")
-    out.update(join=A.split_join(rows, krows, items), wrong_picks=A.wrong_picks(rows, items, lex, krows),
-               p_by_distance=A.p_by_distance(rows, items), earlier=A.earlier(rows))
+    out.update(join=named(A.split_join, rows, krows, items), wrong_picks=named(A.wrong_picks, rows, items, lex, krows),
+               p_by_distance=named(A.p_by_distance, rows, items), earlier=named(A.earlier, rows))
     return out
 
 
@@ -1260,6 +1265,8 @@ def render(rec: dict) -> str:
     for key, v in rec["fact"]["late"].items():
         L.append(f"late {key}: " + ", ".join(f"step {st} S {_f(x['S_low'] + x['S_mid'], 0)} BIO_acc "
                                                f"{_f(x['bio_acc'])} past region {x['steps_past_region']}"
+                                               + (f" floor pass {x['floor_pass_if_read_here']}"
+                                                  if "floor_pass_if_read_here" in x else "")
                                                for st, x in v["late"].items())
                  + f"; final past region {v['final_steps_past_region']}; tail FACT share {v['tail_fact_share']}; "
                    f"{v['late_label'] or 'on grid'}")

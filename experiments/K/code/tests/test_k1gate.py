@@ -248,6 +248,8 @@ def test_k1b_loaded_absolute_by_hand(gx, tmp_path, capsys):
     assert r["labels"] == [] and r["weights_sha256"] == WSHA["final"]
     assert r["item_sha256"] == {"FB-PROBE": gx["isha"]["fb_probe"]}
     assert "readings/K0-cap" in r["input_files"] and "root/data/k/FH/fact_bio/fact_bio-00000.bin" in r["input_files"]
+    assert {f"run/k1_fh_s201/k_names{t}.jsonl" for t in ("", "_ckpt_00007344", "_ckpt_00007497")} <= set(
+        r["input_files"])
     before = rd.read_text()
     rc, out = gate("k1b", gx["runs"], gx["roots"][2518], rd, capsys=capsys)
     assert rc == 0 and "already on file (same inputs)" in out.out and rd.read_text() == before
@@ -505,3 +507,42 @@ def test_main_wraps_gate_errors(gx, tmp_path, capsys):
     except Exception as e:
         pytest.fail(f"main let {e!r} out")
     assert rc == 2 and "k1read gate refused: IsADirectoryError" in out.err
+
+
+def test_two_lines_of_one_run_on_file_are_refused(gx, tmp_path, capsys):
+    """A second K1-b line of k1_fh_s201, or a second floor line of k1_f0_s201, on file: exit 2, nothing appended."""
+    rd = tmp_path / "readings.jsonl"
+    k0cap(rd, 0.80)
+    assert gate("k1b", gx["runs"], gx["roots"][2518], rd, capsys=capsys)[0] == 0
+    assert gate("floor", gx["runs"], gx["roots"][2518], rd, "k1_f0_s201", capsys)[0] == 0
+    for kind, run, line in (("k1b", None, lines(rd, "K1-b")[0]), ("floor", "k1_f0_s201", lines(rd, "K1-F0-floor")[0])):
+        with open(rd, "a") as fh:
+            fh.write(json.dumps(line) + "\n")
+        before = rd.read_text()
+        rc, out = gate(kind, gx["runs"], gx["roots"][2518], rd, run, capsys)
+        assert rc == 2 and f"2 {line['reading']} lines of {line['run']} on file: a person decides" in out.err, out.err
+        assert rd.read_text() == before
+
+
+def test_an_fb_probe_item_file_not_the_manifests_is_refused(gx, tmp_path, capsys):
+    """evals/fb_probe.jsonl with one more (blank) line than the manifest's file: the rows read the same, the file's
+    sha256 differs; gate k1b and gate floor refuse it (exit 2), nothing appended."""
+    src = gx["roots"][2518]
+    d = os.path.join(str(tmp_path), "planck", "data", "k")
+    os.makedirs(os.path.join(d, "evals"))
+    for e in os.listdir(src):
+        if e != "evals":
+            os.symlink(os.path.join(src, e), os.path.join(d, e))
+    for e in os.listdir(os.path.join(src, "evals")):
+        if e != "fb_probe.jsonl":
+            os.symlink(os.path.join(src, "evals", e), os.path.join(d, "evals", e))
+    shutil.copy(os.path.join(src, "evals", "fb_probe.jsonl"), os.path.join(d, "evals", "fb_probe.jsonl"))
+    with open(os.path.join(d, "evals", "fb_probe.jsonl"), "a") as fh:
+        fh.write("\n")
+    os.symlink(os.path.join(os.path.dirname(src), "shards"), os.path.join(os.path.dirname(d), "shards"))
+    for kind, run in (("k1b", None), ("floor", "k1_f0_s201")):
+        rd = tmp_path / f"{kind}.jsonl"
+        k0cap(rd, 0.80)
+        rc, out = gate(kind, gx["runs"], d, rd, run, capsys)
+        assert rc == 2 and "evals/fb_probe.jsonl is not the manifest's file" in out.err, (kind, out.err)
+        assert lines(rd, "K1-b") == lines(rd, "K1-F0-floor") == []

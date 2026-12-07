@@ -278,6 +278,7 @@ def test_cap_calibrated_by_hand(fx, read_a):
                                                                                  ["low_held", "cap_held"]])
     assert pc["se"] == pytest.approx(0.0, abs=1e-12)
     assert len(r["inputs"]) == 64 and "run/k0cap_s200/k_names_ckpt_00007344.jsonl" in r["input_files"]
+    assert "run/k0cap_s200/log.jsonl" in r["input_files"]
 
 
 def test_cap_rerun_appends_nothing(read_a, capsys):

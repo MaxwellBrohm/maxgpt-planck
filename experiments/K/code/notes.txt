@@ -6220,7 +6220,8 @@ K0-cap is launched; no rule, threshold, seed, budget or registered number change
        of the close-out claims killed 20; gen.py evals full and small at the merge and at 53c9ff2 exit 0 with the
        hashes above.
   STAGE 2, one chain on k-fix (b6c4c91, 1b5437e, aad79b1, 31bbaef, 9a5342e and this block's commit); every mutant
-     in tests/mutation_k1.py, the tallies the builders reported with a green --baseline beside each:
+     in tests/mutation_k1.py, the tallies the builders reported with a green --baseline beside each (a test count
+     here counts test functions; a parametrized function counts once, so WP6's commit says 21 for its 17):
      WP4 kfacts.py: strata low, mid, cap and their samples; the join on (set, id) with block and position (R4: a key
        seen twice refused); value_bits per stratum with the pooled figure beside (E4), latent by key; name_bits;
        accuracies; rows_touched and P_used (E7 (a); tied embeddings only); drawn_exposures against the recomputed
@@ -6272,6 +6273,24 @@ K0-cap is launched; no rule, threshold, seed, budget or registered number change
        pytest.fail; m4_region_gt had died on an exception in a new test, so test_kfacts.py's order moved and its 51
        mutants ran again: --baseline exit 0 (318 s), killed 51 of 51, each on an assertion. All 954 targets of the
        9 lists occur exactly once, no name repeats. Not built here, for the parent: see NOT BUILT.
+     FIX ROUND 2 (the stage 2 verifiers' rule lens and tests lens on 2522d4b, 1 + 8 MEDIUM, 4 + 5 LOW, no HIGH):
+       tables.txt's late line prints F0's late floor result ("floor pass") beside its late BIO_acc, FH and FL none;
+       a WP9 reader's refusal inside k1 (split_reports) names the run. New tests: K1's DEVIATION label and a run's
+       late labels on the K1 line (one run drawn short, its late pair 7344 and 7630: E29 (a), E34, R7; the label
+       "LATE STEPS MOVED BY A PAUSE" also attaches to a pair moved by a STOP at the last step, as R7 asks, with
+       "A LATE CHECKPOINT IS THE FINAL'S WEIGHTS" beside it naming that case); GENERAL-LANGUAGE COST with a
+       diverged FH seed (+inf, the worst); frames by the final question (an item matched at its first question,
+       crossed at its final); the gates' refusal of an evals/fb_probe.jsonl that is not the manifest's (k1b and
+       floor); two lines of one gate run on file; K0-cap's log.jsonl and K1-b's k_names files in the inputs
+       digest; K1's per-stratum accuracies; E20's monotone statement under CROWD-OUT only, cell by cell; k1 hands
+       the readers the pools' lex; accuracies' None on an empty group; paired_diff's 2-row refusal; and three
+       refusals (paired_diff's key for key, item_shas' set without a file, item_index's rank per (set, block))
+       now die on their own assertions, not on a KeyError or an earlier test (test_kfacts.py's join test moved
+       first). The real frames and A splits still do not run inside k1 on the synthetic tree (its items carry no
+       turns): split_reports with the real readers on real-pool items is test_k1splits.py's. 19 new mutants
+       (r2_*), 1 retargeted (f1_frames_need_splits); r2_* alone: --baseline exit 0 (316 s), killed 19 of 19, each
+       on a test assertion. mutation_k1.py whole (263): --baseline exit 0 (320 s), killed 263, SURVIVED 0,
+       INVALID 0, each on a test assertion, pytest.fail or DID NOT RAISE.
   WP11, THE RECORD:
      k1read.py fixed --data DATA_ROOT, in a checkout with no change under harness, data_prep or experiments/K/code,
        prints K1 notes' FIXED block but the K0-cap label: the code commit; per directory the count and digest of
@@ -6347,7 +6366,11 @@ K0-cap is launched; no rule, threshold, seed, budget or registered number change
      (E11 (a): which F0 late checkpoint is the floor when an arm's late steps differ from F0's), K0-cap's and
      K1-b's late results and F0's late floor result being printed; whether the FIXED block lists check.json's
      every oracle, balance rate and purity count (K1 notes' FIXED list) or cites the file by sha256 with its
-     ceilings, as built (the build spec's "acceptance summary").
+     ceilings, as built (the build spec's "acceptance summary"); whether K1-X also needs LOADED(FH) when F0's
+     floor fails (E21 read literally fires on that INCONCLUSIVE with dbar <= -0.015 although FH may not be
+     loaded; the floor gate has already stopped the queue for a person). Until the first is ruled, the prepared
+     patch's E11 sentence ("printed beside every fact reading, with the label and LOADED result each would give")
+     holds for K0-cap, K1-b and the floor gate, not for k1, which prints late S, BIO_acc and F0's late floor only.
   OWED BY THE PARENT (part D): the K suite on an export of the index and the mutation lists whole; kconfig.py k1
      --evals on the new root; the dated notes (the patch prepared beside this build, applied before K0-cap); the
      FIXED block from k1read.py fixed; on the PC gen.py evals to scratch, the two files installed, gen.py check;

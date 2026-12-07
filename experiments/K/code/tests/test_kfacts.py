@@ -43,10 +43,37 @@ def fb(blocks=BLOCKS, qa=True):
     return items, rows
 
 
+def raised(fn, *a) -> str:
+    try:
+        fn(*a)
+    except Exception as e:                          # the refusal's text, so another error fails the test's assert
+        return f"{type(e).__name__}: {e}"
+    return "not refused"
+
 @pytest.fixture(scope="module")
 def bio():
     items, rows = fb()
     return [o for o in F.join(rows, items) if o["fam"] == "bio"]
+
+
+def test_join_on_set_and_id():
+    items = [{"set": "FB-PROBE", "id": "x", "ent": 7, "block": "low_qa"},
+             {"set": "FB-PROBE", "id": "y", "ent": 3, "block": "low_qa"},
+             {"set": "FB-PROBE", "id": "z", "ent": 7, "block": "low_qa"},
+             {"set": "FB-PROBE-CAP", "id": "x", "ent": 70_000, "block": "cap_qa"}]
+    rows = [{"set": it["set"], "id": it["id"], "v": n} for n, it in enumerate(items)]
+    j = F.join(rows[::-1], items)
+    assert [(o["set"], o["id"], o["block"], o["pos"], o["v"]) for o in j] == [
+        ("FB-PROBE-CAP", "x", "cap_qa", 0, 3), ("FB-PROBE", "z", "low_qa", 0, 2), ("FB-PROBE", "y", "low_qa", 1, 1),
+        ("FB-PROBE", "x", "low_qa", 0, 0)]
+    with pytest.raises(ValueError, match="twice"):
+        F.join(rows + rows[:1], items)
+    with pytest.raises(ValueError, match="matches no item"):
+        F.join(rows + [{"set": "K-DEV", "id": "x"}], items)
+    with pytest.raises(ValueError, match=r"item \('FB-PROBE', 'z'\) has no row"):
+        F.join(rows[:2] + rows[3:], items)
+    with pytest.raises(ValueError, match="twice"):
+        F.join(rows, items + items[:1])
 
 
 def test_value_bits_by_hand(bio):
@@ -134,26 +161,6 @@ def test_name_bits_by_hand():
         F.name_bits([{**rows[0], "ent": K.N_HIGH}], ("low",))
 
 
-def test_join_on_set_and_id():
-    items = [{"set": "FB-PROBE", "id": "x", "ent": 7, "block": "low_qa"},
-             {"set": "FB-PROBE", "id": "y", "ent": 3, "block": "low_qa"},
-             {"set": "FB-PROBE", "id": "z", "ent": 7, "block": "low_qa"},
-             {"set": "FB-PROBE-CAP", "id": "x", "ent": 70_000, "block": "cap_qa"}]
-    rows = [{"set": it["set"], "id": it["id"], "v": n} for n, it in enumerate(items)]
-    j = F.join(rows[::-1], items)
-    assert [(o["set"], o["id"], o["block"], o["pos"], o["v"]) for o in j] == [
-        ("FB-PROBE-CAP", "x", "cap_qa", 0, 3), ("FB-PROBE", "z", "low_qa", 0, 2), ("FB-PROBE", "y", "low_qa", 1, 1),
-        ("FB-PROBE", "x", "low_qa", 0, 0)]
-    with pytest.raises(ValueError, match="twice"):
-        F.join(rows + rows[:1], items)
-    with pytest.raises(ValueError, match="matches no item"):
-        F.join(rows + [{"set": "K-DEV", "id": "x"}], items)
-    with pytest.raises(ValueError, match=r"item \('FB-PROBE', 'z'\) has no row"):
-        F.join(rows[:2] + rows[3:], items)
-    with pytest.raises(ValueError, match="twice"):
-        F.join(rows, items + items[:1])
-
-
 def test_accuracies_by_hand():
     w = Wd.World(None, None, None, np.array([True, False, True]))
     rows = [{"fam": "bio", "ent": 0, "greedy": 1, "gold": 1, "gen": True},
@@ -166,6 +173,9 @@ def test_accuracies_by_hand():
     assert (a["bio_acc"], a["bio_gen"], a["n_bio"]) == (0.5, 0.5, 2)
     assert (a["qa_train_acc"], a["qa_train_gen"], a["n_qa_train"]) == (0.5, 0.0, 2)
     assert (a["qa_held_acc"], a["qa_held_gen"], a["n_qa_held"]) == (1.0, 1.0, 1)
+    e = F.accuracies(rows[-1:], w)
+    assert e == {f"{g}_{x}": None for g in ("bio", "qa_train", "qa_held") for x in ("acc", "gen")} | {
+        "n_bio": 0, "n_qa_train": 0, "n_qa_held": 0}
 
 
 def test_paired_diff_over_matched_keys():
@@ -180,8 +190,11 @@ def test_paired_diff_over_matched_keys():
                      "ce_full": (p + (it["block"] == "cap_qa")) * LN2})
     d = F.paired_diff(F.join(rows, items), [("low_qa", "cap_qa")])
     assert d["n"] == 4 * 6 and d["diff"] == pytest.approx(1.0) and d["se"] == pytest.approx(0.0, abs=1e-12)
-    with pytest.raises(ValueError, match="do not pair key for key"):
-        F.paired_diff(F.join(rows, items), [("low_qa", "high")])
+    assert raised(F.paired_diff, F.join(rows, items), [("low_qa", "high")]) == (
+        "ValueError: : blocks low_qa and high do not pair key for key")
+    one = F.join(rows, items)[1:]
+    assert raised(F.paired_diff, one, [("low_qa", "cap_qa")]) == (
+        "ValueError: : key (0, 0) of low_qa or cap_qa has not 2 BIO rows")
 
 
 def test_paired_se_by_hand():
@@ -255,8 +268,8 @@ def test_item_shas(tmp_path):
         F.item_shas(rows + [{"set": "FB-PROBE", "item_sha256": "c" * 64}], str(tmp_path))
     with pytest.raises(ValueError, match="not the manifest's"):
         F.item_shas([{"set": "OOD-DFAR", "item_sha256": "a" * 64}], str(tmp_path))
-    with pytest.raises(ValueError, match="no file in the evals manifest"):
-        F.item_shas([{"set": "K-DEV", "item_sha256": "a" * 64}], str(tmp_path))
+    assert raised(F.item_shas, [{"set": "K-DEV", "item_sha256": "a" * 64}], str(tmp_path)) == (
+        "ValueError: : set K-DEV has no file in the evals manifest")
 
 
 def test_rows_touched_on_a_tiny_root(tmp_path):
