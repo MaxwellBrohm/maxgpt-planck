@@ -6341,16 +6341,23 @@ registered number changed).
        A late FH reading between FL's 0.10 and the final's threshold reads not loaded (x_FH 0.20 under 0.36), so
        the late LOADED is not read on FL's threshold (round 7 pins the final's); F0's late floor stays printed
        beside an arm that is diverged or has no late pair; the acceptance fixture's purity keys are in the train
-       split's order (unsorted), so the sorted print is pinned. 3 new mutants (r6_*); mutation_k1.py holds 321. NOT BUILT's kcuda sentence now
-       states R18. On an export: test_k1verdict 37 passed, test_k1record 17; the r6_* alone and the verifier's own
-       three survivors on its list: each killed 3 of 3 on an assertion. mutation_k1.py not run whole (part D).
+       split's order (unsorted), so the sorted print is pinned. 3 new mutants (r6_*); mutation_k1.py holds 321.
+       NOT BUILT's kcuda sentence now states R18. On an export: test_k1verdict 37 passed, test_k1record 17; the
+       r6_* alone and the verifier's own three survivors on its list: each killed 3 of 3 on an assertion.
+       mutation_k1.py not run whole (part D).
      ROUND 7 (the round 6 verifier on 5522f78, 1 MEDIUM, 1 LOW, no HIGH; fixed by the parent session): tests only.
        Round 6's one point showed that FH's late threshold is not FL's 0.10, not that it is the final's. FH's late
        LOADED is now read at x_FH 0.20, 0.40 and 0.50 at both positions under PARTIAL (threshold 0.36) and under
-       CALIBRATED (0.50, where x equal to the threshold reads loaded), which pins the final's threshold and its >=.
+       CALIBRATED (0.50, where x equal to the threshold reads loaded), at seed 202 only (round 8 reads every seed).
        The purity fixture's comment names the train split's order (the eval splits write other keys). 4 new
        mutants (r7_*); mutation_k1.py holds 325. On an export: test_k1verdict 37 passed, test_k1record 17; the
        r7_* alone killed 4 of 4 and the round 6 verifier's own list killed 12 of 12, each on an assertion.
+     ROUND 8 (the round 7 verifier on ba48ec3, 2 MEDIUM, 1 LOW, no HIGH; fixed by the parent session): tests only,
+       with the verifier's own block. FH's and FL's late LOADED are read at every seed and both positions exactly
+       at and 0.01 under the final's threshold (PARTIAL 0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR, which
+       pins the threshold, its >= and P_used per seed. 8 new mutants (r8_*); mutation_k1.py holds 333. On an
+       export: test_k1verdict 37 passed, test_k1record 17; the r8_* alone and the round 7 verifier's own list each
+       killed 8 of 8 on an assertion.
   WP11, THE RECORD:
      k1read.py fixed --data DATA_ROOT --mutants FILE, in a checkout with no change under harness, data_prep or
        experiments/K/code,

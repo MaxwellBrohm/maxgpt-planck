@@ -282,7 +282,9 @@ def test_late_manipulation_by_hand():
     """R12: at each late position F0's floor of the same seed at the same position (earlier with earlier), the final's
     P_used and thresholds: FH earlier (2,200,000 - 200,000) / 5,000,000 = 0.40 >= 0.36, later (400,000 - 300,000) /
     5,000,000 = 0.02; FL earlier (600,000 - 100,000) / 4,000,000 = 0.125 >= 0.10 (under FH's 0.36), later
-    (160,000 - 150,000) / 4,000,000. FL's later step 7550 is not F0's 7497: labelled, on the line and in its labels."""
+    (160,000 - 150,000) / 4,000,000. FL's later step 7550 is not F0's 7497: labelled, on the line and in its labels.
+    Last block: both arms at every seed and both positions, exactly at and 0.01 under the final's threshold (PARTIAL
+    0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR: the threshold, its >= and P_used per seed."""
     r = R.decide(with_late(vals("LOWER", "LOWER")), K0_PARTIAL, P_LATE)
     e, la = r["manip"]["seeds"]["202"]["late"]["earlier"], r["manip"]["seeds"]["202"]["late"]["later"]
     assert e["steps"] == {"F0": 7344, "FH": 7344, "FL": 7344} and la["steps"] == {"F0": 7497, "FH": 7497, "FL": 7550}
@@ -305,7 +307,7 @@ def test_late_manipulation_by_hand():
     ml = mid["seeds"]["202"]["late"]["later"]     # FH between FL's 0.10 and its own threshold: the final's, not FL's
     assert ml["x_FH"] == pytest.approx(0.20) and R.FL_THR < 0.20 < mid["thr"]
     assert ml["loaded_if_read_here"]["FH"] is False
-    cal = {"R_cap": 0.60, "label": "CALIBRATED"}      # the final's threshold itself, and its >=, at both positions
+    cal = {"R_cap": 0.60, "label": "CALIBRATED"}      # seed 202 at 0.20, 0.40 and 0.50 under both labels
     for k0, thr, want in ((K0_PARTIAL, 0.36, (False, True, True)), (cal, 0.50, (False, False, True))):
         for d, w in zip((1_000_000, 2_000_000, 2_500_000), want):     # x_FH 0.20, 0.40, 0.50 on seed 202
             lt = {**LATE, "FH": ((7344, 200_000 + d, 0), (7497, 300_000 + d, 0))}
@@ -314,6 +316,24 @@ def test_late_manipulation_by_hand():
             for pos in R.LATE_POS:
                 q = mm["seeds"]["202"]["late"][pos]
                 assert (q["x_FH"], q["loaded_if_read_here"]["FH"]) == (pytest.approx(d / 5_000_000), w), (thr, d, pos)
+    und = {"R_cap": 0.40, "label": "UNDER-LOADS"}
+    for k0 in (K0_PARTIAL, cal, und):     # exactly at, then 0.01 under, each threshold: every seed, both positions
+        thr = R.thr_of(k0["R_cap"], k0["label"])["thr"]
+        for dx in (0.0, -0.01):
+            g, f = round((thr + dx) * 5_000_000), round((R.FL_THR + dx) * 4_000_000)
+            v = with_late(vals("LOWER", "LOWER"), {
+                "F0": LATE["F0"], "FH": ((7344, 200_000 + g, 0), (7497, 300_000 + g, 0)),
+                "FL": ((7344, 100_000 + f, 0), (7497, 150_000 + f, 0))})
+            for a in ("FH", "FL"):
+                for x in v[a][201]["late"].values():
+                    x["S_low"] += 50_000      # F0 201's floor is 50,000 higher: the same x at every seed
+            mm = R.decide(v, k0, P_LATE)["manip"]
+            assert mm["thr"] == thr
+            for sd in SEEDS:
+                for pos in R.LATE_POS:
+                    q = mm["seeds"][str(sd)]["late"][pos]
+                    assert (q["x_FH"], q["x_FL"], q["loaded_if_read_here"]) == (
+                        g / 5_000_000, f / 4_000_000, {"FH": dx == 0, "FL": dx == 0}), (k0["label"], dx, sd, pos)
 
 
 def strip_late(r):

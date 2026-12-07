@@ -13,6 +13,7 @@ and the round 3 findings.
 Fix round 5 (r5_): the round 4 verifier's survivors (R12's reasons, R14's tally lines and balance tuples, R16).
 Fix round 6 (r6_): the round 5 verifier's survivors (R12's late threshold and late floor, R14's sorted purity).
 Fix round 7 (r7_): the round 6 verifier's survivors (R12: FH's late LOADED on the final's threshold and its >=).
+Fix round 8 (r8_): the round 7 verifier's survivors (R12: both arms' late thresholds, >= and P_used at every seed).
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -806,6 +807,35 @@ M = [
     ("r7_late_fh_strict", "k1read.py", '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a\n',
      '                r["loaded_if_read_here"][a] = (r[f"x_{a}"] > thr_a) if a == "FH" else (r[f"x_{a}"] >= thr_a)\n',
      [KV], "R12: FH's late comparison strict at the boundary"),
+    # Fix round 8 (r8_): the round 7 verifier's survivors: the late thresholds per seed, position, label and arm
+    ("r8_fh_thr_seed203_earlier", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, thr if i or s != 203 else thr + 0.05), ("FL", ("low",), FL_THR)',
+     [KV], "R12: FH's late threshold 0.05 higher at seed 203's earlier position only"),
+    ("r8_fh_thr_seed201_lower", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, thr - 0.05 if s == 201 else thr), ("FL", ("low",), FL_THR)',
+     [KV], "R12: FH's late threshold 0.05 lower at seed 201, both positions"),
+    ("r8_fh_thr_relative_plus", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, thr if thr == ABS_THR else thr + 0.02), ("FL", ("low",), FL_THR)',
+     [KV], "R12: FH's late threshold right under the absolute term, 0.02 high under the relative term"),
+    ("r8_fh_strict_relative", "k1read.py", '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a\n',
+     '                r["loaded_if_read_here"][a] = (r[f"x_{a}"] > thr_a) if a == "FH" and thr_a != '
+     'ABS_THR else (r[f"x_{a}"] >= thr_a)\n',
+     [KV], "R12: FH's late comparison strict under the relative term only"),
+    ("r8_fl_thr_later", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR if not i else 0.20)',
+     [KV], "R12: FL's later late position read on 0.20, not FL_THR"),
+    ("r8_fl_strict_not202", "k1read.py", '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a\n',
+     '                r["loaded_if_read_here"][a] = (r[f"x_{a}"] > thr_a) if a == "FL" and s != 202 '
+     'else (r[f"x_{a}"] >= thr_a)\n',
+     [KV], "R12: FL's late comparison strict except at seed 202"),
+    ("r8_p_swap_seed203", "k1read.py", '                r[f"x_{a}"] = (sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[a]\n',
+     '                r[f"x_{a}"] = (sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[{"FH": '
+     '"FL", "FL": "FH"}[a] if s == 203 else a]\n',
+     [KV], "R12: P_used swapped between the arms at seed 203's late positions"),
+    ("r8_label_two_way", "k1read.py", '    for s, per in late_manip(vals, t["thr"], p_used).items():\n',
+     '    for s, per in late_manip(vals, thr_of(k0["R_cap"], "PARTIAL" if k0["label"] == "PARTIAL" else '
+     '"CALIBRATED")["thr"], p_used).items():\n',
+     [KV], "R12: the late threshold's label read two-way (UNDER-LOADS takes the absolute 0.50)"),
 ]
 
 
