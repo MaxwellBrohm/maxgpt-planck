@@ -284,7 +284,10 @@ def test_late_manipulation_by_hand():
     5,000,000 = 0.02; FL earlier (600,000 - 100,000) / 4,000,000 = 0.125 >= 0.10 (under FH's 0.36), later
     (160,000 - 150,000) / 4,000,000. FL's later step 7550 is not F0's 7497: labelled, on the line and in its labels.
     Last block: both arms at every seed and both positions, exactly at, 0.01 under, 0.01 over and 0.30 over the
-    final's threshold (PARTIAL 0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR: the threshold, its >= and P_used."""
+    final's threshold (PARTIAL 0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR: the threshold, its >= and P_used.
+    Then one count (1 / P_used) under and at or just over each threshold, also at R_cap 0.637 (threshold 0.3822, off
+    the 0.01 grid) and UNDER-LOADS R_cap 0.15 (0.09, under FL_THR): no rounding, tolerance or cap in the late reading.
+    Last: both arms far under F0's floor read a negative x, not loaded."""
     r = R.decide(with_late(vals("LOWER", "LOWER")), K0_PARTIAL, P_LATE)
     e, la = r["manip"]["seeds"]["202"]["late"]["earlier"], r["manip"]["seeds"]["202"]["late"]["later"]
     assert e["steps"] == {"F0": 7344, "FH": 7344, "FL": 7344} and la["steps"] == {"F0": 7497, "FH": 7497, "FL": 7550}
@@ -334,6 +337,29 @@ def test_late_manipulation_by_hand():
                     q = mm["seeds"][str(sd)]["late"][pos]
                     assert (q["x_FH"], q["x_FL"], q["loaded_if_read_here"]) == (
                         g / 5_000_000, f / 4_000_000, {"FH": dx >= 0, "FL": dx >= 0}), (k0["label"], dx, sd, pos)
+    off, low = {"R_cap": 0.637, "label": "PARTIAL"}, {"R_cap": 0.15, "label": "UNDER-LOADS"}
+    for k0 in (K0_PARTIAL, cal, und, off, low):
+        thr = R.thr_of(k0["R_cap"], k0["label"])["thr"]
+        for c in (0, -1):        # the count at or just over, then one count under, each threshold
+            g, f = round(thr * 5_000_000) + c, round(R.FL_THR * 4_000_000) + c
+            g += (g / 5_000_000 < thr) if c == 0 else 0
+            v = with_late(vals("LOWER", "LOWER"), {
+                "F0": LATE["F0"], "FH": ((7344, 200_000 + g, 0), (7497, 300_000 + g, 0)),
+                "FL": ((7344, 100_000 + f, 0), (7497, 150_000 + f, 0))})
+            for a in ("FH", "FL"):
+                for x in v[a][201]["late"].values():
+                    x["S_low"] += 50_000
+            mm = R.decide(v, k0, P_LATE)["manip"]
+            for sd in SEEDS:
+                for pos in R.LATE_POS:
+                    q = mm["seeds"][str(sd)]["late"][pos]
+                    assert (q["x_FH"], q["x_FL"], q["loaded_if_read_here"]) == (
+                        g / 5_000_000, f / 4_000_000, {"FH": c == 0, "FL": c == 0}), (k0["R_cap"], c, sd, pos)
+    under = {**LATE, "F0": ((7344, 2_100_000, 100_000), (7497, 2_150_000, 150_000))}     # arms far under F0's floor
+    neg = R.decide(with_late(vals("LOWER", "LOWER"), under), K0_PARTIAL, P_LATE)["manip"]["seeds"]["202"]["late"]
+    neg = neg["later"]
+    assert (neg["x_FH"], neg["x_FL"], neg["loaded_if_read_here"]) == (
+        -1_900_000 / 5_000_000, -1_990_000 / 4_000_000, {"FH": False, "FL": False})
 
 
 def strip_late(r):

@@ -6339,9 +6339,10 @@ registered number changed).
        --baseline exit 0 (310 s), killed 4 of 4, each on an assertion. mutation_k1.py not run whole (the parent's).
      ROUND 6 (the round 5 verifier on 3a38d0b, 1 MEDIUM, 3 LOW, no HIGH; fixed by the parent session): tests only.
        A late FH reading between FL's 0.10 and the final's threshold reads not loaded (x_FH 0.20 under 0.36), so
-       the late LOADED is not read on FL's threshold (round 7 pins the final's); F0's late floor stays printed
-       beside an arm that is diverged or has no late pair; the acceptance fixture's purity keys are in the train
-       split's order (unsorted), so the sorted print is pinned. 3 new mutants (r6_*); mutation_k1.py holds 321.
+       the late LOADED is not read on FL's threshold (round 7 reads the final's at seed 202, round 8 at every
+       seed); F0's late floor stays printed beside an arm that is diverged or has no late pair; the acceptance
+       fixture's purity keys are in the train split's order (unsorted), so the sorted print is pinned. 3 new
+       mutants (r6_*); mutation_k1.py holds 321.
        NOT BUILT's kcuda sentence now states R18. On an export: test_k1verdict 37 passed, test_k1record 17; the
        r6_* alone and the verifier's own three survivors on its list: each killed 3 of 3 on an assertion.
        mutation_k1.py not run whole (part D).
@@ -6355,11 +6356,24 @@ registered number changed).
      ROUND 8 (the round 7 verifier on ba48ec3, 2 MEDIUM, 1 LOW, no HIGH; fixed by the parent session): tests only,
        with the verifier's own block and two more points. FH's and FL's late LOADED are read at every seed and
        both positions exactly at, 0.01 under, 0.01 over and 0.30 over the final's threshold (PARTIAL 0.36,
-       CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR, which pins the threshold, its >= and each arm's P_used at
-       every seed. 8 new mutants (r8_*); mutation_k1.py holds 333. On an export: test_k1verdict 37 passed,
-       test_k1record 17; the r8_* alone and the round 7 verifier's own list each killed 8 of 8 on an assertion
-       (run with the block's first two points; the two points over the threshold were added after and only add
-       assertions, test_k1verdict rerun green).
+       CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR, which pins the threshold to the 0.01 under it (round 9: to
+       one count), its >= at equality and each arm's P_used at every seed. 8 new mutants (r8_*); mutation_k1.py
+       holds 333. On an export: test_k1verdict 37 passed, test_k1record 17; the r8_* alone and the round 7
+       verifier's own list each killed 8 of 8 on an assertion (run with the block's first two points; the two
+       points over the threshold were added after and only add assertions, test_k1verdict rerun green).
+     ROUND 9 (the round 8 verifier on 4967ba6: PASS, 0 HIGH, 0 MEDIUM, 3 LOW; fixed by the parent session): tests
+       only, with the verifier's own block. Round 8's points sit 0.01 apart, so a rounding step, a tolerance or a
+       cap added to the late reading survived. Both arms are now read one count (1 / P_used) under and at or just
+       over each threshold at every seed and both positions, also at R_cap 0.637 under PARTIAL (threshold 0.3822,
+       off the 0.01 grid) and at R_cap 0.15 under UNDER-LOADS (0.09, under FL_THR, so FL's late threshold is not
+       capped at FH's); with both arms far under F0's floor x reads negative and not loaded. ROUND 6's "(round 7
+       pins the final's)" is corrected above. 7 new mutants (r9_*); mutation_k1.py holds 340. A 1e-9 tolerance on
+       the late comparison is not killed and is not in the list: one count is 2e-7 or more at these P_used, so
+       no input here tells it apart.
+       On an export: test_k1verdict 37 passed, test_k1record 17; the r9_* alone killed 7 of 7, each on an
+       assertion of the new block; the verifier's 1e-9 mutant on its own list: SURVIVED, as said. No independent
+       check was run on this delta: the block is the round 8 verifier's own, which it ran in-process.
+       mutation_k1.py not run whole (part D).
   WP11, THE RECORD:
      k1read.py fixed --data DATA_ROOT --mutants FILE, in a checkout with no change under harness, data_prep or
        experiments/K/code,

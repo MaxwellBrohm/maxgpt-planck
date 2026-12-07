@@ -14,6 +14,7 @@ Fix round 5 (r5_): the round 4 verifier's survivors (R12's reasons, R14's tally 
 Fix round 6 (r6_): the round 5 verifier's survivors (R12's late threshold and late floor, R14's sorted purity).
 Fix round 7 (r7_): the round 6 verifier's survivors (R12: FH's late LOADED on the final's threshold and its >=).
 Fix round 8 (r8_): the round 7 verifier's survivors (R12: both arms' late thresholds, >= and P_used at every seed).
+Fix round 9 (r9_): the round 8 verifier's survivors (R12: no rounding, tolerance, cap or abs in the late reading).
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -836,6 +837,28 @@ M = [
      '    for s, per in late_manip(vals, thr_of(k0["R_cap"], "PARTIAL" if k0["label"] == "PARTIAL" else '
      '"CALIBRATED")["thr"], p_used).items():\n',
      [KV], "R12: the late threshold's label read two-way (UNDER-LOADS takes the absolute 0.50)"),
+    # Fix round 9 (r9_): the round 8 verifier's survivors: no rounding, tolerance, cap or abs in the late reading
+    ("r9_cmp_round2", "k1read.py", '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a\n',
+     '                r["loaded_if_read_here"][a] = round(r[f"x_{a}"], 2) >= thr_a\n',
+     [KV], "R12: the late comparison on x rounded to 2 decimals (x printed exact)"),
+    ("r9_cmp_tol_1e4", "k1read.py", '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a\n',
+     '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a - 1e-4\n',
+     [KV], "R12: the late comparison with a 1e-4 tolerance"),
+    ("r9_x_round4", "k1read.py", '                r[f"x_{a}"] = (sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[a]\n',
+     '                r[f"x_{a}"] = round((sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[a], 4)\n',
+     [KV], "R12: the late x rounded to 4 decimals, then compared"),
+    ("r9_thr_round2", "k1read.py", '    for s, per in late_manip(vals, t["thr"], p_used).items():\n',
+     '    for s, per in late_manip(vals, round(t["thr"], 2), p_used).items():\n',
+     [KV], "R12: the late threshold rounded to 2 decimals (the final's unrounded)"),
+    ("r9_rcap_round1", "k1read.py", '    for s, per in late_manip(vals, t["thr"], p_used).items():\n',
+     '    for s, per in late_manip(vals, thr_of(round(k0["R_cap"], 1), k0["label"])["thr"], p_used).items():\n',
+     [KV], "R12: the late threshold from R_cap rounded to 1 decimal"),
+    ("r9_fl_thr_capped", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, thr), ("FL", ("low",), min(FL_THR, thr))',
+     [KV], "R12: FL's late threshold capped at FH's"),
+    ("r9_x_abs", "k1read.py", '                r[f"x_{a}"] = (sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[a]\n',
+     '                r[f"x_{a}"] = abs(sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[a]\n',
+     [KV], "R12: the late x as an absolute difference"),
 ]
 
 
