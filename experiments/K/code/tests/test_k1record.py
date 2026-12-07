@@ -104,7 +104,8 @@ def check_sets():
                   "oracles": {f: {"O2": round(0.1 * (j + 1) + i / 100, 4), "O1": 0.5, "IDEAL": 1.0, "n": 64 + j}
                               for j, f in enumerate("PARUBF" if i % 2 else "RUBFAP")},
                   "balance": {} if n.startswith("OOD") else {"R.last": [0.25, 0.2501], "F.last_k2": [0.5, 0.5, 40 + i]},
-                  "purity": {"fb_or_filler_name": 0, "round_trip": 0}}
+                  "purity": {"fb_or_filler_name": 0, "heldout_token": 0, "kevs_triple": 0,
+                             "candidate_not_one_token": 0, "round_trip": 0}}     # purity.accept's own order
     return out
 
 
@@ -282,7 +283,8 @@ def test_fixed_acceptance_report(fx):
             want.append(f"      {n} {f}: IDEAL 1.0000, O1 0.5000, O2 {0.1 * (j + 1) + k / 100:.4f}, n {64 + j}")
         want.append(f"      {n} balance: " + ("none (no balance rule on this set)" if n.startswith("OOD") else
                                               f"F.last_k2 0.5000 / 0.5000 / {40 + k}, R.last 0.2500 / 0.2501"))
-        want.append(f"      {n} purity: fb_or_filler_name 0, round_trip 0")
+        want.append(f"      {n} purity: candidate_not_one_token 0, fb_or_filler_name 0, heldout_token 0, "
+                    "kevs_triple 0, round_trip 0")
     want += ["      fact purity F0: fb_name_in_F0 0", "      fact purity FL: non_low_name_in_FL 0, skill_or_heldout_token 0"]
     assert L[i + 1:i + 1 + len(want)] == want
     assert L[i + 1 + len(want)] == "    ceilings (check.json, value and source):"

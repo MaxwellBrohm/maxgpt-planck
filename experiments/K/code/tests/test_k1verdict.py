@@ -300,6 +300,11 @@ def test_late_manipulation_by_hand():
     at = R.decide(with_late(vals("LOWER", "LOWER"), {**LATE, "FL": ((7344, 500_000, 0), (7550, 160_000, 0))}),
                   K0_PARTIAL, P_LATE)["manip"]["seeds"]["202"]["late"]["earlier"]
     assert at["x_FL"] == R.FL_THR and at["loaded_if_read_here"]["FL"] is True
+    mid = R.decide(with_late(vals("LOWER", "LOWER"), {**LATE, "FH": (LATE["FH"][0], (7497, 700_000, 600_000))}),
+                   K0_PARTIAL, P_LATE)["manip"]
+    ml = mid["seeds"]["202"]["late"]["later"]     # FH between FL's 0.10 and its own threshold: the final's, not FL's
+    assert ml["x_FH"] == pytest.approx(0.20) and R.FL_THR < 0.20 < mid["thr"]
+    assert ml["loaded_if_read_here"]["FH"] is False
 
 
 def strip_late(r):
@@ -337,6 +342,8 @@ def test_late_manipulation_none_with_the_reason():
         assert y["steps"]["FH"] is None and y["loaded_if_read_here"]["FH"] is None
         z = m["201"]["late"][pos]
         assert z["reason"] == {"FL": "FL seed 201 DIVERGED"} and z["x_FL"] is None and z["x_FH"] is not None
+        f202, f201 = {"earlier": (200_000, 150_000), "later": (300_000, 200_000)}[pos]
+        assert (y["floor_FH"], z["floor_FL"]) == (f202, f201)     # F0's floor stays beside a None arm
     v = with_late(vals("LOWER", "LOWER"))
     del v["F0"][202]["late"]
     x = R.decide(v, K0_PARTIAL, P_LATE)["manip"]["seeds"]["202"]["late"]["earlier"]

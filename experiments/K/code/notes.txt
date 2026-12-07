@@ -6337,6 +6337,13 @@ registered number changed).
        test_k1reading 23. mutation_k1.py --baseline exit 0 (515 s); the r5_* alone: killed 5 of 5, SURVIVED 0,
        INVALID 0, each on a test assertion. The verifier's own 4 non-equivalent survivors, on its list:
        --baseline exit 0 (310 s), killed 4 of 4, each on an assertion. mutation_k1.py not run whole (the parent's).
+     ROUND 6 (the round 5 verifier on 3a38d0b, 1 MEDIUM, 3 LOW, no HIGH; fixed by the parent session): tests only.
+       A late FH reading between FL's 0.10 and the final's threshold reads not loaded (x_FH 0.20 under 0.36), so
+       the late LOADED is pinned to the final's threshold; F0's late floor stays printed beside an arm that is
+       diverged or has no late pair; the acceptance fixture's purity keys are in purity.accept's own order, so the
+       sorted print is pinned. 3 new mutants (r6_*); mutation_k1.py holds 321. NOT BUILT's kcuda sentence now
+       states R18. On an export: test_k1verdict 37 passed, test_k1record 17; the r6_* alone and the verifier's own
+       three survivors on its list: each killed 3 of 3 on an assertion. mutation_k1.py not run whole (part D).
   WP11, THE RECORD:
      k1read.py fixed --data DATA_ROOT --mutants FILE, in a checkout with no change under harness, data_prep or
        experiments/K/code,
@@ -6428,11 +6435,11 @@ registered number changed).
      so the prepared patch's E11 sentence ("printed beside every fact reading, with the label and LOADED result
      each would give") now holds for k1 as for K0-cap (its label), K1-b (its LOADED) and the floor gate (F0's
      floor result); the FIXED block's full SPEC 5 report with the mutant results (R14); K1-X's trigger unchanged
-     under a failed floor, with R13's sentence and FH's per-seed LOADED beside it. Left for the parent's ruling
-     (round 5): fixed requires a tally line "killed 4 ... of 4" for every K mutation list of the checkout,
-     tests/mutation_kcuda.py included, whose first two mutants survive by design where CUDA is missing; so that
-     line can come only from a PC run of the current tree, unless the parent rules the list exempt (then
-     mutant_lists changes and this block says so). Nothing was built either way.
+     under a failed floor, with R13's sentence and FH's per-seed LOADED beside it. fixed requires a tally line
+     "killed 4 ... of 4" for every K mutation list of the checkout, tests/mutation_kcuda.py included, whose first
+     two mutants survive by design where CUDA is missing. R18 (Amendment 3): no exemption; mutant_lists stays as
+     built, and part D runs tests/mutation_kcuda.py whole on the PC at the final head under gpu.lock and puts its
+     tally line in the --mutants file beside the eight Mac lines.
   OWED BY THE PARENT (part D): the K suite on an export of the index and the mutation lists whole (their tally
      lines are fixed's --mutants FILE); kconfig.py k1
      --evals on the new root; the dated notes (the patch prepared beside this build, applied before K0-cap); the

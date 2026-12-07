@@ -11,6 +11,7 @@ spec's 2 and each claim and refusal's own. Fix round 1 (f1_*) and fix round 2 (r
 verifiers found unpinned, and each fix's own. Fix round 4 (r4_*): the rulings R12 to R16 of the decisions' Amendment 2
 and the round 3 findings.
 Fix round 5 (r5_): the round 4 verifier's survivors (R12's reasons, R14's tally lines and balance tuples, R16).
+Fix round 6 (r6_): the round 5 verifier's survivors (R12's late threshold and late floor, R14's sorted purity).
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -782,6 +783,16 @@ M = [
      "R12: an arm's own reason named before F0's"),
     ("r5_acc_tuple_raw", "k1read.py", "(v if isinstance(v, (list, tuple)) else [v])",
      "(v if isinstance(v, list) else [v])", [KR11], "R14: a balance tuple printed raw"),
+    # Fix round 6 (r6_): the round 5 verifier's survivors on the R12 and R14 claims
+    ("r6_late_fh_thr_fl", "k1read.py", '    for s, per in late_manip(vals, t["thr"], p_used).items():\n',
+     '    for s, per in late_manip(vals, FL_THR, p_used).items():\n', [KV],
+     "R12: FH's late loaded_if_read_here on FL's 0.10, not the final's thr"),
+    ("r6_late_floor_needs_arm", "k1read.py",
+     '        r[f"floor_{a}"] = sum(b[1][f"S_{h}"] for h in keys) if b else None\n',
+     '        r[f"floor_{a}"] = sum(b[1][f"S_{h}"] for h in keys) if b and pa else None\n', [KV],
+     "R12: F0's late floor hidden when the arm has no late pair"),
+    ("r6_acc_purity_unsorted", "k1read.py", 'for k, v in sorted(sets[n]["purity"].items()))',
+     'for k, v in sets[n]["purity"].items())', [KR11], "R14: purity counts in the file's order"),
 ]
 
 
