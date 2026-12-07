@@ -1756,6 +1756,14 @@ def test_extension1_result(tmp_path):
     for d in ("base2 (v16)       251,838", "base2v8 (v8)      270,703", "base2m8_s101     m8   190,729"):
         assert txt.count(d) == 1, d
     assert (XL.BASE_TPS["base2"], XL.BASE_TPS["base2v8"], XL.BASE_TPS["base2m8"]) == (251_838, 270_703, 190_729)
+    # the correction before the push: overhead() averages over the measured runs less S021's, 60, not 63
+    ah, ovr = XL.all_hours(), XL.overhead_runs()
+    s21r = sorted(n for n in ah if n.split("_")[0] == "s021")
+    assert len(ah) == 64 and s21r == [SL.run("S021", "path", g) for g in (0.5, 1.0, 2.0, 4.0)]
+    assert sorted(ovr) == sorted(set(ah) - set(s21r)) and len(ovr) == len(set(ovr)) == 60
+    assert XL.overhead() == statistics.mean(ah[n][0] - ah[n][1] for n in ah if n not in s21r)
+    doc = " ".join(XL.overhead.__doc__.split())
+    assert f"of the {len(ovr)} measured runs other than S021's (overhead_runs())." in doc
     sh = XL.seed_hours(picks)
     assert list(sh) == runs
     tot, bas, inh = sum(sh.values()), sum(sh[r] for r in bases), sum(sh[r] for r in ind)
@@ -1763,6 +1771,25 @@ def test_extension1_result(tmp_path):
     assert (f"than S021's, {XL.overhead():.3f} h): about {tot:.2f} h of lock time, {tot / 5:.2f} h per seed set "
             f"({bas:.2f} h of BASE runs, {tot - bas - inh:.2f} h of arm runs at the picks, {inh:.2f} h of IND-only "
             f"runs; {s21:.2f} h of it S021's).") in sec
+    # the correction block, CORRECTION BEFORE THE PUSH
+    assert "base2m8 190,729, plus the mean lock time beyond training of the 63 measured runs other than S021's, " in sec
+    corr = raw.split("\n  CORRECTION BEFORE THE PUSH (", 1)[1]
+    assert raw.count("\n  CORRECTION BEFORE THE PUSH (") == 1 and "\n  " not in corr.replace("\n    ", "")
+    cm = re.match(r"2026-12-06 (\d\d:\d\d) EST, Claude\)\. ", corr)
+    assert cm and m[1] < "16:33" < cm[1] <= "23:59"
+    corr = " ".join(corr.split())
+    for d in ('HOURS EXPECTED above says "the mean lock time beyond training of the 63 measured runs other than '
+              'S021\'s". The count 63 is false; the independent check of c30c5ba2e5b7eac0ed5b94b76f2ded7924bbe2ae '
+              'found it and this step recounted it from the recorded queue times:',
+              f"the mean is over {len(ovr)} runs, the {len(ah)} measured runs (SELECTION RESULT's {len(REC1.RUNS)} "
+              f"g-checks and the {len(REC2.RUNS)} extension runs) less S021 path's {len(s21r)} (g 0.5, 1, 2 and 4). "
+              f"The mean, {XL.overhead():.3f} h, and every total above were computed over those {len(ovr)} and stand.",
+              'The file is append-only (FREEZE: "this file is append-only"), so that line stays as written and is '
+              "corrected here, though c30c5ba was not pushed. No pick, plan, config or CURRENT2 changed.",
+              f"The docstring of overhead() in tests/s2ext1_lib.py now says {len(ovr)}, overhead_runs() names the "
+              f"{len(ovr)},"):
+        assert corr.count(d) == 1, d
+    assert "(this file is append-only)" in txt.split("\n" + EXT1, 1)[0]
     # every figure with 3 or more decimals is one of the above
     ok = {f"{x:.3f}" for h in hs.values() for x in h[:2]} | {f"{v:.3f}" for v in eh.values()}
     ok |= {f"{lock:.3f}", f"{trn:.3f}", f"{lock - trn:.3f}", f"{wall:.3f}", f"{XL.overhead():.3f}"}

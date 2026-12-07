@@ -3242,3 +3242,21 @@ as C3, E3 change 3).
     passed in the clone, 25 passed and 3 skipped on the export; batch 1's anchors 1,074, 0 bad; batch 2's 631 + seq
     22, 0 bad; list M 70 of 70 killed; the earlier lists' 358 of 358 killed; the six git-test hand mutants each red,
     all passing restored.
+  CORRECTION BEFORE THE PUSH (2026-12-06 17:01 EST, Claude). HOURS EXPECTED above says "the mean lock time beyond
+    training of the 63 measured runs other than S021's". The count 63 is false; the independent check of
+    c30c5ba2e5b7eac0ed5b94b76f2ded7924bbe2ae found it and this step recounted it from the recorded queue times: the
+    mean is over 60 runs, the 64 measured runs (SELECTION RESULT's 54 g-checks and the 10 extension runs) less S021
+    path's 4 (g 0.5, 1, 2 and 4). The mean, 0.033 h, and every total above were computed over those 60 and stand. The
+    file is append-only (FREEZE: "this file is append-only"), so that line stays as written and is corrected here,
+    though c30c5ba was not pushed. No pick, plan, config or CURRENT2 changed. The docstring of overhead() in
+    tests/s2ext1_lib.py now says 60, overhead_runs() names the 60, and test_extension1_result asserts the count from
+    the recorded runs and this block (mutants m_x_corr_* and m_x_lib_count_* in list M).
+    RUNS (18:42 EST) Each run alone under its lock, 2026-12-06 17:50 to 18:42 EST, on an export of c30c5ba and
+    a scratch clone of it, each with this step's 4 changed paths copied in, on the text before this RUNS line:
+    test_screens2_kit3.py 28 passed in the clone, 25 passed and 3 skipped (the git tests) on the export; batch 1's
+    anchors 1,074 mutants, 0 bad; batch 2's 646 + seq 22, 0 bad; list M 85 of 85 killed (m_x_lib_overhead_all
+    retargeted to overhead_runs(), 15 new, each failing on its own assertion when run alone); the earlier lists'
+    mutants that target SCREENS2.txt or a changed file or name test_screens2_kit3.py 358 of 358 killed; the 17 batch
+    2 files on the export 216 passed, 7 skipped; df read 53Gi free before the screens suite, which in the clone gave
+    1,314 passed, 5 skipped, 0 failed. Not run: the whole mutation_screens2.py sweep and the harness suite (no
+    executed file changed).

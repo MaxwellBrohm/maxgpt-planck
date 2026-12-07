@@ -94,9 +94,15 @@ def seeds_runs(picks: dict) -> list[str]:
     return runs
 
 
+def overhead_runs() -> list[str]:
+    """The runs overhead() averages over: the 64 measured runs less S021 path's 4 (its scoring is the slow one), 60."""
+    return [n for n in all_hours() if not n.startswith("s021_")]
+
+
 def overhead() -> float:
-    """The mean lock time beyond training of the 63 measured runs other than S021's (its scoring is the slow one)."""
-    return statistics.mean(h[0] - h[1] for n, h in all_hours().items() if not n.startswith("s021_"))
+    """The mean lock time beyond training of the 60 measured runs other than S021's (overhead_runs())."""
+    hs = all_hours()
+    return statistics.mean(hs[n][0] - hs[n][1] for n in overhead_runs())
 
 
 def seed_hours(picks: dict) -> dict:
