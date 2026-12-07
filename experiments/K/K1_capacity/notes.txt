@@ -413,3 +413,80 @@ CHANGES BEFORE FIRST RUN (2026-09-27; no K run has started. Mac CPU only, no lan
      bar's C5 tolerance. F's records are new (training and eval); R's, U's, B's, A's and P's items did not change (A's
      and P's K-EVAL records drew their 3 out-of-item candidates again); S_ID's size and the eval seeds did not change;
      no GPU hours.
+  K1-n K1 build choices (recorded 2026-12-07, drafted 2026-12-06, decided 2026-12-04; before K0-cap and any K1 run:
+     nothing of K0-cap or K1 has trained; ../SPEC.txt section 16 K1 build note, code/notes.txt K1 BUILD
+     2026-12-04/06). Where this file and SPEC were silent or ambiguous for K0-cap's and K1's readers, the parent
+     session settled each open choice under Max's delegation of 2026-11-23 (open to his overruling) before any
+     K0-cap or K1 number existed; K0-cap's reading depends on E1 to E7, E11, E12 and E13, so all are settled before
+     K0-cap is launched. No rule or number changes.
+     E1 "4,096 of the extra entities" (FB-PROBE-CAP, evals/fb_probe_cap.jsonl): 2,048 QA-train and 2,048 QA-held
+        entities of [62,000, 124,000), each the head of a seeded permutation of its half (n 73,728, sha256
+        600ec0842d3eff40e59a37c7bf4cfd879e501f4782b4a598204bf659fe6f127e).
+     E2 its prompts use FB-PROBE's draw seed 7201, no new number; record for record its QA-train and QA-held blocks
+        equal FB_low's sample in gold position and prompt length (the strata are coupled, as FB-PROBE's own blocks
+        are).
+     E3 FB-PROBE's format: per entity and attribute 2 BIO orders and a QA prompt, 14 candidates.
+     E4 stored bits are estimated per stratum (each stratum's sample mean scaled to its own N, then summed), the
+        pooled figure printed beside.
+     E5 the name term's CE is full-vocabulary, on the prompts [F] and [F, M] with nothing before F.
+     E7 P_used counts the rows touched as the distinct ids in the written files of every source the run config
+        names (chat records with their role and end ids, PAD excluded), per arm: P_used = body + rows x d; the
+        counted rows are printed beside SPEC 7's "about 2,518" with a flag over 5%.
+     E8 LOADED(FH) at K1-b reads with floor 0 (no F0 run exists then), labelled; K1's own LOADED subtracts F0's
+        paired floor.
+     E9 LOADED(FH)'s threshold is 0.50 bits/param whenever K0-cap reads CALIBRATED, else 0.6 x R_cap (the sentence
+        "binds only when K0-cap reads PARTIAL or UNDER-LOADS"); both values and the term that applied are recorded on
+        every line.
+     E10 LOADED(FL) subtracts F0's floor, as FH's does.
+     E11 the final checkpoint decides LOADED, R_cap and the F0 floor; the two late checkpoints are scored and
+        printed beside every fact reading, with the label and LOADED result each would give, deciding nothing.
+     E12 (a1) a diverged K0-cap reads R_cap null and its gate fails (a person decides); (b1) a diverged F0 seed
+        fails its floor gate and the queue stops, and if a person continues, (b3) that seed reads not loaded for
+        both arms; a diverged FH or FL seed is not loaded at that seed; (c1) KR pools only contrasts whose d_s are
+        all finite (a diverged F0 seed drops out of both contrasts; a diverged FH or FL seed leaves the other
+        contrast's pool), the df used printed.
+     E13 K0-cap's final is scored on FB-PROBE and FB-PROBE-CAP (and bpb) only.
+     E14 at the two late checkpoints, whatever their steps: FB-PROBE (and FB-PROBE-CAP for K0-cap) with names.
+     E15 S_ID-S's KR is the same rule with its own SD_ref pooled over its two contrasts (df 4), delta 3 points, CE_C
+        from K-EVAL-S.
+     E16 (a) each family's KR pools its SD_ref over its FH - F0 and FL - F0 contrasts (df 4), delta 3 points; (c1)
+        the 12 family contrasts are K-EVAL-ID's, K-EVAL-S's families reported beside under K1-c, outside this
+        file's Holm.
+     E17 (a) both Holm readings are printed, each labelled with its source: this file's over the 12 family
+        contrasts and SPEC 10's over every K1 contrast that ran; CE_C contrasts are not counted.
+     E19 (b) when S_ID and S_ID-S disagree: LOWER on S_ID with EQUAL or UNRESOLVED on S_ID-S reads NAME-TRANSFER,
+        EQUAL or UNRESOLVED on S_ID with LOWER on S_ID-S reads CROWD-OUT (TRAINED NAMES), opposite directions and
+        every other mixed cell read INCONCLUSIVE; CE-DISAGREE is an UNRESOLVED; NOT-LOADED overrides every cell;
+        (i) an F0 floor failed at a seed reads INCONCLUSIVE labelled F0-NOT-AT-FLOOR (no new verdict word).
+     E20 (a) "FL sits between (monotone)" is dbar(FH - F0) <= dbar(FL - F0) <= 0 on S_ID, with S_ID-S and FL's
+        LOADED status printed beside.
+     E21 K1-X triggers on CROWD-OUT or CROWD-OUT (TRAINED NAMES), or INCONCLUSIVE with dbar(FH - F0) on S_ID <=
+        -0.015 (inclusive); NAME-TRANSFER and NOT-LOADED do not trigger it.
+     E22 (a) GENERAL-LANGUAGE COST when FH is WORSE_bpb than F0 on F(CHAT) or F(PROSE), the metric named; SD_ref =
+        u (1.353 at df 7) x E3's SD_d_rel x the mean F0 bpb, df 7.
+     E23 CONFLICT's picks are greedy over the vocabulary; a key is known when both its BIO orders are greedy-right;
+        the split is read at the final checkpoint, the split from the earlier late checkpoint's BIO recall printed
+        beside.
+     E24 (a) "the queue stops for a person" is a queue gate verb running the reader.
+     E25 (b) two plans: k1a = K0-cap, gate cap, stop; k1b = FH seed 201, gate k1b, the other eight runs with a
+        floor gate after each F0 run.
+     E26 (a) SPEC 9's split reports: the scorer extension before the first K1 run, the readers before K1's reading.
+     E27 FB-PROBE-CAP is not scored on K1 arms.
+     E28 (a) FH against K0-cap: bits per entity on the same strata (low, mid) and bits/param, totals beside, at the
+        final and each late checkpoint with each run's tail FACT share.
+     E29 (a) drawn exposures per sampled probe entity, from the final log's drawn counts and the recomputed plan;
+        fewer than E is a DEVIATION label on the reading, no stop.
+     E30 these choices are recorded here and in SPEC 16 before K0-cap is launched.
+     E32 (c) beside each OOD column, per family, the largest reading of a non-mark cheap rule barred on the family,
+        and for F also the largest mark, each named.
+     E33 (b) the K0-cap label is appended to this file's FIXED log by a person between plans k1a and k1b.
+     E34 (a) the two newest rolling checkpoints are scored whatever their steps; their steps are recorded and an
+        off-grid pair is labelled.
+     E35 (b) the FIXED log's K0-time items were owed before K0's first scored run: DEVIATION K-D2 below.
+     (E6, E18 and E31 were merged: E6 into E4 and E7, E18 into E15, E31 into E7.)
+     DEVIATION K-D2 (numbered; logged after the runs it concerns): the FIXED log's items that existed at K0 time
+     (code commit and .py sha256s, tokenizer, item-file and shard sha256s, the SPEC 5 acceptance report, E2 and E3
+     results.json sha256 and values) were owed before K0's first scored run (K0-smoke, 2026-12-04) and were not
+     appended then. The K0 record (code/notes.txt K0 ON THE PC, 2026-12-04) and the PC's check.json hold them for
+     K0's runs; the FIXED log appended before K0-cap is launched carries them for K0-cap and K1. No reading of any K
+     run moves.
