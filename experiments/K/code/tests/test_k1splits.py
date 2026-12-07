@@ -192,6 +192,34 @@ def test_pick_class_order():
         "stale", "entity", "other", "other", "none"]
 
 
+def test_pick_class_through_an_alias():
+    """A statement without a name: F2 defined as an alias, then the alias states a0 V1 and F2 a0 V4. Asked F2 a0, V1 is
+    the key's stale value (its entity, not its name, is the asked key); F0's a0 value V2 reads entity."""
+    al = int(pools()["AL"][0])
+    rec = item(ID, "R.al", "R", [(full(0, 0, 2) + NM[2] + [K.EQ, al], OK), ([al, AT[0], V[1]], OK),
+                                 (full(2, 0, 4), OK), (ask0(2, 0), [V[4]])], RC)
+    st, qs, _ = O.parse(rec, lex())
+    q = qs[-1]
+    assert [s["name"] for s in st if s["val"] == V[1]] == [None]
+    assert [A.pick_class(st[:q["n"]], q, v) for v in (V[1], V[2])] == ["stale", "entity"]
+
+
+def test_a1h_context_with_an_unnamed_holder():
+    """A1H's holders are named statements only (oracles.answers): F0 a0 V1, F1 a1 V2, F2 defined as an alias and the
+    alias stating a0 V3, asked F1 a0: one named holder of a0 among 3 names, in A1H's context, where oracles.answers
+    reads A1H none on the same item (O9|10 not none: the attribute and the name are not absent)."""
+    ac = [K.NONE, V[1], V[2], V[3], V[5]]
+    al = int(pools()["AL"][0])
+    rec = item(ID, "A.al", "A", [(full(0, 0, 1) + full(1, 1, 2) + NM[2] + [K.EQ, al], OK), ([al, AT[0], V[3]], OK),
+                                 (ask0(1, 0), [K.NONE])], ac)
+    st, qs, _ = O.parse(rec, lex())
+    q = qs[-1]
+    ans = O.answers(st, q, O.prompt_of(rec, q["turn"]), lex())
+    assert ans["A1H"] == K.NONE and ans["O9|10"] != K.NONE
+    a = A.a_splits([krow(rec, 1.0)], [rec], lex())
+    assert {k: x["n"] for k, x in a[ID]["A1H_context"].items()} == {"in": 1, "out": 0}
+
+
 def test_frames_matched_vs_crossed():
     items, _, kr = world()
     f = A.frames(kr, items, lex())
@@ -311,25 +339,17 @@ def test_split_reports_and_lines(tmp_path):
     items, sp, kr = world()
     lx = lex()
     r = R.split_reports(split_file(tmp_path, sp), kr, items, lx, WS, ISHA, "k1_fh_s201")
-    assert r == {"present": True, "join": A.split_join(sp, kr, items), "wrong_picks": A.wrong_picks(sp, items, lx, kr),
+    assert r == {"join": A.split_join(sp, kr, items), "wrong_picks": A.wrong_picks(sp, items, lx, kr),
                  "frames": A.frames(kr, items, lx), "a_splits": A.a_splits(kr, items, lx),
                  "p_by_distance": A.p_by_distance(sp, items), "earlier": A.earlier(sp)}
-    none = R.split_reports(None, kr, items, lx, WS, ISHA, "k1_f0_s201")
-    assert none == {"present": False, "frames": A.frames(kr, items, lx), "a_splits": A.a_splits(kr, items, lx)}
     for bad, msg in ((sp[:3] + [{**sp[3], "weights_sha256": "v" * 64}] + sp[4:], "final checkpoint's weights"),
                      ([], "final checkpoint's weights"),
                      ([{**o, "item_sha256": "3" * 64} if o["set"] == S else o for o in sp], "K-EVAL-S were scored")):
         with pytest.raises(ValueError, match=msg):
             R.split_reports(split_file(tmp_path, bad), kr, items, lx, WS, ISHA, "k1_fh_s201")
-    rec = json.loads(json.dumps({"k1_fh_s201": r, "k1_f0_s201": none}))
-    L = R.split_lines(rec)
-    assert L[0] == "splits k1_f0_s201: no k_splits.jsonl"
-    assert "frames k1_f0_s201 K-EVAL-ID U: matched LIK None GEN None (n 0), crossed LIK 1.0000 GEN 0.0000 (n 1)" in L
-    assert ("A splits k1_f0_s201 K-EVAL-ID: A1H_context in LIK 0.5000 (n 2), out LIK 0.2500 (n 2); A_CNTJOIN cell LIK "
-            "0.7500 (n 2), else LIK 0.0000 (n 2)") in L
-    assert not [x for x in L if x.startswith(("P marker by answer turn k1_f0", "earlier questions k1_f0"))]
-    assert (f"splits k1_fh_s201: {len(items)} items, 21 question rows; 1 final split rows differ from k_eval.jsonl in "
-            "greedy, 2 in wrongness (reported, refuses nothing: R4)") in L
+    L = R.split_lines(json.loads(json.dumps({"k1_fh_s201": r})))
+    assert L[0] == (f"splits k1_fh_s201: {len(items)} items, 21 question rows; 1 final split rows differ from "
+                    "k_eval.jsonl in greedy, 2 in wrongness (reported, refuses nothing: R4)")
     assert ("wrong picks k1_fh_s201 final K-EVAL-ID R: n 8 wrong 7 (stale 3, entity 1, attribute 1, none 1, other 1; "
             "tied 1)") in L
     assert ("P marker by answer turn k1_fh_s201 K-EVAL-ID: turn 4 0.5000 (n 2, final 0), turn 6 0.0000 (n 1, final 0), "
@@ -345,6 +365,9 @@ def test_split_reports_name_the_run(tmp_path):
     """A reader's refusal inside split_reports names the run (nine runs share one K1 line)."""
     items, sp, kr = world()
     lx = lex()
-    for path, k in ((None, kr + kr[:1]), (split_file(tmp_path, sp + sp[:1]), kr)):
+    for path, k in ((split_file(tmp_path, sp), kr + kr[:1]), (split_file(tmp_path, sp + sp[:1]), kr)):
         msg = raised(R.split_reports, path, k, items, lx, WS, ISHA, "k1_fl_s202")
         assert msg.startswith("ValueError: k1_fl_s202: ") and "twice" in msg, msg
+    bare = [{k: v for k, v in r.items() if k != "turns"} for r in items]
+    assert raised(R.split_reports, split_file(tmp_path, sp), kr, bare, lx, WS, ISHA, "k1_fl_s202") == (
+        "ValueError: k1_fl_s202: KeyError 'turns'")

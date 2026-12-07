@@ -55,28 +55,32 @@ manifest's eval files; E3's results.json must carry the sha256 the FIXED log in 
 seed (floor = F0's expressed bits on the arm's strata, E10; a diverged FH or FL seed is not loaded, a diverged F0
 seed leaves both arms not loaded there, E12 (b3)); KR on S_ID and S_ID-S with CE-DISAGREE (E15); the verdict (E19
 (b) table; a failed floor reads INCONCLUSIVE labelled F0-NOT-AT-FLOOR, then NOT-LOADED, then the table); labels;
-K1-X (E21); per family on K-EVAL-ID, K-EVAL-S's beside (E16 (c1)); both Holm readings (E17); the reports. Every
-difference printed is a contrast between runs on the same items (paired by seed); no SE of a difference between two
-coupled strata is printed (R8). The histogram rule's bits are printed beside S per arm (R9; F0 trains no entity:
-None). One K1 line ever, idempotent by its inputs digest (the queue log, read for hours only, is not in it).
+K1-X (E21; when it reads true under F0-NOT-AT-FLOOR, R13's sentence and FH's per-seed LOADED beside); per family on
+K-EVAL-ID, K-EVAL-S's beside (E16 (c1)); both Holm readings (E17); the reports. Every difference printed is a contrast
+between runs on the same items (paired by seed); no SE of a difference between two coupled strata is printed (R8).
+The histogram rule's bits are printed beside S per arm (R9; F0 trains no entity: None). One K1 line ever, idempotent
+by its inputs digest (the queue log, read for hours only, is not in it).
 Exit: 0 the K1 line is on file; 2 a refusal or any other error.
 
-WP9's readers in the K1 line (SPEC 9's split reports; R1, R4): for every run, split_reports runs analyze_k's frames
-and a_splits on the final checkpoint's K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (score's rows alone); for a run whose
-k_splits.jsonl is present (it is in the inputs digest then) also split_join, wrong_picks, p_by_distance and earlier
-on it, its rows carrying the final rows' weights_sha256 and each set's item_sha256. A run without the file records
-"present": false beside its frames and A splits. Reports, no rule.
+WP9's readers in the K1 line (SPEC 9's split reports; R1, R4): for every SCORED run, split_reports runs analyze_k's
+frames and a_splits on the final checkpoint's K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (score's rows alone) and
+split_join, wrong_picks, p_by_distance and earlier on its k_splits.jsonl (in the inputs digest), its rows carrying the
+final rows' weights_sha256 and each set's item_sha256. A SCORED run without k_splits.jsonl is refused by name (R16).
+Reports, no rule. Late manipulation (R12, deciding nothing): per seed and late position, x_FH, x_FL and
+loaded_if_read_here against F0's floor of the same seed at the same position, steps that differ labelled.
 
 WP11, the record (K1 notes' FIXED BEFORE THE FIRST SCORED RUN; part D steps 0 and 5; the registry lines owed for K0):
 
-  python k1read.py fixed --data DATA_ROOT        the FIXED block but the K0-cap label, run in a clean checkout
+  python k1read.py fixed --data DATA_ROOT --mutants FILE     the FIXED block but the K0-cap label, in a clean checkout
   python k1read.py fixed --cap-line READINGS     the block's K0-cap label line, from the one K0-cap line on file
   python k1read.py registry RUNS_DIR --data DATA_ROOT --runs-jsonl FILE --out FILE     (on the PC: K0's 11 runs)
 
 fixed prints the code commit and the tracked .py sha256s (a digest per directory, by E2 FIXED 2's recipe, and each
 K code file), the tokenizer, the item files (evals/manifest.json), every shard the configs of K0-cap and K1 read
-(each stream manifest's files; the manifest must be the one gen.py check read), the SPEC 5 acceptance summary from
-check.json (passed, this checkout's check code on the manifest's eval files), E2's and E3's results.json sha256 and
+(each stream manifest's files; the manifest must be the one gen.py check read), the SPEC 5 acceptance report from
+check.json (passed, this checkout's check code on the manifest's eval files; every oracle per family and column, the
+balance rates and purity counts, R14) with the mutant results from FILE (one tally line per K mutation list, every
+mutant killed), E2's and E3's results.json sha256 and
 the values read (the E3 line is exactly "E3 results.json sha256 <hex>", the line k1 reads), g_K and the K0-g table,
 the config and plan sha256s and the smoke line. registry writes one models/registry.py line per K0 run (the final
 checkpoint hashed there, runs.jsonl's start and end events, the queue log's commit and code list), validated against
@@ -200,6 +204,22 @@ def _items(paths, ents: set):
                     yield r
 
 
+def named(where: str, fn, *a):
+    """fn(*a), a refusal (ValueError) or a missing key (KeyError) re-raised as a ValueError naming where."""
+    try:
+        return fn(*a)
+    except ValueError as e:
+        raise ValueError(f"{where}: {e}") from None
+    except KeyError as e:
+        raise ValueError(f"{where}: KeyError {e}") from None
+
+
+def index_of(data_root: str, files, ents: set) -> dict:
+    """kfacts.item_index over the item files evals/<f>.jsonl, a refusal naming the files; ents gains their entities."""
+    rel = [f"evals/{f}.jsonl" for f in files]
+    return named(", ".join(rel), F.item_index, _items([os.path.join(data_root, x) for x in rel], ents))
+
+
 def read_ckpt(run_dir: str, tag: str, idx: dict, data_root: str, world, run: str) -> dict:
     """One checkpoint's FB numbers (tag "" for the final, "_ckpt_<step>" for a late one), streamed pass by pass."""
     ev, nm = (os.path.join(run_dir, f"{x}{tag}.jsonl") for x in ("k_eval", "k_names"))
@@ -256,7 +276,7 @@ def cap_numbers(run_dir: str, data_root: str, cfg: dict, root: str) -> dict:
     run = os.path.basename(os.path.normpath(run_dir))
     world = Wd.make_world(P.get())
     ents: set = set()
-    idx = F.item_index(_items([os.path.join(data_root, "evals", f + ".jsonl") for f in CAP_ITEMS], ents))
+    idx = index_of(data_root, CAP_ITEMS, ents)
     late = F.late_steps(run_dir)
     rt = F.rows_touched(cfg, root)
     p_used = rt["P_used"]
@@ -448,7 +468,7 @@ def fh_numbers(run_dir: str, data_root: str, cfg: dict, root: str, t: dict) -> d
     import pools as P
     import world as Wd
     ents: set = set()
-    idx = F.item_index(_items([os.path.join(data_root, "evals", "fb_probe.jsonl")], ents))
+    idx = index_of(data_root, ("fb_probe",), ents)
     late = F.late_steps(run_dir)
     rt = F.rows_touched(cfg, root)
     floor = 0.0
@@ -592,6 +612,10 @@ FB_KEYS = ("id", "set", "fam", "ent", "attr", "gold", "greedy", "gen", "ce_full"
 F_MARKS = {"no reference resolved": 0.625, "one reference kind": 0.81, "both kinds": 1.00}
 SPEC13_T = 0.31
 FLOOR_WORD = "F0-NOT-AT-FLOOR"
+K1X_FLOOR = ("K1-X trigger read under F0-NOT-AT-FLOOR: FH's LOADED status rests on a failed floor; a person "
+             "decides")
+LATE_POS = ("earlier", "later")
+LATE_DIFFER = "LATE STEPS DIFFER"
 FINAL_CKPT = "a final-checkpoint verdict: a TRANSIENT label stands beside it (K1 notes)"
 PHYSICS = "Physics' 1 bit/param"
 CROWD = ("CROWD-OUT", "CROWD-OUT (TRAINED NAMES)")
@@ -675,10 +699,52 @@ def manip(vals: dict, thr: float, p_used: dict) -> dict:
             "floor_failed": [s for s, r in zip(SEEDS, rows) if r["floor_pass"] is False]}
 
 
+def late_pair(v: dict | None) -> list | None:
+    """A run's two late checkpoints sorted by step, [(step, numbers), (step, numbers)]; None without a pair."""
+    lt = (v or {}).get("late") or {}
+    return sorted((int(st), x) for st, x in lt.items()) if len(lt) == 2 else None
+
+
+def late_manip(vals: dict, thr: float, p_used: dict) -> dict:
+    """R12 (E11: printed beside, deciding nothing): per seed and late position (each run's two late steps sorted,
+    earlier and later), x_FH and x_FL against F0's floor of the same seed at the same position, on the final's P_used
+    and thresholds, and loaded_if_read_here per arm. A position whose arm step differs from F0's carries LATE_DIFFER.
+    None with the reason when F0's seed or the arm's run is diverged or has no late pair (a GAP run never gets here:
+    k1 refuses it, R2)."""
+    out = {}
+    for s in SEEDS:
+        f0 = vals["F0"][s]
+        p0 = late_pair(f0)
+        why0 = f"F0 seed {s} DIVERGED" if f0 is None else None if p0 else f"F0 seed {s} has no late pair"
+        per = {}
+        for i, pos in enumerate(LATE_POS):
+            b = p0[i] if p0 else None
+            r = {"steps": {"F0": b[0] if b else None}, "labels": [], "reason": {}, "loaded_if_read_here": {}}
+            for a, keys, thr_a in (("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)):
+                pa = late_pair(vals[a][s])
+                r["steps"][a] = pa[i][0] if pa else None
+                why = why0 or (f"{a} seed {s} DIVERGED" if vals[a][s] is None else None if pa else
+                               f"{a} seed {s} has no late pair")
+                r[f"floor_{a}"] = sum(b[1][f"S_{h}"] for h in keys) if b else None
+                if why:
+                    r[f"x_{a}"] = r["loaded_if_read_here"][a] = None
+                    r["reason"][a] = why
+                    continue
+                r[f"x_{a}"] = (sum(pa[i][1][f"S_{h}"] for h in keys) - r[f"floor_{a}"]) / p_used[a]
+                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a
+                if pa[i][0] != b[0]:
+                    r["labels"].append(f"{LATE_DIFFER} (arm {a} {pa[i][0]}, F0 {b[0]})")
+            per[pos] = r
+        out[str(s)] = per
+    return out
+
+
 def decide(vals: dict, k0: dict, p_used: dict) -> dict:
     """Steps 1 to 3, 5 and 6 of the reading on per-run numbers; R_cap and the label are the K0-cap line's."""
     t = thr_of(k0["R_cap"], k0["label"])
     m = {**manip(vals, t["thr"], p_used), **t, "R_cap": k0["R_cap"], "k0cap_label": k0["label"]}
+    for s, per in late_manip(vals, t["thr"], p_used).items():
+        m["seeds"][s]["late"] = per
     kr_id, kr_s = skill_kr(vals, "S_ID", "CE_ID"), skill_kr(vals, "S_ID_S", "CE_S")
     v, vs = kr_id["FH-F0"]["verdict"], kr_s["FH-F0"]["verdict"]
     word, why = verdict(v, vs, bool(m["floor_failed"]), m["LOADED_FH"])
@@ -693,6 +759,8 @@ def decide(vals: dict, k0: dict, p_used: dict) -> dict:
     holm["spec_479_all"] = {"source": HOLM_SRC["spec_479_all"], "p": every, "holds": A.holm(every)}
     labels = [f"K0-cap {k0['label']}", f"LOADED(FH) term: {t['term']}"] + why
     labels += [x for s in SEEDS for x in m["seeds"][str(s)]["labels"]]
+    labels += [f"seed {s} {pos} late step: {x}" for s in SEEDS for pos in LATE_POS
+               for x in m["seeds"][str(s)]["late"][pos]["labels"]]
     mono = None
     if word == "CROWD-OUT":
         dfl = kr_id["FL-F0"]["dbar"]
@@ -701,11 +769,15 @@ def decide(vals: dict, k0: dict, p_used: dict) -> dict:
                 "FL_loaded": m["LOADED_FL"]}
     f0, fh = vals["F0"][201], vals["FH"][201]
     ce = {n: {c: k[c]["ce_c"] for c in CONTRASTS} for n, k in (("S_ID", kr_id), ("S_ID_S", kr_s))}
+    trig = k1x(word, dbar)
+    note = None
+    if trig and FLOOR_WORD in why:
+        note = {"sentence": K1X_FLOOR, "FH_loaded": {str(s): m["seeds"][str(s)]["loaded_FH"] for s in SEEDS}}
     return {"manip": m, "kr": {"S_ID": kr_id, "S_ID_S": kr_s, "CE_C": ce, "family": fam, "family_S": fam_s},
             "verdict": word,
             "verdict_raw": {"S_ID": v, "S_ID_S": vs}, "labels": labels, "holm": holm,
-            "k1x_trigger": k1x(word, dbar), "gap_B": None if f0 is None or fh is None else f0["S_ID"] - fh["S_ID"],
-            "monotone": mono}
+            "k1x_trigger": trig, "k1x_floor_note": note,
+            "gap_B": None if f0 is None or fh is None else f0["S_ID"] - fh["S_ID"], "monotone": mono}
 
 
 def lang_cost(vals: dict, e3: dict) -> dict:
@@ -867,18 +939,11 @@ def queue_hours(runs_dir: str) -> dict:
     return {"source": "queue_k.txt", "runs": out, "spec13_estimate": SPEC13_T}
 
 
-def split_reports(path: str | None, krows: list, items: list, lex, wsha: str, shas: dict, where: str) -> dict:
-    """WP9's readers on one run's final K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (frames, a_splits: always) and on its
-    k_splits.jsonl (path None: no file, "present" false). A reader's refusal is re-raised naming the run."""
-    def named(fn, *a):
-        try:
-            return fn(*a)
-        except ValueError as e:
-            raise ValueError(f"{where}: {e}") from None
-    out = {"present": path is not None, "frames": named(A.frames, krows, items, lex),
-           "a_splits": named(A.a_splits, krows, items, lex)}
-    if path is None:
-        return out
+def split_reports(path: str, krows: list, items: list, lex, wsha: str, shas: dict, where: str) -> dict:
+    """WP9's readers on one run's final K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (frames, a_splits) and on its
+    k_splits.jsonl (split_join, wrong_picks, p_by_distance, earlier). A reader's refusal is re-raised naming the
+    run."""
+    out = {"frames": named(where, A.frames, krows, items, lex), "a_splits": named(where, A.a_splits, krows, items, lex)}
     rows = K.read_jsonl(path)
     if {o.get("weights_sha256") for o in rows} != {wsha}:
         raise ValueError(f"{where}: k_splits.jsonl was not scored on the final checkpoint's weights")
@@ -886,8 +951,9 @@ def split_reports(path: str | None, krows: list, items: list, lex, wsha: str, sh
     if foreign:
         raise ValueError(f"{where}: split rows of {', '.join(foreign)} were scored on another item file than "
                          "k_eval.jsonl's")
-    out.update(join=named(A.split_join, rows, krows, items), wrong_picks=named(A.wrong_picks, rows, items, lex, krows),
-               p_by_distance=named(A.p_by_distance, rows, items), earlier=named(A.earlier, rows))
+    out.update(join=named(where, A.split_join, rows, krows, items),
+               wrong_picks=named(where, A.wrong_picks, rows, items, lex, krows),
+               p_by_distance=named(where, A.p_by_distance, rows, items), earlier=named(where, A.earlier, rows))
     return out
 
 
@@ -898,11 +964,14 @@ def drawn_ents(arm: str, ents) -> list:
 
 def probe_report(path: str, end: int) -> dict:
     """K1 notes EXTRA REPORTS 5 from one run's k_probe.jsonl: the curves of skill (K-PROBE LIK) and fact recall
-    (BIO_acc) by step, the first step whose skill reaches half its final value (the mean of the last 5), the last 5
+    (BIO_acc) by step, the first step at which each curve reaches half its final value (the mean of the last 5;
+    the sentence's S is read as the skill curve, the fact-recall curve's step printed beside it, R15), the last 5
     BIO_acc readings with their mean and how many lie past the FB region's end step."""
     skill_c, fact_c = A.probe_curve(path, "skill_lik"), A.probe_curve(path, "fact_acc")
     last5 = sorted(fact_c)[-5:]
-    return {"skill": skill_c, "fact": fact_c, "half_final_step": half_step(skill_c), "course": A.course(skill_c),
+    return {"skill": skill_c, "fact": fact_c, "half_final_step": {"skill_lik": half_step(skill_c),
+                                                                  "fact_bio_acc": half_step(fact_c)},
+            "course": A.course(skill_c),
             "bio_last5": last5, "bio_final": sum(v for _, v in last5) / len(last5),
             "bio_last5_past_region": sum(s > end for s, _ in last5)}
 
@@ -950,8 +1019,7 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
         drawn = F.drawn_exposures(run_dir, dr, arm, drawn_ents(arm, ctx["ents"]), world)
         drawn["n_deviations"] = len(drawn["deviations"])
     allr = sm["sets"]
-    sp = os.path.join(run_dir, "k_splits.jsonl")
-    splits = split_reports(sp if os.path.exists(sp) else None, skill, ctx["items"], ctx["lex"], fin["weights"],
+    splits = split_reports(os.path.join(run_dir, "k_splits.jsonl"), skill, ctx["items"], ctx["lex"], fin["weights"],
                            fin["shas"], name)
     out = {"arm": arm, "seed": seed, "weights_sha256": fin["weights"], "item_sha256": fin["shas"],
            "S_ID": sm["S_ID"], "S_ID_S": sm["S_ID_S"], "CE_ID": allr["K-EVAL-ID"]["all"]["ce_c"],
@@ -961,7 +1029,7 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
            "late": lt, "late_label": late["label"], "late_labels": late["labels"], "fb_region_end_step": end,
            "final_steps_past_region": past.get(F.FINAL_STEP), "tail_fact_share": ctx["tail"][arm],
            "drawn": drawn, "conflict": conf, "bpb": bpb_final(os.path.join(run_dir, "bpb.jsonl"), name),
-           "k_probe": probe_report(os.path.join(run_dir, "k_probe.jsonl"), end),
+           "k_probe": named(name, probe_report, os.path.join(run_dir, "k_probe.jsonl"), end),
            "splits": splits}
     out.update({k: v for k, v in side.items() if k != "known"})
     for f in FAMS:
@@ -982,8 +1050,7 @@ def k1_files(runs_dir: str, data_root: str, root: str, states: dict, paths: dict
             tags = [""] + [f"_ckpt_{s:08d}" for s in F.late_steps(d)["steps"]]
             for b in [f"{x}{t}" for t in tags for x in ("k_eval", "k_names")] + ["log", "k_probe", "bpb"]:
                 files[f"run/{name}/{b}.jsonl"] = os.path.join(d, b + ".jsonl")
-            if os.path.exists(os.path.join(d, "k_splits.jsonl")):
-                files[f"run/{name}/k_splits.jsonl"] = os.path.join(d, "k_splits.jsonl")
+            files[f"run/{name}/k_splits.jsonl"] = os.path.join(d, "k_splits.jsonl")
     for f in (["evals/manifest.json", "check.json"] + [f"evals/{x}.jsonl" for x in K1_FILES]
               + [f"{a}/fact_bio/manifest.json" for a in K1_ARMS]):
         files[f"data/{f}"] = os.path.join(data_root, f)
@@ -1050,6 +1117,10 @@ def k1(runs_dir: str, data_root: str, readings: str, out_dir: str) -> tuple[dict
         if not os.path.isdir(d):
             raise ValueError(f"{name}: missing from {runs_dir}: k1 reads all nine runs")
         states[name] = run_state(d)
+        if states[name] == "SCORED" and not os.path.isfile(os.path.join(d, "k_splits.jsonl")):
+            raise ValueError(f"{name}: SCORED without k_splits.jsonl: every K1 final is scored with its split rows "
+                             "(E26 (a)), so this run was scored by other code; score it again from its checkpoint "
+                             "(R16)")
     for name, (arm, seed) in K1_RUNS.items():
         paths[name], cfg = run_config(os.path.join(runs_dir, name), name, seed)
         cfgs.setdefault(arm, cfg)
@@ -1073,7 +1144,7 @@ def k1(runs_dir: str, data_root: str, readings: str, out_dir: str) -> tuple[dict
     for x in SKILL_FILES:
         items += K.read_jsonl(os.path.join(data_root, "evals", x + ".jsonl"))
     ctx = {"data": data_root, "man": man, "world": world, "items": items, "check": check, "lex": P.Lex(P.get()),
-           "idx": F.item_index(_items([os.path.join(data_root, "evals", "fb_probe.jsonl")], ents)), "ents": ents,
+           "idx": index_of(data_root, ("fb_probe",), ents), "ents": ents,
            "tail": {a: F.tail_share(cfgs[a]) for a in K1_ARMS}}
     vals = {a: {} for a in K1_ARMS}
     for name, (arm, seed) in K1_RUNS.items():
@@ -1180,22 +1251,33 @@ def load_lines(m: dict) -> list:
     return out
 
 
+def late_lines(m: dict) -> list:
+    """R12's late manipulation lines, per seed and late position, beside the final's (deciding nothing, E11)."""
+    out = []
+    for s in SEEDS:
+        for pos, r in m["seeds"][str(s)]["late"].items():
+            st, ld = r["steps"], r["loaded_if_read_here"]
+            line = (f"  seed {s} late {pos} (deciding nothing, E11): steps FH {st['FH']} FL {st['FL']} F0 {st['F0']}; "
+                    + "; ".join(f"x_{a} {_f(r['x_' + a])} (F0 floor {_f(r['floor_' + a], 0)}) loaded_if_read_here "
+                                f"{ld[a]}" + (f" ({r['reason'][a]})" if a in r["reason"] else "")
+                                for a in ("FH", "FL")))
+            out.append(line + "".join(f"; {x}" for x in r["labels"]))
+    return out
+
+
 def split_lines(splits: dict) -> list:
     """tables.txt's lines for WP9's split reports, one block per run."""
     L = []
     for run, v in sorted(splits.items()):
-        if not v.get("present"):
-            L.append(f"splits {run}: no k_splits.jsonl")
-        else:
-            j = v["join"]
-            L.append(f"splits {run}: {j['n_items']} items, {j['n_split_rows']} question rows; "
-                     f"{j['n_final_greedy_differs']} final split rows differ from k_eval.jsonl in greedy, "
-                     f"{j['n_final_wrong_differs']} in wrongness (reported, refuses nothing: R4)")
-            for part, sets in v["wrong_picks"].items():
-                for s, fams in sets.items():
-                    for f, c in fams.items():
-                        L.append(f"wrong picks {run} {part} {s} {f}: n {c['n']} wrong {c['wrong']} (" + ", ".join(
-                            f"{k} {c[k]}" for k in A.WRONG) + f"; tied {c['tied']})")
+        j = v["join"]
+        L.append(f"splits {run}: {j['n_items']} items, {j['n_split_rows']} question rows; "
+                 f"{j['n_final_greedy_differs']} final split rows differ from k_eval.jsonl in greedy, "
+                 f"{j['n_final_wrong_differs']} in wrongness (reported, refuses nothing: R4)")
+        for part, sets in v["wrong_picks"].items():
+            for s, fams in sets.items():
+                for f, c in fams.items():
+                    L.append(f"wrong picks {run} {part} {s} {f}: n {c['n']} wrong {c['wrong']} (" + ", ".join(
+                        f"{k} {c[k]}" for k in A.WRONG) + f"; tied {c['tied']})")
         for s, fams in v["frames"].items():
             for f, c in fams.items():
                 L.append(f"frames {run} {s} {f}: " + ", ".join(
@@ -1203,8 +1285,6 @@ def split_lines(splits: dict) -> list:
         for s, c in v["a_splits"].items():
             L.append(f"A splits {run} {s}: " + "; ".join(f"{sp} " + ", ".join(
                 f"{k} LIK {_f(x['lik'])} (n {x['n']})" for k, x in d.items()) for sp, d in c.items()))
-        if not v.get("present"):
-            continue
         for s, d in v["p_by_distance"].items():
             L.append(f"P marker by answer turn {run} {s}: " + ", ".join(
                 f"turn {t} {_f(x['marker'])} (n {x['n']}, final {x['n_final']})" for t, x in d.items()))
@@ -1228,6 +1308,7 @@ def render(rec: dict) -> str:
         L.append(f"  seed {s}: x_FL {_f(r['x_FL'])}, F0 BIO_acc {_f(r['F0_bio_acc'])}, share of nominal FH "
                  f"{_f(r.get('share_FH'))} (net {_f(r.get('share_net_FH'))}), FL {_f(r.get('share_FL'))} "
                  f"(net {_f(r.get('share_net_FL'))})")
+    L += late_lines(m)
     for name, block in (("S_ID", kr["S_ID"]), ("S_ID-S", kr["S_ID_S"])):
         for c, k in block.items():
             L.append(f"KR {name} {c}: dbar {_f(k['dbar'])} thr {_f(k['thr'])} sd_ref {_f(k['sd_ref'])} df {k['df']} "
@@ -1237,6 +1318,9 @@ def render(rec: dict) -> str:
         L.append(f"CROWD-OUT monotone {mo['monotone']} (dbar FH {_f(mo['dbar_FH'])}, FL {_f(mo['dbar_FL'])}; FL "
                  f"LOADED {mo['FL_loaded']})")
     L.append(f"K1-X trigger {rec['k1x_trigger']}, gap(B) {_f(rec['gap_B'])}")
+    if rec.get("k1x_floor_note"):
+        n = rec["k1x_floor_note"]
+        L.append(f"  {n['sentence']}; FH LOADED per seed: " + ", ".join(f"{s} {v}" for s, v in n["FH_loaded"].items()))
     for fk, name in (("family", "K-EVAL-ID"), ("family_S", "K-EVAL-S")):
         for f in FAMS:
             for c, k in kr[fk][f].items():
@@ -1279,9 +1363,10 @@ def render(rec: dict) -> str:
     for key, v in rec["conflict"].items():
         L.append(f"CONFLICT {key}: final {v['final']}, late step {v['late_step']} {v['late']}")
     for key, v in rec["fact"]["k_probe"].items():
-        L.append(f"K-PROBE {key}: half-final step {v['half_final_step']}, course {v['course']}, BIO_acc final "
-                 f"(mean of the last 5) {_f(v['bio_final'])}: {v['bio_last5']} ({v['bio_last5_past_region']} past "
-                 "the FB region)")
+        h = v["half_final_step"]
+        L.append(f"K-PROBE {key}: half-final step skill LIK {h['skill_lik']}, fact BIO_acc {h['fact_bio_acc']}; "
+                 f"course {v['course']}, BIO_acc final (mean of the last 5) {_f(v['bio_final'])}: {v['bio_last5']} "
+                 f"({v['bio_last5_past_region']} past the FB region)")
         L.append(f"K-PROBE curves {key}: skill LIK " + ", ".join(f"{st} {_f(x)}" for st, x in v["skill_curve"])
                  + "; fact BIO_acc " + ", ".join(f"{st} {_f(x)}" for st, x in v["fact_curve"]))
     for key, v in rec["ood"].items():
@@ -1302,6 +1387,8 @@ CODE_DIRS = ("harness", "data_prep", "experiments/K/code")
 LANG_MAN = os.path.join("data", "shards", "starter_v0_8k", "manifest.json")
 FB_CAP_SHA = "600ec0842d3eff40e59a37c7bf4cfd879e501f4782b4a598204bf659fe6f127e"
 DIGEST_RECIPE = "git ls-files DIR | grep '\\.py$' | LC_ALL=C sort | xargs sha256sum | sha256sum"
+ACCEPT_KEYS = ("oracles", "balance", "purity")
+TALLY = re.compile(r"(mutation_k\w*\.py): killed (\d+), SURVIVED (\d+), INVALID (\d+), not run (\d+) of (\d+)")
 
 
 def tracked(root: str) -> tuple[str, dict]:
@@ -1329,11 +1416,91 @@ def stream_rel(path: str) -> str:
     return os.path.dirname(path[len(KC.ROOTREL) + 1:])
 
 
-def fixed_lines(data_root: str, commit: str, py: dict, root: str = K.ROOT) -> list[str]:
+def acceptance_lines(c: dict, man: dict) -> list[str]:
+    """R14: SPEC 5's acceptance report from check.json in a fixed order: per set (sorted; the training stream
+    skill_train, each eval set check_k reads, each OOD column) every oracle value per family (RUBFAP order, oracles
+    sorted, n with them), the balance rates and the purity counts; then the fact streams' purity counts. Refused when
+    a set, or any of those keys, is missing (named)."""
+    import check_k as CK
+    sets = c.get("sets") or {}
+    want = ["skill_train"] + [n for n in CK.EVAL_SPLIT if n in man]
+    if "k_eval_ood" in man and not [n for n in sets if n.startswith("OOD-")]:
+        want.append("OOD-*")
+    miss = [n for n in want if n not in sets]
+    if miss:
+        raise ValueError(f"check.json: sets lacks {', '.join(miss)}: no SPEC 5 acceptance report without it (R14)")
+    L = ["    every oracle per family and column, balance rates, purity counts (check.json sets):"]
+    for n in sorted(sets):
+        for k in ACCEPT_KEYS:
+            if k not in sets[n]:
+                raise ValueError(f"check.json: sets.{n} lacks {k}: no SPEC 5 acceptance report without it (R14)")
+        o = sets[n]["oracles"]
+        for f in [x for x in FAMS if x in o] + sorted(x for x in o if x not in FAMS):
+            L.append(f"      {n} {f}: " + ", ".join(f"{k} {_f(v)}" for k, v in sorted(o[f].items())))
+        L.append(f"      {n} balance: " + (", ".join(
+            f"{k} " + " / ".join(_f(x) for x in (v if isinstance(v, list) else [v])) for k, v in sorted(
+                sets[n]["balance"].items())) or "none (no balance rule on this set)"))
+        L.append(f"      {n} purity: " + ", ".join(f"{k} {v}" for k, v in sorted(sets[n]["purity"].items())))
+    if "fact_purity" not in c:
+        raise ValueError("check.json lacks fact_purity: no SPEC 5 acceptance report without it (R14)")
+    L += [f"      fact purity {a}: " + ", ".join(f"{k} {v}" for k, v in sorted(b.items()))
+          for a, b in sorted(c["fact_purity"].items())]
+    return L
+
+
+def mutant_lists() -> dict:
+    """{file: number of mutants} of the K mutation lists in this checkout (tests/mutation_k*.py, each list's M)."""
+    import glob
+    import importlib.util
+    tdir = os.path.join(K.HERE, "tests")
+    if tdir not in sys.path:
+        sys.path.insert(0, tdir)
+    out = {}
+    for p in sorted(glob.glob(os.path.join(tdir, "mutation_k*.py"))):
+        spec = importlib.util.spec_from_file_location("k1read_list_" + os.path.basename(p)[:-3], p)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        out[os.path.basename(p)] = len(mod.M)
+    return out
+
+
+def mutant_lines(path: str) -> list[str]:
+    """R14: the K mutation lists' tally lines from the parent's whole runs, one "<list>: killed N, SURVIVED S,
+    INVALID I, not run R of T" line per list. Refused: a line of another form, a list not in this checkout or
+    given twice, a survivor, an INVALID or a "not run" above 0, a total that is not the list's size, a list missing."""
+    known = mutant_lists()
+    seen = {}
+    with open(path) as f:
+        lines = [x.rstrip("\n") for x in f if x.strip()]
+    for x in lines:
+        m = TALLY.fullmatch(x.strip())
+        if not m:
+            raise ValueError(f"{path}: {x!r} is not a tally line '<list>: killed N, SURVIVED S, INVALID I, not run R "
+                             "of T'")
+        name, (killed, surv, inv, nrun, tot) = m[1], map(int, m.groups()[1:])
+        if name not in known:
+            raise ValueError(f"{path}: {name} is not a K mutation list of this checkout")
+        if name in seen:
+            raise ValueError(f"{path}: {name} given twice")
+        for word, v in (("SURVIVED", surv), ("INVALID", inv), ("not run", nrun)):
+            if v > 0:
+                raise ValueError(f"{path}: {name} reads {word} {v}: not accepted")
+        if tot != known[name] or killed != tot:
+            raise ValueError(f"{path}: {name} reads killed {killed} of {tot}; the list holds {known[name]}")
+        seen[name] = x.strip()
+    miss = sorted(set(known) - set(seen))
+    if miss:
+        raise ValueError(f"{path}: no tally line for {', '.join(miss)}")
+    return ["  Mutant results (the K mutation lists run whole, every mutant killed):"] + [
+        f"    {seen[n]}" for n in sorted(seen)]
+
+
+def fixed_lines(data_root: str, commit: str, py: dict, root: str = K.ROOT, *, mutants: str) -> list[str]:
     """K1 notes' FIXED block, all but the K0-cap label (WP11; part D step 0). Refused: a checkout tokenizer that is
     not SPEC 1's, check.json not passed or not this checkout's check code on the manifest's eval files (R10), a
     stream manifest that is not the one gen.py check read, FB-PROBE-CAP not its fixed file, a config of FIXED_RUNS
-    absent or failing kconfig.check at the final g pick, a plan absent, no final K0-g pick, no passed K0-smoke."""
+    absent or failing kconfig.check at the final g pick, a plan absent, no final K0-g pick, no passed K0-smoke;
+    acceptance_lines' and mutant_lines' refusals (R14)."""
     import check_k as CK
     import runio
     from e3analyze import ub
@@ -1391,12 +1558,13 @@ def fixed_lines(data_root: str, commit: str, py: dict, root: str = K.ROOT) -> li
     L.append(f"    LANG ({len(lang)} sources, arms {' '.join(arms)}): {LANG_MAN} "
              f"{K.sha256_file(os.path.join(proot, LANG_MAN))}")
     L.append(f"  SPEC 5 acceptance: check.json {K.sha256_file(os.path.join(data_root, 'check.json'))}: pass true, "
-             f"0 fails, this checkout's check code ({', '.join(CK.CHECK_CODE)}); every oracle per family and column, "
-             "the balance rates and purity counts are that file's; the mutant results are code/notes.txt's")
+             f"0 fails, this checkout's check code ({', '.join(CK.CHECK_CODE)})")
+    L += acceptance_lines(c, man["sets"])
     L.append("    ceilings (check.json, value and source):")
     for fam in FAMS:
         row = c.get("ceilings", {}).get(fam, {})
         L.append(f"      {fam}: " + ", ".join(f"{sn} {_f(v['value'])} ({v['from']})" for sn, v in sorted(row.items())))
+    L += mutant_lines(mutants)
     e2p = os.path.join(root, "experiments", "E2_lr_transfer", "results.json")
     eta, r = KC.lr5()
     L.append(f"  E2 results.json {K.sha256_file(e2p)}: stage C pick eta_5 {eta:g}, r_5 {r:g} (E3's recheck CONFIRM)")
@@ -1581,6 +1749,7 @@ def parser() -> argparse.ArgumentParser:
     x = sub.add_parser("fixed", help="K1 notes' FIXED block (WP11), or its K0-cap label line with --cap-line")
     x.add_argument("--data")
     x.add_argument("--cap-line", metavar="READINGS")
+    x.add_argument("--mutants", metavar="FILE", help="the K mutation lists' tally lines (required without --cap-line)")
     r = sub.add_parser("registry", help="registry lines for K0's 11 runs (WP11), validated, into --out")
     r.add_argument("runs_dir")
     r.add_argument("--data", required=True)
@@ -1603,9 +1772,9 @@ def main(argv=None) -> int:
             elif a.cap_line:
                 print(cap_label_line(a.cap_line))
             else:
-                if not a.data:
-                    raise ValueError("fixed needs --data DATA_ROOT (or --cap-line READINGS)")
-                print("\n".join(fixed_lines(a.data, *tracked(K.ROOT))))
+                if not a.data or not a.mutants:
+                    raise ValueError("fixed needs --data DATA_ROOT and --mutants FILE (or --cap-line READINGS)")
+                print("\n".join(fixed_lines(a.data, *tracked(K.ROOT), mutants=a.mutants)))
         except Exception as x:
             print(f"k1read {a.cmd} refused: {type(x).__name__}: {x}", file=sys.stderr, flush=True)
             return 2

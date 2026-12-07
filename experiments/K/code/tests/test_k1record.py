@@ -69,7 +69,8 @@ def build(base):
     ceil = {f: {"k_eval_id": {"value": 0.5, "from": "gate"}, "train": {"value": 0.625, "from": f"{f}-RULE"}}
             for f in "RUBFAP"}
     wjson(os.path.join(d, "check.json"), {
-        "pass": True, "fails": [], "ceilings": ceil, "data_manifests": mans,
+        "pass": True, "fails": [], "ceilings": ceil, "data_manifests": mans, "sets": check_sets(),
+        "fact_purity": {"FL": {"skill_or_heldout_token": 0, "non_low_name_in_FL": 0}, "F0": {"fb_name_in_F0": 0}},
         "code_sha256": {c: K.sha256_file(os.path.join(K.HERE, c)) for c in CK.CHECK_CODE},
         "evals_sha256": {f"{n}.jsonl": s["sha256"] for n, s in sets.items()}})
     c = os.path.join(base, "configs")
@@ -94,6 +95,28 @@ def build(base):
     return d, c, p, rd
 
 
+def check_sets():
+    """check.json's per-set reports as check_k writes them (purity.accept's oracles, balance, purity): the training
+    stream, the 6 eval sets of check_k.EVAL_SPLIT the manifest names, one OOD column (no balance rule there)."""
+    out = {}
+    for i, n in enumerate(("skill_train", "k_eval_id", "k_eval_s", "k_dev", "k_probe", "k2_a", "k2_b", "OOD-VALH")):
+        out[n] = {"pass": True, "fails": [], "n": 10 + i,
+                  "oracles": {f: {"O2": round(0.1 * (j + 1) + i / 100, 4), "O1": 0.5, "IDEAL": 1.0, "n": 64 + j}
+                              for j, f in enumerate("PARUBF" if i % 2 else "RUBFAP")},
+                  "balance": {} if n.startswith("OOD") else {"R.last": [0.25, 0.2501], "F.last_k2": [0.5, 0.5, 40 + i]},
+                  "purity": {"fb_or_filler_name": 0, "round_trip": 0}}
+    return out
+
+
+def mutants_file(path, edit=None):
+    """The tally lines of every K mutation list of this checkout, all killed (edit: {list: line} replaces)."""
+    lines = {n: f"{n}: killed {k}, SURVIVED 0, INVALID 0, not run 0 of {k}" for n, k in R.mutant_lists().items()}
+    lines.update(edit or {})
+    with open(path, "w") as f:
+        f.write("".join(x + "\n" for x in lines.values() if x is not None))
+    return str(path)
+
+
 PY = {"harness": ["harness/runio.py", "harness/budget.py"], "data_prep": ["data_prep/bpb.py"],
       "experiments/K/code": ["experiments/K/code/kfacts.py", "experiments/K/code/tests/conftest.py",
                              "experiments/K/code/kcommon.py"]}
@@ -108,7 +131,7 @@ def fx(tmp_path_factory):
     mp.setattr(KC, "PLANS", p)
     mp.setattr(KC, "READINGS", rd)
     yield {"base": base, "data": d, "conf": c, "plans": p, "readings": rd,
-           "lines": R.fixed_lines(d, COMMITS[0], PY)}
+           "lines": R.fixed_lines(d, COMMITS[0], PY, mutants=mutants_file(os.path.join(base, "mutants.txt")))}
     mp.undo()
 
 
@@ -186,7 +209,7 @@ def test_fixed_refusals(fx, tmp_path, monkeypatch):
     monkeypatch.setattr(KC, "CONF", c)
     monkeypatch.setattr(KC, "PLANS", p)
     monkeypatch.setattr(KC, "READINGS", rd)
-    run = lambda: refused(R.fixed_lines, d, COMMITS[0], PY)
+    run = lambda: refused(R.fixed_lines, d, COMMITS[0], PY, mutants=mutants_file(tmp_path / "m.txt"))
     assert run() == "not refused"
     edit(os.path.join(d, "check.json"), lambda o: o.update(fails=["x"]))
     assert run() == "ValueError: check.json: pass True, 1 fails: not accepted"
@@ -212,7 +235,7 @@ def test_fixed_refusals_configs_plans_readings(fx, tmp_path, monkeypatch):
     monkeypatch.setattr(KC, "CONF", c)
     monkeypatch.setattr(KC, "PLANS", p)
     monkeypatch.setattr(KC, "READINGS", rd)
-    run = lambda: refused(R.fixed_lines, d, COMMITS[0], PY)
+    run = lambda: refused(R.fixed_lines, d, COMMITS[0], PY, mutants=mutants_file(tmp_path / "m.txt"))
     os.unlink(os.path.join(p, "k1b.txt"))
     assert run() == "ValueError: plans/k1b.txt: absent (kconfig.py k1 first)"
     os.unlink(os.path.join(c, "k1_fh_s203.yaml"))
@@ -239,8 +262,105 @@ def test_fixed_refuses_another_tokenizer(fx, tmp_path):
     t = tmp_path / K.TOK_REL
     t.parent.mkdir(parents=True)
     t.write_bytes(open(os.path.join(K.ROOT, K.TOK_REL), "rb").read() + b" ")
-    msg = refused(R.fixed_lines, fx["data"], COMMITS[0], {d: [] for d in R.CODE_DIRS}, root=str(tmp_path))
+    msg = refused(R.fixed_lines, fx["data"], COMMITS[0], {d: [] for d in R.CODE_DIRS}, root=str(tmp_path),
+                  mutants=mutants_file(tmp_path / "m.txt"))
     assert msg.startswith(f"ValueError: {K.TOK_REL}: sha256 ") and msg.endswith(f"is not SPEC 1's {K.TOK_SHA256}")
+
+
+def test_fixed_acceptance_report(fx):
+    """R14: every set's every oracle per family (RUBFAP order, oracles sorted, n with them), its balance rates and
+    purity counts, then the fact streams' purity, in sets' sorted order; the ceilings after."""
+    L, head = fx["lines"], "    every oracle per family and column, balance rates, purity counts (check.json sets):"
+    assert head in L
+    i = L.index(head)
+    sets = check_sets()
+    want = []
+    for n in sorted(sets):
+        k = ("skill_train", "k_eval_id", "k_eval_s", "k_dev", "k_probe", "k2_a", "k2_b", "OOD-VALH").index(n)
+        for f in "RUBFAP":
+            j = ("PARUBF" if k % 2 else "RUBFAP").index(f)
+            want.append(f"      {n} {f}: IDEAL 1.0000, O1 0.5000, O2 {0.1 * (j + 1) + k / 100:.4f}, n {64 + j}")
+        want.append(f"      {n} balance: " + ("none (no balance rule on this set)" if n.startswith("OOD") else
+                                              f"F.last_k2 0.5000 / 0.5000 / {40 + k}, R.last 0.2500 / 0.2501"))
+        want.append(f"      {n} purity: fb_or_filler_name 0, round_trip 0")
+    want += ["      fact purity F0: fb_name_in_F0 0", "      fact purity FL: non_low_name_in_FL 0, skill_or_heldout_token 0"]
+    assert L[i + 1:i + 1 + len(want)] == want
+    assert L[i + 1 + len(want)] == "    ceilings (check.json, value and source):"
+    assert L[i - 1].startswith("  SPEC 5 acceptance: check.json ") and L[i - 1].endswith(", kcommon.py)")
+
+
+def test_fixed_mutant_results(fx):
+    """R14: one tally line per K mutation list of this checkout (tests/mutation_k*.py), each list's own size."""
+    import mutation_k1
+    L, head = fx["lines"], "  Mutant results (the K mutation lists run whole, every mutant killed):"
+    assert head in L
+    i = L.index(head)
+    got = L[i + 1:i + 10]
+    names = sorted(os.path.basename(x) for x in os.listdir(os.path.join(K.HERE, "tests"))
+                   if x.startswith("mutation_k") and x.endswith(".py"))
+    assert [x.split(":")[0].strip() for x in got] == names and len(names) == 9
+    n = len(mutation_k1.M)
+    assert f"    mutation_k1.py: killed {n}, SURVIVED 0, INVALID 0, not run 0 of {n}" in got
+    assert L[i - 1].startswith("      P: ")
+
+
+def test_fixed_acceptance_refusals(fx, tmp_path, monkeypatch):
+    """R14: check.json without a set check_k writes, without a set's oracles, balance or purity, without fact_purity,
+    or without any OOD column: refused, the missing key named."""
+    d, c, p, rd = build(str(tmp_path))
+    monkeypatch.setattr(KC, "CONF", c)
+    monkeypatch.setattr(KC, "PLANS", p)
+    monkeypatch.setattr(KC, "READINGS", rd)
+    m = mutants_file(tmp_path / "m.txt")
+    cj = os.path.join(d, "check.json")
+    run = lambda: refused(R.fixed_lines, d, COMMITS[0], PY, mutants=m)                 # noqa: E731
+    assert run() == "not refused"
+    for k in R.ACCEPT_KEYS:
+        edit(cj, lambda o: o["sets"]["k_eval_s"].pop(k))
+        assert run() == f"ValueError: check.json: sets.k_eval_s lacks {k}: no SPEC 5 acceptance report without it (R14)"
+        edit(cj, lambda o: o["sets"]["k_eval_s"].update({k: check_sets()["k_eval_s"][k]}))
+    edit(cj, lambda o: o["sets"].pop("k_dev"))
+    assert run() == "ValueError: check.json: sets lacks k_dev: no SPEC 5 acceptance report without it (R14)"
+    edit(cj, lambda o: o["sets"].update(k_dev=check_sets()["k_dev"], **{"OOD-X": o["sets"].pop("OOD-VALH")}))
+    assert run() == "not refused"
+    edit(cj, lambda o: o["sets"].pop("OOD-X"))
+    assert run() == "ValueError: check.json: sets lacks OOD-*: no SPEC 5 acceptance report without it (R14)"
+    edit(cj, lambda o: o["sets"].update({"OOD-VALH": check_sets()["OOD-VALH"]}) or o["sets"].pop("skill_train"))
+    assert run() == "ValueError: check.json: sets lacks skill_train: no SPEC 5 acceptance report without it (R14)"
+    edit(cj, lambda o: o["sets"].update(skill_train=check_sets()["skill_train"]) or o.pop("fact_purity"))
+    assert run() == "ValueError: check.json lacks fact_purity: no SPEC 5 acceptance report without it (R14)"
+
+
+def test_fixed_mutants_refusals(fx, tmp_path):
+    """R14's --mutants file: refused on a survivor, an INVALID, a "not run" above 0, a list missing, a line of another
+    form, a list not in this checkout or given twice, a total that is not the list's size."""
+    n = R.mutant_lists()["mutation_k1b.py"]
+    run = lambda e: refused(R.mutant_lines, mutants_file(tmp_path / "m.txt", e))          # noqa: E731
+    p = str(tmp_path / "m.txt")
+    assert run({}) == "not refused"
+    assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n - 1}, SURVIVED 1, INVALID 0, not run 0 of {n}"}) == (
+        f"ValueError: {p}: mutation_k1b.py reads SURVIVED 1: not accepted")
+    assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n - 2}, SURVIVED 0, INVALID 2, not run 0 of {n}"}) == (
+        f"ValueError: {p}: mutation_k1b.py reads INVALID 2: not accepted")
+    assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n - 3}, SURVIVED 0, INVALID 0, not run 3 of {n}"}) == (
+        f"ValueError: {p}: mutation_k1b.py reads not run 3: not accepted")
+    assert run({"mutation_k1b.py": None}) == f"ValueError: {p}: no tally line for mutation_k1b.py"
+    assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n} of {n}"}) == (
+        f"ValueError: {p}: 'mutation_k1b.py: killed {n} of {n}' is not a tally line '<list>: killed N, SURVIVED S, "
+        "INVALID I, not run R of T'")
+    assert run({"mutation_k9.py": "mutation_k9.py: killed 1, SURVIVED 0, INVALID 0, not run 0 of 1"}) == (
+        f"ValueError: {p}: mutation_k9.py is not a K mutation list of this checkout")
+    assert run({"x": f"mutation_k1b.py: killed {n}, SURVIVED 0, INVALID 0, not run 0 of {n}"}) == (
+        f"ValueError: {p}: mutation_k1b.py given twice")
+    assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n - 1}, SURVIVED 0, INVALID 0, not run 0 of {n - 1}"}) == (
+        f"ValueError: {p}: mutation_k1b.py reads killed {n - 1} of {n - 1}; the list holds {n}")
+    assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n - 1}, SURVIVED 0, INVALID 0, not run 0 of {n}"}) == (
+        f"ValueError: {p}: mutation_k1b.py reads killed {n - 1} of {n}; the list holds {n}")
+
+
+def test_fixed_needs_the_mutants_file(fx, capsys):
+    assert R.main(["fixed", "--data", fx["data"]]) == 2
+    assert "fixed needs --data DATA_ROOT and --mutants FILE" in capsys.readouterr().err
 
 
 def test_cap_label_line(tmp_path):

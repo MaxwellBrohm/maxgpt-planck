@@ -27,7 +27,7 @@ from kfix import pools
 WS = {"final": "f" * 64, "late": "e" * 64}
 C_ID = {"F0": (410, 415, 405), "FL": (400, 410, 394), "FH": (379, 389, 384)}          # right of 512 a family
 C_S = {"F0": (205, 207, 202), "FL": (200, 205, 197), "FH": (189, 194, 191)}           # right of 256 a family
-BPB = {"CHAT": {"F0": (1.150, 1.152, 1.148), "FL": (1.150, 1.152, 1.148), "FH": (1.160, 1.163, 1.158)},
+BPB = {"CHAT": {"F0": (1.150, 1.156, 1.150), "FL": (1.150, 1.152, 1.148), "FH": (1.160, 1.163, 1.158)},
        "PROSE": {"F0": (1.380, 1.382, 1.378), "FL": (1.380, 1.382, 1.378), "FH": (1.380, 1.382, 1.378)}}
 CE_FB = {"FH": {"low_qa": 2, "low_held": 3, "high": 6}, "FL": {"low_qa": 4, "low_held": 4, "high": 10.5},
          "F0": {"low_qa": 10.5, "low_held": 10.5, "high": 10.5}}
@@ -220,6 +220,9 @@ def build(base):
         d = G.k1_run(runs, n, os.path.join(conf, f"{n}.yaml"),
                      {"final": f(f"final_{n}"), "late": late, "names": f("names_final"), "late_names": f("names_late")})
         open(os.path.join(d, "k_probe.jsonl"), "w").write(curve(arm, k))
+        open(os.path.join(d, "k_splits.jsonl"), "w").write(json.dumps(
+            {"set": "K-EVAL-ID", "id": "R.b0.i0", "qi": 0, "item_sha256": sha["k_eval_id"],
+             "weights_sha256": WS["final"]}) + "\n")
         open(os.path.join(d, "bpb.jsonl"), "w").write(bpb_text(arm, k))
         h = 1 + len(q) // 2
         q += [f"2026-12-10 {h:02d}:00:00 train {n}.yaml --require-committed\n",
@@ -258,6 +261,32 @@ def a_stub(krows, items, lex):
     return {"K-EVAL-ID": {"A1H_context": {"in": {"n": sum(o["fam"] == "A" for o in krows), "lik": None}}}}
 
 
+def join_stub(rows, krows, items):
+    """split_join's shape over this tree's one split row a run (its items carry no turns)."""
+    return {"n_items": len(items), "n_split_rows": len(rows), "n_final_greedy_differs": 0, "n_final_wrong_differs": 0}
+
+
+def wrong_stub(rows, items, lex, krows):
+    return {"final": {}, "earlier": {}}
+
+
+def p_stub(rows, items):
+    return {"K-EVAL-ID": {"4": {"n": len(rows), "marker": None, "n_final": 0}}}
+
+
+def earlier_stub(rows):
+    return {"K-EVAL-ID": {"P": {"n": len(rows), "lik": None, "ce_c": None}}}
+
+
+def splits_of():
+    """split_reports' record of a run on this tree, the readers stubbed."""
+    n = 3072 + 1536 + N_OOD
+    return {"frames": frames_stub([0] * n, [0] * n, None), "a_splits": a_stub([{"fam": "A"}] * (512 + 256 + N_OOD_A),
+                                                                              [], None),
+            "join": join_stub([0], None, [0] * n), "wrong_picks": wrong_stub(*[None] * 4),
+            "p_by_distance": p_stub([0], None), "earlier": earlier_stub([0])}
+
+
 @pytest.fixture(scope="module")
 def kx(tmp_path_factory):
     base = str(tmp_path_factory.mktemp("k1k1"))
@@ -268,6 +297,10 @@ def kx(tmp_path_factory):
     mp.setattr(R, "K1_NOTES", b["notes"])
     mp.setattr(R.A, "frames", frames_lex)
     mp.setattr(R.A, "a_splits", a_stub)
+    mp.setattr(R.A, "split_join", join_stub)
+    mp.setattr(R.A, "wrong_picks", wrong_stub)
+    mp.setattr(R.A, "p_by_distance", p_stub)
+    mp.setattr(R.A, "earlier", earlier_stub)
     yield b
     mp.undo()
 
@@ -304,6 +337,14 @@ def test_k1_reading_by_hand(kx, red):
         assert (x["F0_bio_acc"], x["floor_pass"], x["loaded_FH"], x["loaded_FL"]) == (0.0, True, True, True)
     assert m["LOADED_FH"] and m["LOADED_FL"] and m["floor_failed"] == []
     assert r["verdict_raw"] == {"S_ID": "LOWER", "S_ID_S": "LOWER"} and r["verdict"] == "CROWD-OUT"
+    f0_late = (15_500 + 46_500) * 3
+    for s in ("201", "202", "203"):
+        for pos, st in zip(R.LATE_POS, (7344, 7497)):
+            x = m["seeds"][s]["late"][pos]
+            assert x["steps"] == {"F0": st, "FH": st, "FL": st} and (x["labels"], x["reason"]) == ([], {})
+            assert (x["floor_FH"], x["floor_FL"]) == (pytest.approx(f0_late), pytest.approx(15_500 * 3))
+            assert (x["x_FH"], x["x_FL"]) == (pytest.approx((62_000 * 6 - f0_late) / P2518), pytest.approx(0.0))
+            assert x["loaded_if_read_here"] == {"FH": False, "FL": False}
     k = r["kr"]["S_ID"]["FH-F0"]
     assert k["dbar"] == pytest.approx(-26 / 512) and k["df"] == 4 and k["ce_c"]["dbar"] == pytest.approx(1.9 * 26 / 512)
     assert r["kr"]["S_ID_S"]["FH-F0"]["dbar"] == pytest.approx(-40 / 3 / 256)
@@ -374,7 +415,8 @@ def test_k1_reports_by_hand(kx, red):
                                                                                        "7497": (0.0, True)}
     kp = r["fact"]["k_probe"]["FH 201"]
     assert kp["bio_last5_past_region"] == 2 and [s for s, _ in kp["bio_last5"]] == STEPS[-5:]
-    assert kp["half_final_step"] == STEPS[8] and kp["course"]["final"] == pytest.approx(0.7)
+    assert kp["half_final_step"] == {"skill_lik": STEPS[8], "fact_bio_acc": STEPS[0]}
+    assert kp["course"]["final"] == pytest.approx(0.7)
     assert kp["bio_final"] == 0.5
     assert kp["skill_curve"] == [[st, pytest.approx(min(0.8, 0.04 * (n + 1)) if n < 40 else 0.7)]
                                  for n, st in enumerate(STEPS)]
@@ -382,9 +424,9 @@ def test_k1_reports_by_hand(kx, red):
     assert r["fact"]["k_probe"]["F0 202"]["skill_curve"][-1] == [7630, pytest.approx(0.8)]
     assert r["bpb"]["runs"]["FH 202"] == {"CHAT": 1.163, "PROSE": 1.382}
     lc = r["bpb"]["cost"]
-    sd = ub(7) * 0.002421576463370409 * 1.150
+    sd = ub(7) * 0.002421576463370409 * (1.150 + 1.156 + 1.150) / 3
     assert (lc["F(CHAT)"]["worse"], lc["F(PROSE)"]["worse"]) == (True, False)
-    assert lc["F(CHAT)"]["sd_ref"] == pytest.approx(sd, rel=1e-6) and lc["F(CHAT)"]["dbar"] == pytest.approx(0.031 / 3)
+    assert lc["F(CHAT)"]["sd_ref"] == pytest.approx(sd, rel=1e-6) and lc["F(CHAT)"]["dbar"] == pytest.approx(0.025 / 3)
     fr = r["ceilings"]["K-EVAL-ID"]
     assert (fr["R"]["ceiling"], fr["R"]["ceiling_from"], fr["F"]["F-TURNK"]) == (0.5, "gate", 0.67)
     assert fr["R"]["runs"]["FH 201"]["lik"] == pytest.approx(379 / 512) and fr["R"]["runs"]["FH 201"]["chance"] == 0.125
@@ -395,9 +437,7 @@ def test_k1_reports_by_hand(kx, red):
     assert (o["lik"], o["rule"], o["rule_value"], o["mark"], o["mark_value"]) == (pytest.approx(21 / 42), "O2", 0.6,
                                                                                     "SURFa", 0.9)
     assert r["hours"]["runs"]["k1_fh_s201"] == {"hours": pytest.approx(0.325), "train_lines": 1}
-    n = 3072 + 1536 + N_OOD
-    assert r["splits"]["k1_fl_s202"] == {"present": False, "frames": frames_stub([0] * n, [0] * n, None),
-                                         "a_splits": a_stub([{"fam": "A"}] * (512 + 256 + N_OOD_A), [], None)}
+    assert r["splits"] == {n: splits_of() for n in R.K1_RUNS}
 
 
 def test_k1_outputs_and_no_physics_wording(red):
@@ -414,6 +454,14 @@ def test_k1_outputs_and_no_physics_wording(red):
     assert re.search(r"\nlate F0 203: step 7344 S \d+ BIO_acc 0\.0000 past region -146 floor pass True, step 7497 S \d+ "
                      r"BIO_acc 0\.0000 past region 7 floor pass True; ", tab)
     assert re.search(r"\nlate FH 201: step 7344 ", tab) and not re.search(r"\nlate F[HL] [^\n]*floor pass", tab)
+    assert ("\n  seed 202 late later (deciding nothing, E11): steps FH 7497 FL 7497 F0 7497; x_FH 0.0474 (F0 floor "
+            "186000) loaded_if_read_here False; x_FL 0.0000 (F0 floor 46500) loaded_if_read_here False\n") in tab
+    assert "half-final step skill LIK 1377, fact BIO_acc 153; course " in tab
+    assert R.K1X_FLOOR not in tab
+    note = {"sentence": R.K1X_FLOOR, "FH_loaded": {"201": True, "202": False, "203": True}}
+    tab = R.render(json.loads(json.dumps({**red["rec"], "k1x_floor_note": note})))
+    assert ("K1-X trigger True, gap(B) 0.0605\n  K1-X trigger read under F0-NOT-AT-FLOOR: FH's LOADED status rests on "
+            "a failed floor; a person decides; FH LOADED per seed: 201 True, 202 False, 203 True\n") in tab
 
 
 def test_k1_rerun_appends_nothing(kx, red, tmp_path, capsys):
@@ -450,6 +498,14 @@ def test_k1_labels_a_short_draw_and_moved_late_steps(kx, tmp_path):
         f"{R.DEVIATION}: k1_fh_s201, {n} sampled entities drawn fewer than E times",
         f"k1_fh_s201: {F.OFF_GRID}", f"k1_fh_s201: {F.FINAL_WEIGHTS}"]
     assert set(r["fact"]["late"]["FH 201"]["late"]) == {"7344", "7630"}
+    assert [x for x in r["labels"] if R.LATE_DIFFER in x] == [
+        f"seed 201 later late step: {R.LATE_DIFFER} (arm FH 7630, F0 7497)"]
+    la = r["manip"]["seeds"]["201"]["late"]["later"]
+    assert la["steps"] == {"F0": 7497, "FH": 7630, "FL": 7497} and la["labels"] == [
+        f"{R.LATE_DIFFER} (arm FH 7630, F0 7497)"]
+    tab = (tmp_path / "out" / "tables.txt").read_text()
+    assert "\n  seed 201 late later (deciding nothing, E11): steps FH 7630 FL 7497 F0 7497; " in tab
+    assert f"loaded_if_read_here False; {R.LATE_DIFFER} (arm FH 7630, F0 7497)\n" in tab
 
 
 def runs_variant(kx, base, name, edit):
@@ -577,38 +633,63 @@ def test_refused_on_other_inputs(kx, red, tmp_path, capsys):
     assert rd.read_text() == before
 
 
-def test_k1_reads_a_runs_splits(kx, red, tmp_path, monkeypatch):
-    """WP9: a run with k_splits.jsonl gets split_reports on its final skill rows and the file (in the inputs digest);
-    the others get it without the file. split_reports itself is test_k1splits' (this tree's items carry no turns)."""
+def test_k1_reads_every_runs_splits(kx, red, tmp_path, monkeypatch):
+    """WP9: every run gets split_reports on its final skill rows and its own k_splits.jsonl, which is in the inputs
+    digest (k1_fh_s202's changed: other inputs). split_reports itself is test_k1splits' (this tree's items carry no
+    turns)."""
     seen = []
-    stub = {"present": True, "join": {"n_items": 7, "n_split_rows": 9, "n_final_greedy_differs": 0,
-                                      "n_final_wrong_differs": 0},
+    stub = {"join": {"n_items": 7, "n_split_rows": 9, "n_final_greedy_differs": 0, "n_final_wrong_differs": 0},
             "wrong_picks": {}, "frames": {}, "a_splits": {}, "p_by_distance": {}, "earlier": {}}
 
     def fake(path, krows, items, lex, wsha, shas, where):
-        if path is None:
-            return {"present": False, "frames": {}, "a_splits": {}}
-        seen.append((os.path.basename(path), where, wsha, len(krows), {o["set"] for o in krows}, len(items),
-                     shas.get("K-EVAL-S"), min(lex.attr)))
+        seen.append((os.path.basename(os.path.dirname(path)), os.path.basename(path), where, wsha, len(krows),
+                     {o["set"] for o in krows}, len(items), shas.get("K-EVAL-S"), min(lex.attr)))
         return stub
     monkeypatch.setattr(R, "split_reports", fake)
-    runs = runs_variant(kx, str(tmp_path), "k1_fh_s202", lambda d: open(os.path.join(d, "k_splits.jsonl"), "w").write(
-        "{}\n"))
+
+    def edit(d):
+        os.remove(os.path.join(d, "k_splits.jsonl"))
+        open(os.path.join(d, "k_splits.jsonl"), "w").write("{}\n")
+    runs = runs_variant(kx, str(tmp_path), "k1_fh_s202", edit)
     rd = tmp_path / "readings.jsonl"
     k0line(rd)
     rc, _ = k1(runs, kx["data"], rd, tmp_path / "out")
     r = json.loads(rd.read_text().splitlines()[-1])
     assert rc == 0 and r["reading"] == "K1" and r["inputs"] != red["rec"]["inputs"]
     n_ood = sum(n for _, _, n in ood_cells())
-    assert seen == [("k_splits.jsonl", "k1_fh_s202", WS["final"], 3072 + 1536 + n_ood,
-                     {"K-EVAL-ID", "K-EVAL-S"} | {f"OOD-{c}" for c in Sk.OOD}, 3072 + 1536 + n_ood,
-                     kx["sha"]["k_eval_s"], min(set(pools()["A"].tolist()) | set(pools()["AH"].tolist())))]
-    assert r["splits"]["k1_fh_s202"] == stub and r["splits"]["k1_fh_s201"] == {"present": False, "frames": {},
-                                                                             "a_splits": {}}
-    assert "run/k1_fh_s202/k_splits.jsonl" in r["input_files"]
-    assert "run/k1_fh_s201/k_splits.jsonl" not in r["input_files"]
+    assert sorted(seen) == sorted((n, "k_splits.jsonl", n, WS["final"], 3072 + 1536 + n_ood,
+                                   {"K-EVAL-ID", "K-EVAL-S"} | {f"OOD-{c}" for c in Sk.OOD}, 3072 + 1536 + n_ood,
+                                   kx["sha"]["k_eval_s"], min(set(pools()["A"].tolist()) | set(pools()["AH"].tolist())))
+                                  for n in R.K1_RUNS)
+    assert r["splits"] == {n: stub for n in R.K1_RUNS}
+    assert [n for n in R.K1_RUNS if f"run/{n}/k_splits.jsonl" not in r["input_files"]] == []
     tab = (tmp_path / "out" / "tables.txt").read_text()
     assert "splits k1_fh_s202: 7 items, 9 question rows; 0 final split rows" in tab
+
+
+def test_k1_refuses_a_run_without_splits(kx, tmp_path, capsys):
+    """R16: a SCORED K1 run without k_splits.jsonl was scored by other code: refused by its name, nothing appended."""
+    runs = runs_variant(kx, str(tmp_path), "k1_fl_s202", lambda d: os.remove(os.path.join(d, "k_splits.jsonl")))
+    rd = tmp_path / "readings.jsonl"
+    k0line(rd)
+    before = rd.read_text()
+    rc, out = k1(runs, kx["data"], rd, tmp_path / "out", capsys)
+    assert rc == 2 and "k1read k1 refused: ValueError: k1_fl_s202: SCORED without k_splits.jsonl: " in out.err
+    assert "(R16)" in out.err and rd.read_text() == before
+
+
+def test_k1_names_the_run_of_a_short_probe_curve(kx, tmp_path, capsys):
+    """A K-PROBE file of 4 checkpoints: course's refusal names the run."""
+    def edit(d):
+        lines = open(os.path.join(d, "k_probe.jsonl")).read().splitlines(True)[:4]
+        os.remove(os.path.join(d, "k_probe.jsonl"))
+        open(os.path.join(d, "k_probe.jsonl"), "w").write("".join(lines))
+    runs = runs_variant(kx, str(tmp_path), "k1_f0_s203", edit)
+    rd = tmp_path / "readings.jsonl"
+    k0line(rd)
+    rc, out = k1(runs, kx["data"], rd, tmp_path / "out", capsys)
+    assert rc == 2 and ("k1read k1 refused: ValueError: k1_f0_s203: time course needs at least 5 checkpoints, got 4"
+                        in out.err)
 
 
 def raised(fn, *a) -> str:
@@ -627,15 +708,16 @@ def test_drawn_ents_per_arm():
 
 
 def test_probe_report_by_hand(tmp_path):
-    """Skill 0, 0.25 and then 0.5 five times: final 0.5, half 0.25 reached at step 200 exactly. BIO_acc's last 5 are
-    steps 300 to 700; with the FB region ending at step 600, one of them (700) lies past it."""
+    """Skill 0, 0.25 and then 0.5 five times: final 0.5, half 0.25 reached at step 200 exactly. BIO_acc i / 8 at step
+    100 (i + 1): final (the mean of the last 5) 0.5, half reached at step 300 (R15, labelled by its curve). BIO_acc's
+    last 5 are steps 300 to 700; with the FB region ending at step 600, one of them (700) lies past it."""
     p = tmp_path / "k_probe.jsonl"
     sk = [0.0, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5]
     p.write_text("".join(json.dumps({"step": 100 * (i + 1), "skill_lik": {"K-PROBE": v}, "fact_acc": {"K-PROBE":
                                                                                                      i / 8}}) + "\n"
                          for i, v in enumerate(sk)))
     r = R.probe_report(str(p), 600)
-    assert (r["half_final_step"], r["course"]["final"]) == (200, 0.5)
+    assert (r["half_final_step"], r["course"]["final"]) == ({"skill_lik": 200, "fact_bio_acc": 300}, 0.5)
     assert r["skill"] == [(100 * (i + 1), v) for i, v in enumerate(sk)]
     assert r["fact"] == [(100 * (i + 1), i / 8) for i in range(7)]
     assert [s for s, _ in r["bio_last5"]] == [300, 400, 500, 600, 700] and r["bio_last5_past_region"] == 1

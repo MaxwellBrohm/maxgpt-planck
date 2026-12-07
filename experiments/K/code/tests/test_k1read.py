@@ -37,9 +37,10 @@ def blocks(w):
 
 
 def right(b, fam, o):
-    """BIO: low order 0 right, mid all, cap none; QA: low_qa, high and cap_held right."""
+    """BIO: low order 0 right, mid all, cap_held order 0 (cap 0.25, so K0-cap's 0.5833 is not low's 0.5); QA: low_qa,
+    high and cap_held right."""
     if fam == "bio":
-        return b == "high" or (b.startswith("low") and o == 0)
+        return b == "high" or (b.startswith("low") and o == 0) or (b == "cap_held" and o == 0)
     return b in ("low_qa", "high", "cap_held")
 
 
@@ -248,14 +249,14 @@ def test_cap_calibrated_by_hand(fx, read_a):
     assert (r["rows"], r["P_used"], r["P_body"], r["rows_flag"]) == (2518, P2518, 3_437_269, False)
     st = r["strata"]
     for h, n, ce, bio, qa in (("low", 15_500, 2.5, 0.5, (1.0, 0.0)), ("mid", 46_500, 6, 1.0, (1.0, 1.0)),
-                              ("cap", 62_000, 8.5, 0.0, (0.0, 1.0))):
+                              ("cap", 62_000, 8.5, 0.25, (0.0, 1.0))):
         assert (st[h]["N"], st[h]["n"]) == (n, 4096)
         assert st[h]["value_bits"] == pytest.approx(n * 6 * (11 - ce))
         assert st[h]["latent_bits"] == pytest.approx(n * 6 * (12 - ce))
         assert st[h]["name_bits"] == pytest.approx(n * (LOG2_POOL - 2))
         assert (st[h]["bio_acc"], st[h]["qa_acc"]["train"], st[h]["qa_acc"]["held"]) == (bio, *qa)
         assert (st[h]["acc"]["n_bio"], st[h]["acc"]["n_qa_train"] + st[h]["acc"]["n_qa_held"]) == (4096 * 12, 4096 * 6)
-    assert r["bio_acc"] == pytest.approx(0.5)
+    assert r["bio_acc"] == pytest.approx(1.75 / 3)
     assert r["weights_sha256"] == WSHA["final"]
     assert r["item_sha256"] == {"FB-PROBE": fx["isha"]["fb_probe"], "FB-PROBE-CAP": fx["isha"]["fb_probe_cap"]}
     assert set(r["late"]) == {"7344", "7497"} and r["late_label"] is None and r["late_labels"] == []
@@ -264,7 +265,8 @@ def test_cap_calibrated_by_hand(fx, read_a):
     assert l1["R_cap"] == pytest.approx(r1) and l1["label_if_read_here"] == "UNDER-LOADS" and r1 < 0.5
     assert l1["name_bits"] == pytest.approx(names_bits(20 / LN2)) and l1["value_bits"] == pytest.approx(VALUE)
     assert l2["R_cap"] == pytest.approx(rcap) and l2["label_if_read_here"] == "CALIBRATED"
-    assert (l1["weights_sha256"], l1["bio_acc"], l1["strata"]["cap"]["bio_acc"]) == (WSHA["late"], 0.5, 0.0)
+    assert (l1["weights_sha256"], l1["bio_acc"], l1["strata"]["cap"]["bio_acc"]) == (WSHA["late"],
+                                                                                  pytest.approx(1.75 / 3), 0.25)
     assert (r["fb_region_end_step"], l1["steps_past_region"], l2["steps_past_region"],
             r["final_steps_past_region"]) == (7490, -146, 7, 140)
     assert r["tail_fact_share"] == 1.0
@@ -463,3 +465,19 @@ def test_cap_main_wraps_errors(fx, tmp_path, capsys):
     except Exception as e:
         pytest.fail(f"main let {e!r} out")
     assert rc == 2 and "k1read cap refused: IsADirectoryError" in capsys.readouterr().err
+
+
+def test_item_index_refusal_names_the_files(tmp_path):
+    """A (set, id) twice in the item files is refused naming them (the gates and k1 read FB-PROBE through it)."""
+    ev = tmp_path / "evals"
+    ev.mkdir()
+    rec = {"set": "FB-PROBE", "id": "FB-PROBE.bio.0.0.0", "ent": 0, "block": "low_qa"}
+    (ev / "fb_probe.jsonl").write_text(json.dumps(rec) + "\n")
+    (ev / "fb_probe_cap.jsonl").write_text(json.dumps(rec) + "\n")
+    ents = set()
+    assert R.index_of(str(tmp_path), ("fb_probe",), ents) == {("FB-PROBE", "FB-PROBE.bio.0.0.0"): ("low_qa", 0)}
+    assert ents == {0}
+    with pytest.raises(ValueError) as e:
+        R.index_of(str(tmp_path), ("fb_probe", "fb_probe_cap"), set())
+    assert str(e.value) == ("evals/fb_probe.jsonl, evals/fb_probe_cap.jsonl: item ('FB-PROBE', 'FB-PROBE.bio.0.0.0') "
+                            "twice")

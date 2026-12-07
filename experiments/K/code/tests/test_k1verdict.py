@@ -247,3 +247,116 @@ def test_lang_cost_reads_a_diverged_fh_seed_as_worst():
     for n in ("F(CHAT)", "F(PROSE)"):
         assert c[n]["d"][202] == math.inf and c[n]["d"][201] == pytest.approx(0.001)
         assert c[n]["worse"] is True and c[n]["labels"] == ["GENERAL-LANGUAGE COST"]
+
+
+def test_monotone_at_equal_dbars():
+    """E20 (a)'s "<=" at both ends: FL's S_ID equal to FH's (dbar(FH - F0) == dbar(FL - F0) < 0) reads monotone, and
+    so does FL's S_ID equal to F0's (dbar(FL - F0) == 0)."""
+    for to in ("FH", "F0"):
+        v = vals("LOWER", "LOWER")
+        for s in SEEDS:
+            v["FL"][s]["S_ID"] = v[to][s]["S_ID"]
+        r = R.decide(v, K0_PARTIAL, P)
+        mo = r["monotone"]
+        assert r["verdict"] == "CROWD-OUT" and mo["dbar_FL"] == (mo["dbar_FH"] if to == "FH" else 0.0)
+        assert mo["monotone"] is True, to
+
+
+LATE = {"F0": ((7344, 100_000, 100_000), (7497, 150_000, 150_000)),
+        "FH": ((7344, 1_200_000, 1_000_000), (7497, 200_000, 200_000)),
+        "FL": ((7344, 600_000, 0), (7550, 160_000, 0))}
+P_LATE = {"FH": 5_000_000, "FL": 4_000_000}
+
+
+def with_late(v, late=LATE):
+    """LATE on every run; F0 seed 201's S_low 50,000 higher at both positions (each seed reads its own F0)."""
+    for a, pair in late.items():
+        for s in SEEDS:
+            if v[a][s] is not None:
+                up = 50_000 if (a, s) == ("F0", 201) else 0
+                v[a][s]["late"] = {str(st): {"S_low": lo + up, "S_mid": mi} for st, lo, mi in pair}
+    return v
+
+
+def test_late_manipulation_by_hand():
+    """R12: at each late position F0's floor of the same seed at the same position (earlier with earlier), the final's
+    P_used and thresholds: FH earlier (2,200,000 - 200,000) / 5,000,000 = 0.40 >= 0.36, later (400,000 - 300,000) /
+    5,000,000 = 0.02; FL earlier (600,000 - 100,000) / 4,000,000 = 0.125 >= 0.10 (under FH's 0.36), later
+    (160,000 - 150,000) / 4,000,000. FL's later step 7550 is not F0's 7497: labelled, on the line and in its labels."""
+    r = R.decide(with_late(vals("LOWER", "LOWER")), K0_PARTIAL, P_LATE)
+    e, la = r["manip"]["seeds"]["202"]["late"]["earlier"], r["manip"]["seeds"]["202"]["late"]["later"]
+    assert e["steps"] == {"F0": 7344, "FH": 7344, "FL": 7344} and la["steps"] == {"F0": 7497, "FH": 7497, "FL": 7550}
+    assert (e["x_FH"], e["x_FL"], la["x_FH"], la["x_FL"]) == (
+        pytest.approx(0.40), pytest.approx(0.125), pytest.approx(0.02), pytest.approx(10_000 / 4_000_000))
+    assert (e["floor_FH"], e["floor_FL"], la["floor_FH"], la["floor_FL"]) == (200_000, 100_000, 300_000, 150_000)
+    assert e["loaded_if_read_here"] == {"FH": True, "FL": True} and la["loaded_if_read_here"] == {"FH": False,
+                                                                                                  "FL": False}
+    assert (e["labels"], e["reason"], la["reason"]) == ([], {}, {})
+    assert la["labels"] == [f"{R.LATE_DIFFER} (arm FL 7550, F0 7497)"]
+    assert [x for x in r["labels"] if R.LATE_DIFFER in x] == [
+        f"seed {s} later late step: {R.LATE_DIFFER} (arm FL 7550, F0 7497)" for s in SEEDS]
+    e1 = r["manip"]["seeds"]["201"]["late"]["earlier"]
+    assert (e1["floor_FH"], e1["floor_FL"], e1["x_FH"]) == (250_000, 150_000, pytest.approx(1_950_000 / 5_000_000))
+    at = R.decide(with_late(vals("LOWER", "LOWER"), {**LATE, "FL": ((7344, 500_000, 0), (7550, 160_000, 0))}),
+                  K0_PARTIAL, P_LATE)["manip"]["seeds"]["202"]["late"]["earlier"]
+    assert at["x_FL"] == R.FL_THR and at["loaded_if_read_here"]["FL"] is True
+
+
+def strip_late(r):
+    for x in r["manip"]["seeds"].values():
+        x.pop("late")
+    return r
+
+
+def test_late_loaded_decides_nothing():
+    """E11: FH's later checkpoint reads not loaded (0.02) while the final is LOADED; with it at 0.40 instead nothing
+    but the late block differs: no label, verdict, LOADED, K1-X flag or monotone statement moves."""
+    lo = R.decide(with_late(vals("LOWER", "LOWER")), K0_PARTIAL, P_LATE)
+    hi = R.decide(with_late(vals("LOWER", "LOWER"), {**LATE, "FH": (LATE["FH"][0], (7497, 1_300_000, 1_000_000))}),
+                  K0_PARTIAL, P_LATE)
+    assert [lo["manip"]["seeds"][str(s)]["late"]["later"]["loaded_if_read_here"]["FH"] for s in SEEDS] == [False] * 3
+    assert [hi["manip"]["seeds"][str(s)]["late"]["later"]["loaded_if_read_here"]["FH"] for s in SEEDS] == [True] * 3
+    assert lo["manip"]["LOADED_FH"] and lo["verdict"] == "CROWD-OUT" and lo["k1x_trigger"] is True
+    assert strip_late(lo) == strip_late(hi)
+
+
+def test_late_manipulation_none_with_the_reason():
+    """F0 seed 203 diverged: both arms' late x None there, the reason named; FH seed 202 without a late pair and FL
+    seed 201 diverged: that arm alone; F0 seed 202 without a late pair: both arms at 202."""
+    v = with_late(vals("LOWER", "LOWER"))
+    v["F0"][203], v["FL"][201] = None, None
+    del v["FH"][202]["late"]
+    m = R.decide(v, K0_PARTIAL, P_LATE)["manip"]["seeds"]
+    for pos in R.LATE_POS:
+        x = m["203"]["late"][pos]
+        assert (x["x_FH"], x["x_FL"], x["loaded_if_read_here"], x["floor_FH"]) == (None, None, {"FH": None, "FL": None},
+                                                                                  None)
+        assert x["reason"] == {"FH": "F0 seed 203 DIVERGED", "FL": "F0 seed 203 DIVERGED"}
+        y = m["202"]["late"][pos]
+        assert y["reason"] == {"FH": "FH seed 202 has no late pair"} and y["x_FH"] is None and y["x_FL"] is not None
+        assert y["steps"]["FH"] is None and y["loaded_if_read_here"]["FH"] is None
+        z = m["201"]["late"][pos]
+        assert z["reason"] == {"FL": "FL seed 201 DIVERGED"} and z["x_FL"] is None and z["x_FH"] is not None
+    v = with_late(vals("LOWER", "LOWER"))
+    del v["F0"][202]["late"]
+    x = R.decide(v, K0_PARTIAL, P_LATE)["manip"]["seeds"]["202"]["late"]["earlier"]
+    assert x["reason"] == {"FH": "F0 seed 202 has no late pair", "FL": "F0 seed 202 has no late pair"}
+    assert (x["x_FH"], x["x_FL"], x["steps"]) == (None, None, {"F0": None, "FH": 7344, "FL": 7344})
+
+
+def test_k1x_under_a_failed_floor_carries_the_sentence():
+    """R13: INCONCLUSIVE F0-NOT-AT-FLOOR with the trigger true (dbar -0.05) carries the sentence and FH's per-seed
+    LOADED; the trigger itself is E21's. No sentence on an INCONCLUSIVE of the table, nor under a failed floor whose
+    trigger is false."""
+    r = R.decide(vals("LOWER", "LOWER", f0_bio=(0.0, 0.02, 0.0)), K0_PARTIAL, P)
+    assert r["verdict"] == "INCONCLUSIVE" and r["k1x_trigger"] is True
+    assert r["k1x_floor_note"] == {"sentence": "K1-X trigger read under F0-NOT-AT-FLOOR: FH's LOADED status rests on "
+                                               "a failed floor; a person decides",
+                                   "FH_loaded": {"201": True, "202": True, "203": True}}
+    v = vals("LOWER", "LOWER", f0_bio=(0.0, 0.02, 0.0))
+    v["FH"][203]["S_low"], v["FH"][203]["S_mid"] = 100_000, 100_000
+    assert R.decide(v, K0_PARTIAL, P)["k1x_floor_note"]["FH_loaded"] == {"201": True, "202": True, "203": False}
+    r = R.decide(vals("LOWER", "HIGHER"), K0_PARTIAL, P)
+    assert (r["verdict"], r["k1x_trigger"], r["k1x_floor_note"]) == ("INCONCLUSIVE", True, None)
+    r = R.decide(vals("EQUAL", "EQUAL", f0_bio=(0.0, 0.02, 0.0)), K0_PARTIAL, P)
+    assert (r["verdict"], r["k1x_trigger"], r["k1x_floor_note"]) == ("INCONCLUSIVE", False, None)

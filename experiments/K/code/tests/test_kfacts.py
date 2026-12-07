@@ -362,7 +362,7 @@ def test_drawn_exposures_small_plan(tmp_path, fact_root):
     p = int(np.flatnonzero(pl["bio"] == 5).max())
     short = F.drawn_exposures(_run(tmp_path, p * 16 + 15, lay["qa_region"] * 10), root, "FH", ents, w)
     late = sorted({int(e) for e in pl["bio"][p:] if 0 <= e < SMALL["n_high"]})
-    assert 5 in short["deviations"] and short["deviations"] == late and short["min"] < 20
+    assert 5 in short["deviations"] and short["deviations"] == late and short["min"] < 20 and short["max"] == 20
     e = int(np.flatnonzero(w.qa_train[:SMALL["n_high"]])[0])
     q = int(np.flatnonzero(pl["qa_ent"] == e).max())
     qs = F.drawn_exposures(_run(tmp_path, lay["bio_region"] * 16, q * 10 + 9), root, "FH", ents, w)
@@ -442,6 +442,8 @@ def test_late_steps(tmp_path):
         assert (r["steps"], r["on_grid"], r["label"], r["final_label"]) == (st, False, F.OFF_GRID, None)
     with pytest.raises(ValueError, match="1 late checkpoints scored, not 2"):
         F.late_steps(_late(tmp_path, [7497], "c"))
+    with pytest.raises(ValueError, match="3 late checkpoints scored, not 2"):
+        F.late_steps(_late(tmp_path, [7344, 7497, 7550], "f"))
     with pytest.raises(ValueError, match="late step 7191 outside"):
         F.late_steps(_late(tmp_path, [7191, 7344], "d"))
     d = _late(tmp_path, [7344, 7497], "e")
