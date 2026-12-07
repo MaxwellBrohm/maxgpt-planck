@@ -6230,8 +6230,9 @@ K0-cap is launched; no rule, threshold, seed, budget or registered number change
      WP5 k1read.py cap: R_cap = (expressed value bits per stratum + name term) / P_used on the final checkpoint;
        CALIBRATED >= 0.75, PARTIAL >= 0.50, else UNDER-LOADS; DIVERGED reads R_cap null (E12 (a1)); late
        checkpoints, steps past the FB region, tail share, latent and pooled bits, drawn exposures, the rows flag
-       against 2,518, R9's bits and the cap minus low paired SE (R8) beside, deciding nothing; one K0-cap line ever,
-       idempotent by its inputs digest. tests/test_k1read.py 13 tests; 32 mutants, killed 32.
+       against 2,518, R9's bits and low's stored bits per value minus cap's with its paired SE (R8) beside,
+       deciding nothing; one K0-cap line ever, idempotent by its inputs digest. tests/test_k1read.py 13 tests; 32
+       mutants, killed 32.
      WP6 k1read.py gate cap, k1b, floor: gate k1b reads R_cap and the label from the one K0-cap line, floor 0 (E8
        (a)), thr 0.50 when CALIBRATED else 0.6 x R_cap (E9 (a)); the floor gate counts FB-PROBE's 98,304 BIO rows
        only; a GAP run refused at every gate, naming GAP (R2); exit 0 pass, 1 only for a failing line appended
@@ -6250,6 +6251,27 @@ K0-cap is launched; no rule, threshold, seed, budget or registered number change
      WP11 (this block) k1read.py fixed and registry, below; tests/test_k1record.py 11 tests; 29 mutants (m11_*),
        killed 29, SURVIVED 0, INVALID 0, each on a test_k1record.py assertion; mutation_k1.py --baseline exit 0
        (798 s, every file the list uses); all 906 targets of the 9 lists occur exactly once, no name repeats.
+     FIX ROUND 1 (the stage 2 verifiers' rule lens and tests lens on 8def55e, 3 + 7 MEDIUM, 6 + 4 LOW, no HIGH):
+       R8's difference named in stored-bit terms (kfacts.paired_diff "diff" = stored bits a minus b, that is CE
+       bits b minus a; the K0-cap field paired_low_minus_cap); E28 in full (FH's and K0-cap's bits on low and mid
+       and bits/param at the final and each late checkpoint, K0-cap's R_cap beside); K1 notes' EXTRA REPORTS 5,
+       the per-checkpoint curves of skill (K-PROBE LIK) and fact recall (BIO_acc) per arm and seed, in the K1 line
+       and tables.txt; frames and A splits read k_eval.jsonl alone, for every run (a run without k_splits.jsonl
+       keeps them); wrong picks take a final question's wrongness from k_eval.jsonl's lik (R4), and split_join
+       counts the final split rows whose wrongness differs; F0's late floor result printed beside its late
+       BIO_acc (gate floor and k1), deciding nothing; cap requires --readings; region_end_step's refusal names the
+       run; the rows flag a function (rows_flag). New tests: K1's own LOADED at equality (FH under both terms, FL
+       at 0.10); K1-b's late LOADED under the relative term; the paired SE with varying differences; R9 with
+       unequal frequencies; the rows flag at 2,392 / 2,393 and 2,643 / 2,644; A1H's 3-name boundary and its
+       definitions; FH's drawn entities over low and mid; the half-final step and the last-5 count at their
+       boundaries; bpb's split filter; hours from a run's first train line; a code list written after its queue
+       start; and each refusal the tests lens found unexercised. WP7's builder's baseline predated its last
+       two-test edit; the whole list's run below covers it. 48 new mutants (f1_*) and 4 retargeted
+       (m5_rows_flag_off, m9_cand_lp_unchecked, m9_right_read_wrong, m9_splits_not_read). mutation_k1.py whole
+       (244): --baseline exit 0 (300 s), killed 244, SURVIVED 0, INVALID 0, each on a test assertion or
+       pytest.fail; m4_region_gt had died on an exception in a new test, so test_kfacts.py's order moved and its 51
+       mutants ran again: --baseline exit 0 (318 s), killed 51 of 51, each on an assertion. All 954 targets of the
+       9 lists occur exactly once, no name repeats. Not built here, for the parent: see NOT BUILT.
   WP11, THE RECORD:
      k1read.py fixed --data DATA_ROOT, in a checkout with no change under harness, data_prep or experiments/K/code,
        prints K1 notes' FIXED block but the K0-cap label: the code commit; per directory the count and digest of
@@ -6319,8 +6341,13 @@ K0-cap is launched; no rule, threshold, seed, budget or registered number change
      K5's configs, readers and drivers; K3-X's reset hook, magnitude selection and shrink-and-perturb; a streaming
      SKILL writer and the K boot resume; the data-version candidates D1 and D2; any change to SPEC 5's gate, the
      cue model, the bars or the skill streams. Not built for K1 either: a check of the k_sha256 inside checkpoints
-     (it needs torch); a reader refusal of a K1 run without k_splits.jsonl (recorded {"present": false}); an SE for
-     mid minus low or mid minus cap; MODELS.md's section for the K lines (the parent's, with the lines).
+     (it needs torch); a reader refusal of a K1 run without k_splits.jsonl (recorded "present": false beside its
+     frames and A splits); an SE for mid minus low or mid minus cap; MODELS.md's section for the K lines (the
+     parent's, with the lines). Left for the parent's ruling: K1's x_FH, x_FL and LOADED at each late checkpoint
+     (E11 (a): which F0 late checkpoint is the floor when an arm's late steps differ from F0's), K0-cap's and
+     K1-b's late results and F0's late floor result being printed; whether the FIXED block lists check.json's
+     every oracle, balance rate and purity count (K1 notes' FIXED list) or cites the file by sha256 with its
+     ceilings, as built (the build spec's "acceptance summary").
   OWED BY THE PARENT (part D): the K suite on an export of the index and the mutation lists whole; kconfig.py k1
      --evals on the new root; the dated notes (the patch prepared beside this build, applied before K0-cap); the
      FIXED block from k1read.py fixed; on the PC gen.py evals to scratch, the two files installed, gen.py check;

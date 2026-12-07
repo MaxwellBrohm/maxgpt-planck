@@ -27,8 +27,10 @@ SPEC 9's split reports (K1 build WP9; Amendment 1 R1, R4). Split rows (probes.sp
 (set, id, qi), score's rows (k_eval.jsonl) and items by (set, id); every reader refuses a key seen twice. The final
 question's LIK, CE_C and GEN are always score's; split rows give the earlier questions, the candidate argmax and P's
 marker. Questions are oracles.parse's, refused unless their turns and golds are the record's qs.
-  split_join(splits, krows, items)   the join's refusals; counts final split rows whose greedy differs from score's
-  wrong_picks(splits, items, lex)    the argmax candidate of a wrong question (gold under the top): " none"; a stale
+  split_join(splits, krows, items)   the join's refusals; counts final split rows whose greedy differs from score's,
+                                     and those whose wrongness (gold under the top) differs from score's (lik 0)
+  wrong_picks(splits, items, lex, krows)  the top wrong candidate of a wrong question (an earlier one: gold under
+                                     the top of its cand_lp; the final one: score's lik 0, R4): " none"; a stale
                                      value of the key; another entity's value of the asked attribute; another
                                      attribute's value; other (stated nowhere before the question), in that order
   frames(krows, items, lex)          final questions split matched (O5_3 right) vs crossed (O5_3 wrong)
@@ -334,6 +336,13 @@ def _item(it: dict, k: tuple, what: str):
     return it[k]
 
 
+def _gold_under(o: dict, rec: dict, q: dict, k: tuple) -> bool:
+    lp, cands = [float(x) for x in o["cand_lp"]], [int(x) for x in rec["cands"]]
+    if len(lp) != len(cands):
+        raise ValueError(f"split row {k}: {len(lp)} cand_lp for {len(cands)} candidates")
+    return lp[cands.index(int(q["gold"]))] < max(lp)
+
+
 def _stats(rs: list) -> dict:
     return {"n": len(rs), "lik": _mean([o["lik"] for o in rs]), "ce_c": _mean([o["ce_c"] for o in rs]),
             "gen": _mean([float(o["gen"]) for o in rs])}
@@ -341,7 +350,8 @@ def _stats(rs: list) -> dict:
 
 def split_join(splits: list, krows: list, items: list) -> dict:
     """R4: every question of every item has one split row, every item one score row; the final flag, the question
-    index and score's gold agree with the item. -> counts, with the final split rows whose greedy is not score's."""
+    index and score's gold agree with the item. -> counts, with the final split rows whose greedy is not score's and
+    those whose wrongness is not score's (gold under the top of cand_lp against lik 0; reported, refuses nothing)."""
     it = _index(items, ("set", "id"), "item")
     sp = _index(splits, ("set", "id", "qi"), "split row")
     kr = _index(krows, ("set", "id"), "k_eval row")
@@ -356,14 +366,17 @@ def split_join(splits: list, krows: list, items: list) -> dict:
         raise ValueError(f"{len(miss)} questions have no split row (first {miss[0]})")
     for k in kr:
         _item(it, k, "k_eval row")
-    diff = 0
+    diff = wdiff = 0
     for k, r in it.items():
         if k not in kr:
             raise ValueError(f"item {k} has no k_eval row")
         if int(kr[k]["gold"]) != int(r["qs"][-1]["gold"]):
             raise ValueError(f"k_eval row {k}: gold {kr[k]['gold']}, the item's final question {r['qs'][-1]['gold']}")
-        diff += int(sp[(*k, len(r["qs"]) - 1)]["greedy"]) != int(kr[k]["greedy"])
-    return {"n_items": len(it), "n_split_rows": len(sp), "n_final_greedy_differs": diff}
+        f = sp[(*k, len(r["qs"]) - 1)]
+        diff += int(f["greedy"]) != int(kr[k]["greedy"])
+        wdiff += _gold_under(f, r, r["qs"][-1], (*k, len(r["qs"]) - 1)) != (float(kr[k]["lik"]) == 0.0)
+    return {"n_items": len(it), "n_split_rows": len(sp), "n_final_greedy_differs": diff,
+            "n_final_wrong_differs": wdiff}
 
 
 def pick_class(S: list, q: dict, c: int) -> str:
@@ -379,24 +392,31 @@ def pick_class(S: list, q: dict, c: int) -> str:
     return "other"
 
 
-def wrong_picks(splits: list, items: list, lex) -> dict:
-    """{"final" | "earlier": {set: {fam: {"n", "wrong", "tied", one count per WRONG class}}}}: a question is wrong
-    when gold's cand_lp is under the top; the pick is the first candidate at the top ("tied" counts a top held by 2
-    or more wrong candidates)."""
+def wrong_picks(splits: list, items: list, lex, krows: list) -> dict:
+    """{"final" | "earlier": {set: {fam: {"n", "wrong", "tied", one count per WRONG class}}}}: an earlier question is
+    wrong when gold's cand_lp is under the top, the final question when score's row reads lik 0 (R4: the final
+    question's LIK is score's); the pick is the first wrong candidate at the top of the wrong candidates' cand_lp
+    ("tied" counts that top held by 2 or more)."""
     it = _parsed(items, lex)
+    kr = _index(krows, ("set", "id"), "k_eval row")
     out = {"final": {}, "earlier": {}}
     for (s, i, qi), o in _index(splits, ("set", "id", "qi"), "split row").items():
         rec, st, qs = _item(it, (s, i), "split row")
         q, lp, cands = qs[qi], [float(x) for x in o["cand_lp"]], [int(x) for x in rec["cands"]]
-        if len(lp) != len(cands):
-            raise ValueError(f"split row {(s, i, qi)}: {len(lp)} cand_lp for {len(cands)} candidates")
-        part = out["final" if qi == len(qs) - 1 else "earlier"].setdefault(s, {}).setdefault(
+        under = _gold_under(o, rec, q, (s, i, qi))
+        final = qi == len(qs) - 1
+        part = out["final" if final else "earlier"].setdefault(s, {}).setdefault(
             rec["fam"], {"n": 0, "wrong": 0, "tied": 0, **{c: 0 for c in WRONG}})
         part["n"] += 1
-        top = max(lp)
-        if lp[cands.index(int(q["gold"]))] >= top:
+        if final:
+            if (s, i) not in kr:
+                raise ValueError(f"split row {(s, i, qi)}: the item has no k_eval row")
+            under = float(kr[(s, i)]["lik"]) == 0.0
+        if not under:
             continue
-        at = [j for j, x in enumerate(lp) if x == top]
+        g = cands.index(int(q["gold"]))
+        top = max(x for j, x in enumerate(lp) if j != g)
+        at = [j for j, x in enumerate(lp) if j != g and x == top]
         part["wrong"] += 1
         part["tied"] += len(at) > 1
         part[pick_class(st[:q["n"]], q, cands[at[0]])] += 1

@@ -11,7 +11,8 @@ below. The final checkpoint decides (E11). Printed beside, deciding nothing: the
 checkpoint keyed by its actual step with the label it would give (E34, R7), steps past the FB region, the tail FACT
 share, latent bits, BIO_acc and QA_acc per stratum, drawn exposures of the 12,288 sampled entities (a DEVIATION
 label, no stop, E29), the counted rows against SPEC 7's "about 2,518" (a flag over 5%), the histogram rule's bits
-(R9) and the cap minus low difference with its SE paired over matched keys (R8).
+(R9) and low's stored bits per value minus cap's (cap's mean CE bits minus low's) with its SE paired over matched
+keys (R8), the line's paired_low_minus_cap.
 
 One K0-cap line is ever on file. `inputs` is the sha256 of the sorted (file, sha256) of every file the reading reads
 (files named relative to the run, the data root or the planck root, so a moved mount does not change it). A line
@@ -34,8 +35,9 @@ when K0-cap reads CALIBRATED, else 0.6 x R_cap (E9 (a)); the line records min(0.
 applied. LOADED iff x >= thr; a DIVERGED FH run is NOT-LOADED (SPEC 10's worst value).
 gate floor (K1 notes, F0 at the floor): BIO_acc over the final checkpoint's 98,304 FB-PROBE BIO rows (its QA rows never
 counted) < 0.01; a DIVERGED F0 run fails (E12 (b1)).
-Each gate prints its late checkpoints' values beside (deciding nothing) and puts one line per gate (per run for a
-floor) on file, idempotent by its inputs digest as the K0-cap line is; a second line on other inputs is refused.
+Each gate prints its late checkpoints' values beside with the result each would give (deciding nothing, E11) and
+puts one line per gate (per run for a floor) on file, idempotent by its inputs digest as the K0-cap line is; a
+second line on other inputs is refused.
 A GAP run is refused at every gate, naming GAP (R2). Exit (R11): 0 the gate passed; 1 a line appended now fails the
 registered rule; 2 everything else: a refusal, an error, or a failing line already on file (nothing appended now).
 The queue's marks and output files use queue_k.sh's slug of "gate KIND RUN passed" and "KIND RUN", so a gate without
@@ -59,10 +61,11 @@ coupled strata is printed (R8). The histogram rule's bits are printed beside S p
 None). One K1 line ever, idempotent by its inputs digest (the queue log, read for hours only, is not in it).
 Exit: 0 the K1 line is on file; 2 a refusal or any other error.
 
-WP9's readers in the K1 line (SPEC 9's split reports; R1, R4): for each run whose k_splits.jsonl is present (it is in
-the inputs digest then), split_reports runs analyze_k's wrong_picks, frames, a_splits, p_by_distance and earlier on
-it and on the final checkpoint's K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows; its rows must carry the final rows'
-weights_sha256 and each set's item_sha256. A run without the file records {"present": false}. Reports, no rule.
+WP9's readers in the K1 line (SPEC 9's split reports; R1, R4): for every run, split_reports runs analyze_k's frames
+and a_splits on the final checkpoint's K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (score's rows alone); for a run whose
+k_splits.jsonl is present (it is in the inputs digest then) also split_join, wrong_picks, p_by_distance and earlier
+on it, its rows carrying the final rows' weights_sha256 and each set's item_sha256. A run without the file records
+"present": false beside its frames and A splits. Reports, no rule.
 
 WP11, the record (K1 notes' FIXED BEFORE THE FIRST SCORED RUN; part D steps 0 and 5; the registry lines owed for K0):
 
@@ -104,6 +107,14 @@ ROWS_SPEC7, ROWS_TOL = 2518, 0.05
 ROWS_FLAG = "rows touched differ from SPEC 7's estimate"
 DEVIATION = "DEVIATION"
 PAIRS = [("low_qa", "cap_qa"), ("low_held", "cap_held")]
+
+
+def rows_flag(rows: int) -> str | None:
+    """E7: the counted rows against SPEC 7's "about 2,518"; a label when they differ by more than 5%, else None."""
+    if abs(rows - ROWS_SPEC7) <= ROWS_TOL * ROWS_SPEC7:
+        return None
+    side = "more: P_used higher, R_cap lower" if rows > ROWS_SPEC7 else "fewer: P_used lower, R_cap higher"
+    return f"{ROWS_FLAG} ({rows} rows against about {ROWS_SPEC7}; {side})"
 
 
 def label(r: float) -> str:
@@ -264,11 +275,9 @@ def cap_numbers(run_dir: str, data_root: str, cfg: dict, root: str) -> dict:
                       "strata": {h: {k: v[k] for k in ("value_bits", "name_bits", "bio_acc")}
                                  for h, v in strata_of(d).items()}}
     drawn = F.drawn_exposures(run_dir, data_root, CAP_ARM, sorted(ents), world)
-    flag = abs(rt["rows"] - ROWS_SPEC7) > ROWS_TOL * ROWS_SPEC7
-    labels = []
-    if flag:
-        side = "more: P_used higher, R_cap lower" if rt["rows"] > ROWS_SPEC7 else "fewer: P_used lower, R_cap higher"
-        labels.append(f"{ROWS_FLAG} ({rt['rows']} rows against about {ROWS_SPEC7}; {side})")
+    fl = rows_flag(rt["rows"])
+    flag = fl is not None
+    labels = [fl] if flag else []
     labels += late["labels"]
     if drawn["deviations"]:
         labels.append(f"{DEVIATION}: {len(drawn['deviations'])} sampled entities drawn fewer than E times")
@@ -280,7 +289,7 @@ def cap_numbers(run_dir: str, data_root: str, cfg: dict, root: str) -> dict:
             "late": lt, "late_label": late["label"], "late_labels": late["labels"],
             "fb_region_end_step": end, "final_steps_past_region": past[F.FINAL_STEP],
             "tail_fact_share": F.tail_share(cfg), "histogram_bits": F.histogram_bits(world, CAP_ARM),
-            "paired_cap_low": fin["paired"], "drawn": {**drawn, "n_deviations": len(drawn["deviations"])},
+            "paired_low_minus_cap": fin["paired"], "drawn": {**drawn, "n_deviations": len(drawn["deviations"])},
             "labels": labels}
 
 
@@ -530,7 +539,8 @@ def gate_floor(run: str, runs_dir: str, data_root: str, readings: str) -> tuple[
     lt = {}
     for s in late["steps"]:
         d = read_fb(run_dir, f"_ckpt_{s:08d}", data_root, run)
-        lt[f"{s}"] = {"bio_acc": d["bio_acc"], "steps_past_region": past[s], "weights_sha256": d["weights_sha256"]}
+        lt[f"{s}"] = {"bio_acc": d["bio_acc"], "floor_pass_if_read_here": floor_ok(d["bio_acc"]),
+                      "steps_past_region": past[s], "weights_sha256": d["weights_sha256"]}
     rec.update(diverged=False, bio_acc=fin["bio_acc"], n=fin["n_bio"], weights_sha256=fin["weights_sha256"],
                item_sha256=fin["item_sha256"], late=lt, late_label=late["label"], late_labels=late["labels"],
                fb_region_end_step=end, final_steps_past_region=past[F.FINAL_STEP], labels=list(late["labels"]))
@@ -857,8 +867,13 @@ def queue_hours(runs_dir: str) -> dict:
     return {"source": "queue_k.txt", "runs": out, "spec13_estimate": SPEC13_T}
 
 
-def split_reports(path: str, krows: list, items: list, lex, wsha: str, shas: dict, where: str) -> dict:
-    """WP9's readers on one run's k_splits.jsonl beside its final K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows."""
+def split_reports(path: str | None, krows: list, items: list, lex, wsha: str, shas: dict, where: str) -> dict:
+    """WP9's readers on one run's final K-EVAL-ID, K-EVAL-S and K-EVAL-OOD rows (frames, a_splits: always) and on its
+    k_splits.jsonl (path None: no file, "present" false)."""
+    out = {"present": path is not None, "frames": A.frames(krows, items, lex),
+           "a_splits": A.a_splits(krows, items, lex)}
+    if path is None:
+        return out
     rows = K.read_jsonl(path)
     if {o.get("weights_sha256") for o in rows} != {wsha}:
         raise ValueError(f"{where}: k_splits.jsonl was not scored on the final checkpoint's weights")
@@ -866,9 +881,25 @@ def split_reports(path: str, krows: list, items: list, lex, wsha: str, shas: dic
     if foreign:
         raise ValueError(f"{where}: split rows of {', '.join(foreign)} were scored on another item file than "
                          "k_eval.jsonl's")
-    return {"present": True, "join": A.split_join(rows, krows, items), "wrong_picks": A.wrong_picks(rows, items, lex),
-            "frames": A.frames(krows, items, lex), "a_splits": A.a_splits(krows, items, lex),
-            "p_by_distance": A.p_by_distance(rows, items), "earlier": A.earlier(rows)}
+    out.update(join=A.split_join(rows, krows, items), wrong_picks=A.wrong_picks(rows, items, lex, krows),
+               p_by_distance=A.p_by_distance(rows, items), earlier=A.earlier(rows))
+    return out
+
+
+def drawn_ents(arm: str, ents) -> list:
+    """The FB-PROBE entities inside the arm's trained strata (FL: low; FH: low and mid), whose draws E29 counts."""
+    return sorted(e for e in ents if e < F.STRATA[F.ARM_STRATA[arm][-1]][1])
+
+
+def probe_report(path: str, end: int) -> dict:
+    """K1 notes EXTRA REPORTS 5 from one run's k_probe.jsonl: the curves of skill (K-PROBE LIK) and fact recall
+    (BIO_acc) by step, the first step whose skill reaches half its final value (the mean of the last 5), the last 5
+    BIO_acc readings with their mean and how many lie past the FB region's end step."""
+    skill_c, fact_c = A.probe_curve(path, "skill_lik"), A.probe_curve(path, "fact_acc")
+    last5 = sorted(fact_c)[-5:]
+    return {"skill": skill_c, "fact": fact_c, "half_final_step": half_step(skill_c), "course": A.course(skill_c),
+            "bio_last5": last5, "bio_final": sum(v for _, v in last5) / len(last5),
+            "bio_last5_past_region": sum(s > end for s, _ in last5)}
 
 
 def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
@@ -901,6 +932,8 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
         lt[key] = {k: d[k] for k in ("S_low", "S_mid", "latent_low", "latent_mid", "names_low", "names_mid",
                                         "bio_acc", "qa_train", "qa_held")}
         lt[key].update(steps_past_region=past[s], weights_sha256=sc["weights"], known=d["known"])
+        if arm == "F0":
+            lt[key]["floor_pass_if_read_here"] = floor_ok(d["bio_acc"])
     conf_rows = [o for o in fin["kept"] if o["set"] == "CONFLICT"]
     early = str(min(late["steps"]))
     conf = {"final": conflict_rates(conf_rows, side["known"], world, where),
@@ -909,16 +942,12 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
         v.pop("known")
     drawn = None
     if arm != "F0":
-        ents = sorted(e for e in ctx["ents"] if e < F.STRATA[F.ARM_STRATA[arm][-1]][1])
-        drawn = F.drawn_exposures(run_dir, dr, arm, ents, world)
+        drawn = F.drawn_exposures(run_dir, dr, arm, drawn_ents(arm, ctx["ents"]), world)
         drawn["n_deviations"] = len(drawn["deviations"])
-    pp = os.path.join(run_dir, "k_probe.jsonl")
-    skill_c, fact_c = A.probe_curve(pp, "skill_lik"), A.probe_curve(pp, "fact_acc")
-    last5 = sorted(fact_c)[-5:]
     allr = sm["sets"]
     sp = os.path.join(run_dir, "k_splits.jsonl")
-    splits = split_reports(sp, skill, ctx["items"], ctx["lex"], fin["weights"], fin["shas"], name) \
-        if os.path.exists(sp) else {"present": False}
+    splits = split_reports(sp if os.path.exists(sp) else None, skill, ctx["items"], ctx["lex"], fin["weights"],
+                           fin["shas"], name)
     out = {"arm": arm, "seed": seed, "weights_sha256": fin["weights"], "item_sha256": fin["shas"],
            "S_ID": sm["S_ID"], "S_ID_S": sm["S_ID_S"], "CE_ID": allr["K-EVAL-ID"]["all"]["ce_c"],
            "CE_S": allr["K-EVAL-S"]["all"]["ce_c"], "GEN_ID": allr["K-EVAL-ID"]["all"]["gen"],
@@ -927,9 +956,7 @@ def read_k1_run(run_dir: str, name: str, ctx: dict) -> dict:
            "late": lt, "late_label": late["label"], "late_labels": late["labels"], "fb_region_end_step": end,
            "final_steps_past_region": past.get(F.FINAL_STEP), "tail_fact_share": ctx["tail"][arm],
            "drawn": drawn, "conflict": conf, "bpb": bpb_final(os.path.join(run_dir, "bpb.jsonl"), name),
-           "k_probe": {"skill": skill_c, "half_final_step": half_step(skill_c), "course": A.course(skill_c),
-                       "bio_last5": last5, "bio_final": sum(v for _, v in last5) / len(last5),
-                       "bio_last5_past_region": sum(s > end for s, _ in last5)},
+           "k_probe": probe_report(os.path.join(run_dir, "k_probe.jsonl"), end),
            "splits": splits}
     out.update({k: v for k, v in side.items() if k != "known"})
     for f in FAMS:
@@ -962,9 +989,10 @@ def k1_files(runs_dir: str, data_root: str, root: str, states: dict, paths: dict
     return files
 
 
-def k1_reports(vals: dict, k0: dict, hist: dict) -> dict:
-    """Step 7's reports (no rule): fact side per arm and seed, FH against K0-cap per entity (E28), CONFLICT, bpb,
-    K-PROBE, late FB rows, drawn exposures."""
+def k1_reports(vals: dict, k0: dict, hist: dict, p_used: dict) -> dict:
+    """Step 7's reports (no rule): fact side per arm and seed, FH against K0-cap per entity and in bits/param on
+    {low, mid} with the totals (and K0-cap's R_cap) beside, at the final and each late checkpoint (E28), CONFLICT,
+    bpb, the K-PROBE curves (EXTRA REPORTS 5), late FB rows, drawn exposures."""
     fact, dil, conf, bpb, probe, late = {}, {}, {}, {}, {}, {}
     nh = {h: F.STRATA[h][1] - F.STRATA[h][0] for h in LOW_MID}
     for arm in K1_ARMS:
@@ -981,18 +1009,29 @@ def k1_reports(vals: dict, k0: dict, hist: dict) -> dict:
             bpb[key] = v["bpb"]
             probe[key] = {k: v["k_probe"][k] for k in ("half_final_step", "course", "bio_last5", "bio_final",
                                                        "bio_last5_past_region")}
+            probe[key]["skill_curve"] = [[st, x] for st, x in sorted(v["k_probe"]["skill"])]
+            probe[key]["fact_curve"] = [[st, x] for st, x in sorted(v["k_probe"]["fact"])]
             late[key] = {k: v[k] for k in ("late", "late_label", "late_labels", "fb_region_end_step",
                                            "final_steps_past_region", "tail_fact_share")}
             if arm == "FH":
+                tot = {"final": tot_of(v["S_low"] + v["S_mid"], p_used["FH"])}
+                tot.update({st: tot_of(x["S_low"] + x["S_mid"], p_used["FH"]) for st, x in v["late"].items()})
                 dil[str(s)] = {"final": {h: v[f"S_{h}"] / nh[h] for h in LOW_MID},
                                "late": {st: {h: x[f"S_{h}"] / nh[h] for h in LOW_MID} for st, x in v["late"].items()},
-                               "tail_fact_share": v["tail_fact_share"]}
-    k0s = k0.get("strata", {})
-    dil["K0-cap"] = {"final": {h: k0s[h]["value_bits"] / k0s[h]["N"] for h in LOW_MID if h in k0s},
-                     "late": {st: {h: x["strata"][h]["value_bits"] / nh[h] for h in LOW_MID}
-                              for st, x in (k0.get("late") or {}).items() if "strata" in x},
-                     "tail_fact_share": k0.get("tail_fact_share")}
+                               "totals": tot, "tail_fact_share": v["tail_fact_share"]}
+    k0s = k0["strata"]
+    k0l = {st: x for st, x in (k0.get("late") or {}).items() if "strata" in x}
+    tot = {"final": {**tot_of(sum(k0s[h]["value_bits"] for h in LOW_MID), k0["P_used"]), "R_cap": k0["R_cap"]}}
+    tot.update({st: {**tot_of(sum(x["strata"][h]["value_bits"] for h in LOW_MID), k0["P_used"]),
+                     "R_cap": x.get("R_cap")} for st, x in k0l.items()})
+    dil["K0-cap"] = {"final": {h: k0s[h]["value_bits"] / k0s[h]["N"] for h in LOW_MID},
+                     "late": {st: {h: x["strata"][h]["value_bits"] / nh[h] for h in LOW_MID} for st, x in k0l.items()},
+                     "totals": tot, "tail_fact_share": k0.get("tail_fact_share")}
     return {"fact": fact, "dilution": dil, "conflict": conf, "bpb": bpb, "k_probe": probe, "late": late}
+
+
+def tot_of(bits: float, p_used: int) -> dict:
+    return {"bits_low_mid": bits, "bits_per_param_low_mid": bits / p_used}
 
 
 def k1(runs_dir: str, data_root: str, readings: str, out_dir: str) -> tuple[dict, bool]:
@@ -1066,7 +1105,7 @@ def k1(runs_dir: str, data_root: str, readings: str, out_dir: str) -> tuple[dict
                                  "E times")
         rec["labels"] += [f"{name}: {x}" for x in v["late_labels"]]
     hist = {a: F.histogram_bits(world, a) if a != "F0" else None for a in K1_ARMS}
-    rec["fact"] = k1_reports(vals, k0, hist)
+    rec["fact"] = k1_reports(vals, k0, hist, p_used)
     rec["conflict"] = rec["fact"].pop("conflict")
     rec["bpb"] = {"runs": rec["fact"].pop("bpb"), "cost": cost}
     rec["ceilings"] = family_reports(vals, check)
@@ -1142,16 +1181,16 @@ def split_lines(splits: dict) -> list:
     for run, v in sorted(splits.items()):
         if not v.get("present"):
             L.append(f"splits {run}: no k_splits.jsonl")
-            continue
-        j = v["join"]
-        L.append(f"splits {run}: {j['n_items']} items, {j['n_split_rows']} question rows; "
-                 f"{j['n_final_greedy_differs']} final split rows differ from k_eval.jsonl in greedy (reported, "
-                 "refuses nothing: R4)")
-        for part, sets in v["wrong_picks"].items():
-            for s, fams in sets.items():
-                for f, c in fams.items():
-                    L.append(f"wrong picks {run} {part} {s} {f}: n {c['n']} wrong {c['wrong']} (" + ", ".join(
-                        f"{k} {c[k]}" for k in A.WRONG) + f"; tied {c['tied']})")
+        else:
+            j = v["join"]
+            L.append(f"splits {run}: {j['n_items']} items, {j['n_split_rows']} question rows; "
+                     f"{j['n_final_greedy_differs']} final split rows differ from k_eval.jsonl in greedy, "
+                     f"{j['n_final_wrong_differs']} in wrongness (reported, refuses nothing: R4)")
+            for part, sets in v["wrong_picks"].items():
+                for s, fams in sets.items():
+                    for f, c in fams.items():
+                        L.append(f"wrong picks {run} {part} {s} {f}: n {c['n']} wrong {c['wrong']} (" + ", ".join(
+                            f"{k} {c[k]}" for k in A.WRONG) + f"; tied {c['tied']})")
         for s, fams in v["frames"].items():
             for f, c in fams.items():
                 L.append(f"frames {run} {s} {f}: " + ", ".join(
@@ -1159,6 +1198,8 @@ def split_lines(splits: dict) -> list:
         for s, c in v["a_splits"].items():
             L.append(f"A splits {run} {s}: " + "; ".join(f"{sp} " + ", ".join(
                 f"{k} LIK {_f(x['lik'])} (n {x['n']})" for k, x in d.items()) for sp, d in c.items()))
+        if not v.get("present"):
+            continue
         for s, d in v["p_by_distance"].items():
             L.append(f"P marker by answer turn {run} {s}: " + ", ".join(
                 f"turn {t} {_f(x['marker'])} (n {x['n']}, final {x['n_final']})" for t, x in d.items()))
@@ -1224,12 +1265,18 @@ def render(rec: dict) -> str:
                    f"{v['late_label'] or 'on grid'}")
     for key, v in rec["fact"]["dilution"].items():
         L.append(f"bits per entity {key}: final {v['final']}, late {v['late']}, tail FACT share {v['tail_fact_share']}")
+        L.append(f"bits on low and mid {key}: " + ", ".join(
+            f"{st} {_f(t['bits_low_mid'], 0)} bits, {_f(t['bits_per_param_low_mid'])} bits/param"
+            + (f" (R_cap {_f(t['R_cap'])})" if "R_cap" in t else "")
+            for st, t in sorted(v["totals"].items(), key=lambda kv: (kv[0] != "final", kv[0]))))
     for key, v in rec["conflict"].items():
         L.append(f"CONFLICT {key}: final {v['final']}, late step {v['late_step']} {v['late']}")
     for key, v in rec["fact"]["k_probe"].items():
         L.append(f"K-PROBE {key}: half-final step {v['half_final_step']}, course {v['course']}, BIO_acc final "
                  f"(mean of the last 5) {_f(v['bio_final'])}: {v['bio_last5']} ({v['bio_last5_past_region']} past "
                  "the FB region)")
+        L.append(f"K-PROBE curves {key}: skill LIK " + ", ".join(f"{st} {_f(x)}" for st, x in v["skill_curve"])
+                 + "; fact BIO_acc " + ", ".join(f"{st} {_f(x)}" for st, x in v["fact_curve"]))
     for key, v in rec["ood"].items():
         for col, fams in v.items():
             L.append(f"OOD {key} {col}: " + ", ".join(f"{f} {_f(x['lik'])} beside {x['rule']} {_f(x['rule_value'])}"
@@ -1512,7 +1559,7 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("cap", help="K0-cap's reading (WP5)")
     c.add_argument("runs_dir")
     c.add_argument("--data", required=True)
-    c.add_argument("--readings", default=KC.READINGS)
+    c.add_argument("--readings", required=True)
     g = sub.add_parser("gate", help="a queue gate (WP6): cap, k1b or floor --run k1_f0_sS")
     g.add_argument("kind", choices=GATES)
     g.add_argument("--run")

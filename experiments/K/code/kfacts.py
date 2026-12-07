@@ -206,8 +206,9 @@ def accuracies(rows, world) -> dict:
 
 
 def paired_diff(rows, pairs, key: str = "ce_full", run: str = "") -> dict:
-    """R8: blocks a minus b in bits per value (vbits cancels), over keys matched by (pos, attr) within each (a, b)
-    pair of coupled blocks; "se" = sd of the matched differences / sqrt(n). rows: joined (block, pos), BIO only."""
+    """R8: "diff" = stored bits per value of block a minus block b (vbits cancels), that is mean CE bits of b minus
+    mean CE bits of a, over keys matched by (pos, attr) within each (a, b) pair of coupled blocks; "se" = the
+    sample sd (ddof 1) of the matched differences / sqrt(n). rows: joined (block, pos), BIO only."""
     want = {b for p in pairs for b in p}
     x = {}
     for o in rows:
@@ -409,16 +410,17 @@ def drawn_exposures(run_dir: str, data_root: str, arm: str, ents, world=None) ->
             "deviations": sorted(int(e) for e in dev)}
 
 
-def region_end_step(log, region_end_tokens: int, source: str) -> int:
+def region_end_step(log, region_end_tokens: int, source: str, run: str = "") -> int:
     """The first logged step whose drawn_<source> reaches the FB region's end (log_every 10); log: records or a
-    log.jsonl path."""
+    log.jsonl path (the refusal then names the run, its directory)."""
     if isinstance(log, str):
+        run = run or os.path.basename(os.path.dirname(os.path.abspath(log)))
         with open(log) as f:
             log = [json.loads(x) for x in f if x.strip()]
     for r in log:
         if int(r.get(f"drawn_{source}", -1)) >= region_end_tokens:
             return int(r["step"])
-    raise ValueError(f"drawn_{source} never reaches the FB region's end ({region_end_tokens} tokens)")
+    raise ValueError(f"{run}: drawn_{source} never reaches the FB region's end ({region_end_tokens} tokens)")
 
 
 def late_steps(run_dir: str) -> dict:

@@ -158,18 +158,27 @@ def counts(n, wrong, tied=0, **c):
 
 
 def test_split_join_by_hand():
+    """R.i6's final split greedy is V1, score's V2; A.i2 and A.i3 hold gold at the top of their split rows while score
+    reads lik 0 (A.i4's 0.5 is a tie, not wrong): 1 greedy and 2 wrongness differences, counted, refused nowhere."""
     items, sp, kr = world()
-    assert A.split_join(sp, kr, items) == {"n_items": len(items), "n_split_rows": 21, "n_final_greedy_differs": 1}
+    assert A.split_join(sp, kr, items) == {"n_items": len(items), "n_split_rows": 21, "n_final_greedy_differs": 1,
+                                           "n_final_wrong_differs": 2}
 
 
 def test_wrong_pick_classes_by_hand():
-    items, sp, _ = world()
-    w = A.wrong_picks(sp, items, lex())
+    """A final question is wrong when score's lik is 0 (R4), an earlier one when gold is under its cand_lp's top. A.i2
+    (gold V2) and A.i3 (gold none) are wrong by score with gold at the split top and the other four candidates tied
+    under it: the picks are the first of them, none (A.i2) and V1, F0's a0 value asked of F1 (A.i3: entity)."""
+    items, sp, kr = world()
+    w = A.wrong_picks(sp, items, lex(), kr)
     assert w["final"][ID]["R"] == counts(8, 7, 1, stale=3, entity=1, attribute=1, other=1, none=1)
     assert w["earlier"][ID]["R"] == counts(1, 1, other=1)
     assert w["final"][S]["R"] == counts(2, 2, entity=1, attribute=1)
-    assert w["final"][ID]["U"] == counts(1, 0) and w["final"][ID]["A"] == counts(4, 0)
+    assert w["final"][ID]["U"] == counts(1, 0) and w["final"][ID]["A"] == counts(4, 2, 2, none=1, entity=1)
     assert w["final"][ID]["P"] == counts(2, 0) and w["earlier"][ID]["P"] == counts(3, 2, entity=1, other=1)
+    right = [{**o, "lik": 1.0} if (o["set"], o["id"]) == (ID, "R.i1") else o for o in kr]
+    assert A.wrong_picks(sp, items, lex(), right)["final"][ID]["R"] == counts(8, 6, 1, stale=2, entity=1, attribute=1,
+                                                                             other=1, none=1)
 
 
 def test_pick_class_order():
@@ -219,10 +228,30 @@ def test_earlier_questions():
                       "R": {"n": 1, "lik": 0.0, "ce_c": 2.0}}}
 
 
+def test_a1h_context_at_its_boundary():
+    """A1H's context needs 3 or more names: F0 a0 V1, F1 a1 V2 with F1 a0 ? names 2 (out); the same with F2 defined
+    as an alias names 3 through the definition alone (in). One holder of a0 (F0) in both."""
+    ac = [K.NONE, V[1], V[2], V[3], V[5]]
+    al = int(pools()["AL"][0])
+    two = item(ID, "A.t2", "A", [(full(0, 0, 1) + full(1, 1, 2), OK), (ask0(1, 0), [K.NONE])], ac)
+    dfn = item(ID, "A.t3", "A", [(full(0, 0, 1) + full(1, 1, 2) + NM[2] + [K.EQ, al], OK), (ask0(1, 0), [K.NONE])],
+               ac)
+    a = A.a_splits([krow(two, 1.0), krow(dfn, 0.0)], [two, dfn], lex())
+    assert {k: (x["n"], x["lik"]) for k, x in a[ID]["A1H_context"].items()} == {"in": (1, 0.0), "out": (1, 1.0)}
+
+
+def raised(fn, *a) -> str:
+    try:
+        fn(*a)
+    except Exception as e:                          # the refusal's text, so another error fails the test's assert
+        return f"{type(e).__name__}: {e}"
+    return "not refused"
+
+
 def test_split_refusals():
     items, sp, kr = world()
     lx = lex()
-    for f, args in ((A.split_join, (sp + sp[:1], kr, items)), (A.wrong_picks, (sp + sp[:1], items, lx)),
+    for f, args in ((A.split_join, (sp + sp[:1], kr, items)), (A.wrong_picks, (sp + sp[:1], items, lx, kr)),
                     (A.p_by_distance, (sp + sp[-1:], items)), (A.earlier, (sp + sp[:1],))):
         with pytest.raises(ValueError, match="split row .* twice"):
             f(*args)
@@ -240,14 +269,17 @@ def test_split_refusals():
         A.split_join(sp + [{**sp[0], "qi": 1}], kr, items)
     with pytest.raises(ValueError, match="final False on question 0 of 1"):
         A.split_join([{**sp[0], "final": False}] + sp[1:], kr, items)
-    with pytest.raises(ValueError, match="1 questions have no split row"):
-        A.split_join(sp[1:], kr, items)
+    assert raised(A.split_join, sp[1:], kr, items).startswith("ValueError: 1 questions have no split row")
     with pytest.raises(ValueError, match="has no k_eval row"):
         A.split_join(sp, kr[1:], items)
     with pytest.raises(ValueError, match="gold"):
         A.split_join(sp, [{**kr[0], "gold": V[5]}] + kr[1:], items)
     with pytest.raises(ValueError, match="2 cand_lp for 6 candidates"):
-        A.wrong_picks([{**sp[0], "cand_lp": [0.0, -1.0]}] + sp[1:], items, lx)
+        A.wrong_picks([{**sp[0], "cand_lp": [0.0, -1.0]}] + sp[1:], items, lx, kr)
+    with pytest.raises(ValueError, match="2 cand_lp for 6 candidates"):
+        A.split_join([{**sp[0], "cand_lp": [0.0, -1.0]}] + sp[1:], kr, items)
+    assert raised(A.wrong_picks, sp, items, lx, kr[1:]) == (
+        "ValueError: split row ('K-EVAL-ID', 'R.i0', 0): the item has no k_eval row")
     p = [o for o in sp if o["fam"] == "P"][0]
     with pytest.raises(ValueError, match="a marker on a 1-token answer"):
         A.p_by_distance([{**sp[0], "marker": True}], items)
@@ -268,18 +300,25 @@ def test_split_reports_and_lines(tmp_path):
     items, sp, kr = world()
     lx = lex()
     r = R.split_reports(split_file(tmp_path, sp), kr, items, lx, WS, ISHA, "k1_fh_s201")
-    assert r == {"present": True, "join": A.split_join(sp, kr, items), "wrong_picks": A.wrong_picks(sp, items, lx),
+    assert r == {"present": True, "join": A.split_join(sp, kr, items), "wrong_picks": A.wrong_picks(sp, items, lx, kr),
                  "frames": A.frames(kr, items, lx), "a_splits": A.a_splits(kr, items, lx),
                  "p_by_distance": A.p_by_distance(sp, items), "earlier": A.earlier(sp)}
+    none = R.split_reports(None, kr, items, lx, WS, ISHA, "k1_f0_s201")
+    assert none == {"present": False, "frames": A.frames(kr, items, lx), "a_splits": A.a_splits(kr, items, lx)}
     for bad, msg in ((sp[:3] + [{**sp[3], "weights_sha256": "v" * 64}] + sp[4:], "final checkpoint's weights"),
                      ([], "final checkpoint's weights"),
                      ([{**o, "item_sha256": "3" * 64} if o["set"] == S else o for o in sp], "K-EVAL-S were scored")):
         with pytest.raises(ValueError, match=msg):
             R.split_reports(split_file(tmp_path, bad), kr, items, lx, WS, ISHA, "k1_fh_s201")
-    rec = json.loads(json.dumps({"k1_fh_s201": r, "k1_f0_s201": {"present": False}}))
+    rec = json.loads(json.dumps({"k1_fh_s201": r, "k1_f0_s201": none}))
     L = R.split_lines(rec)
     assert L[0] == "splits k1_f0_s201: no k_splits.jsonl"
-    assert L[1].startswith(f"splits k1_fh_s201: {len(items)} items, 21 question rows; 1 final split rows differ")
+    assert "frames k1_f0_s201 K-EVAL-ID U: matched LIK None GEN None (n 0), crossed LIK 1.0000 GEN 0.0000 (n 1)" in L
+    assert ("A splits k1_f0_s201 K-EVAL-ID: A1H_context in LIK 0.5000 (n 2), out LIK 0.2500 (n 2); A_CNTJOIN cell LIK "
+            "0.7500 (n 2), else LIK 0.0000 (n 2)") in L
+    assert not [x for x in L if x.startswith(("P marker by answer turn k1_f0", "earlier questions k1_f0"))]
+    assert (f"splits k1_fh_s201: {len(items)} items, 21 question rows; 1 final split rows differ from k_eval.jsonl in "
+            "greedy, 2 in wrongness (reported, refuses nothing: R4)") in L
     assert ("wrong picks k1_fh_s201 final K-EVAL-ID R: n 8 wrong 7 (stale 3, entity 1, attribute 1, none 1, other 1; "
             "tied 1)") in L
     assert ("P marker by answer turn k1_fh_s201 K-EVAL-ID: turn 4 0.5000 (n 2, final 0), turn 6 0.0000 (n 1, final 0), "

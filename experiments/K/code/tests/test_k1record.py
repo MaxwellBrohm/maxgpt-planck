@@ -338,6 +338,7 @@ def test_registry_queue_code(tmp_path):
                   "2026-12-04 11:00:05 train k0g_g4_s200.yaml --save 1"]
     assert refused(R.queue_code, two, rd, "k0g_g4_s200").startswith("ValueError: k0g_g4_s200: trained under commits")
     (tmp_path / "code_sha256_20261204_093209.txt").unlink()
+    (tmp_path / "code_sha256_20261204_093215.txt").write_text("c  z\n")
     assert refused(R.queue_code, QLOG, rd, "k0g_g4_s200") == (
         "ValueError: k0g_g4_s200: 0 code lists written in the 120 s before its queue start at 2026-12-04 09:32:10")
     assert refused(R.queue_code, QLOG[1:2], rd, "k0_smoke_s200") == (

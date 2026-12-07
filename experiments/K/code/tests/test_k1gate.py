@@ -268,6 +268,21 @@ def test_k1b_reads_the_partial_line_never_the_run(gx, tmp_path, capsys):
     assert r["thr"] == pytest.approx(0.36) and r["thr_min_formula"] == pytest.approx(0.36) and r["loaded"]
 
 
+def test_k1b_late_values_under_the_relative_term(gx, tmp_path, capsys):
+    """An UNDER-LOADS K0-cap line at 0.15: thr 0.6 x 0.15 = 0.09. The late checkpoints' 372,000 / P_used = 0.0949
+    bits/param would read loaded there (above 0.09, below 0.50): printed, deciding nothing (E11)."""
+    rd = tmp_path / "readings.jsonl"
+    k0cap(rd, 0.15)
+    rc, out = gate("k1b", gx["runs"], gx["roots"][2518], rd, capsys=capsys)
+    assert rc == 0, out.err
+    (r,) = lines(rd, "K1-b")
+    assert (r["term"], r["thr"], r["loaded"]) == ("relative 0.6 x R_cap", pytest.approx(0.09), True)
+    for s in ("7344", "7497"):
+        lt = r["late"][s]
+        assert lt["bits_per_param"] == pytest.approx(S_LATE / P2518) and r["thr"] < lt["bits_per_param"] < 0.50
+        assert lt["loaded_if_read_here"] is True
+
+
 def test_k1b_not_loaded_exits_1_then_2_on_file(gx, tmp_path, capsys):
     """8,191 rows touched: 2,185,500 / (3,437,269 + 8,191 x 192) = 0.436 < 0.50: NOT-LOADED appended, exit 1. A rerun
     finds the failing line on file, appends nothing and exits 2 (R11)."""
@@ -399,6 +414,7 @@ def test_floor_passes_at_983_and_fails_at_984(gx, tmp_path, capsys):
     assert (a["threshold"], a["diverged"], a["g"]) == (0.01, False, 4.0)
     assert {s: (v["bio_acc"], v["steps_past_region"]) for s, v in a["late"].items()} == {"7344": (0.0, -146),
                                                                                          "7497": (0.0, 7)}
+    assert [v["floor_pass_if_read_here"] for v in b["late"].values()] == [True, True]
     assert (a["fb_region_end_step"], a["final_steps_past_region"], a["late_label"]) == (7490, 140, None)
     before = rd.read_text()
     rc, out = gate("floor", gx["runs"], gx["roots"][2518], rd, "k1_f0_s202", capsys)

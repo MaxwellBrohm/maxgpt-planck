@@ -31,14 +31,17 @@ BPB = {"CHAT": {"F0": (1.150, 1.152, 1.148), "FL": (1.150, 1.152, 1.148), "FH": 
 CE_FB = {"FH": {"low_qa": 2, "low_held": 3, "high": 6}, "FL": {"low_qa": 4, "low_held": 4, "high": 10.5},
          "F0": {"low_qa": 10.5, "low_held": 10.5, "high": 10.5}}
 P2518 = 3_437_269 + 2518 * 192
+K0_P = 4_000_000                                                                 # K0-cap's P_used on its line
 S = {"FH": (15_500 * 6 * 8.5, 46_500 * 6 * 5), "FL": (15_500 * 6 * 7, 46_500 * 6 * 0.5),
      "F0": (15_500 * 6 * 0.5, 46_500 * 6 * 0.5)}
 NAMES = {h: n * (math.log2(112 * 112) - 2) for h, n in (("low", 15_500), ("mid", 46_500))}
 STEPS = [153 * k for k in range(1, 50)] + [7630]
 K0_STRATA = {"low": {"N": 15_500, "value_bits": 15_500 * 6 * 9}, "mid": {"N": 46_500, "value_bits": 46_500 * 6 * 7},
              "cap": {"N": 62_000, "value_bits": 0.0}}
-K0_LATE = {"7344": {"strata": {"low": {"value_bits": 15_500 * 6 * 10}, "mid": {"value_bits": 46_500 * 6 * 8}}},
-           "7497": {"strata": {"low": {"value_bits": 15_500 * 6 * 9}, "mid": {"value_bits": 46_500 * 6 * 7}}}}
+K0_LATE = {"7344": {"R_cap": 0.70, "strata": {"low": {"value_bits": 15_500 * 6 * 10},
+                                              "mid": {"value_bits": 46_500 * 6 * 8}}},
+           "7497": {"R_cap": 0.60, "strata": {"low": {"value_bits": 15_500 * 6 * 9},
+                                              "mid": {"value_bits": 46_500 * 6 * 7}}}}
 
 
 def fb_right(arm, late):
@@ -62,6 +65,10 @@ def row(i, s, fam, right, isha, ws, **kw):
 
 def ood_cells():
     return [(col, f, 256 // len(Sk.OOD_FAMS[col])) for col in Sk.OOD for f in Sk.OOD_FAMS[col]]
+
+
+N_OOD = sum(n for _, _, n in ood_cells())
+N_OOD_A = sum(n for _, f, n in ood_cells() if f == "A")
 
 
 def write_items(ev):
@@ -229,7 +236,18 @@ def fb_rows(path, w, isha, ws, arm, late):
 
 
 def k0line(rd, r=0.60):
-    return G.k0cap(rd, r, strata=K0_STRATA, late=K0_LATE, tail_fact_share=1.0)
+    return G.k0cap(rd, r, strata=K0_STRATA, late=K0_LATE, tail_fact_share=1.0, P_used=K0_P)
+
+
+def frames_stub(krows, items, lex):
+    """This tree's items carry no turns: frames and a_splits are test_k1splits'; here each records, in its own
+    shape, how many rows and items it read."""
+    return {"K-EVAL-ID": {"R": {"matched": {"n": len(krows), "lik": None, "gen": None},
+                                "crossed": {"n": len(items), "lik": None, "gen": None}}}}
+
+
+def a_stub(krows, items, lex):
+    return {"K-EVAL-ID": {"A1H_context": {"in": {"n": sum(o["fam"] == "A" for o in krows), "lik": None}}}}
 
 
 @pytest.fixture(scope="module")
@@ -240,6 +258,8 @@ def kx(tmp_path_factory):
     mp.setattr(KC, "CONF", b["conf"])
     mp.setattr(KC, "READINGS", b["k0g"])
     mp.setattr(R, "K1_NOTES", b["notes"])
+    mp.setattr(R.A, "frames", frames_stub)
+    mp.setattr(R.A, "a_splits", a_stub)
     yield b
     mp.undo()
 
@@ -310,9 +330,21 @@ def test_k1_reports_by_hand(kx, red):
     assert d["201"]["final"] == {"low": pytest.approx(51), "mid": pytest.approx(30)}
     assert d["201"]["late"]["7344"] == {"low": pytest.approx(6), "mid": pytest.approx(6)}
     assert d["201"]["tail_fact_share"] == 0.5
+    k0_lm = (15_500 * 54 + 46_500 * 42, 15_500 * 60 + 46_500 * 48)
     assert d["K0-cap"] == {"final": {"low": 54, "mid": 42}, "late": {"7344": {"low": 60, "mid": 48},
                                                                      "7497": {"low": 54, "mid": 42}},
+                           "totals": {"final": {"bits_low_mid": k0_lm[0], "bits_per_param_low_mid": k0_lm[0] / K0_P,
+                                                "R_cap": 0.60},
+                                      "7344": {"bits_low_mid": k0_lm[1], "bits_per_param_low_mid": k0_lm[1] / K0_P,
+                                               "R_cap": 0.70},
+                                      "7497": {"bits_low_mid": k0_lm[0], "bits_per_param_low_mid": k0_lm[0] / K0_P,
+                                               "R_cap": 0.60}},
                            "tail_fact_share": 1.0}
+    fh_lm = sum(S["FH"])
+    t = d["201"]["totals"]
+    assert t["final"] == {"bits_low_mid": pytest.approx(fh_lm), "bits_per_param_low_mid": pytest.approx(fh_lm / P2518)}
+    assert set(t) == {"final", "7344", "7497"} and t["7344"] == t["7497"] == {
+        "bits_low_mid": pytest.approx(62_000 * 6), "bits_per_param_low_mid": pytest.approx(62_000 * 6 / P2518)}
     c = r["conflict"]["FH 201"]
     assert c["final"]["all"] == {"n": 512, "follow": 0.5, "memory": 0.25, "other": 0.25}
     assert c["final"]["known"] == {"n": 256, "follow": 0.5, "memory": 0.5, "other": 0.0}
@@ -324,10 +356,18 @@ def test_k1_reports_by_hand(kx, red):
     assert {s: (x["steps_past_region"], x["bio_acc"]) for s, x in lt["late"].items()} == {
         "7344": (-146, 0.25), "7497": (7, 0.25)}
     assert (lt["final_steps_past_region"], lt["tail_fact_share"], lt["late_label"]) == (140, 0.5, None)
+    assert "floor_pass_if_read_here" not in lt["late"]["7344"]
+    l0 = r["fact"]["late"]["F0 203"]["late"]
+    assert {s: (x["bio_acc"], x["floor_pass_if_read_here"]) for s, x in l0.items()} == {"7344": (0.0, True),
+                                                                                       "7497": (0.0, True)}
     kp = r["fact"]["k_probe"]["FH 201"]
     assert kp["bio_last5_past_region"] == 2 and [s for s, _ in kp["bio_last5"]] == STEPS[-5:]
     assert kp["half_final_step"] == STEPS[8] and kp["course"]["final"] == pytest.approx(0.7)
     assert kp["bio_final"] == 0.5
+    assert kp["skill_curve"] == [[st, pytest.approx(min(0.8, 0.04 * (n + 1)) if n < 40 else 0.7)]
+                                 for n, st in enumerate(STEPS)]
+    assert kp["fact_curve"] == [[st, 0.5] for st in STEPS]
+    assert r["fact"]["k_probe"]["F0 202"]["skill_curve"][-1] == [7630, pytest.approx(0.8)]
     assert r["bpb"]["runs"]["FH 202"] == {"CHAT": 1.163, "PROSE": 1.382}
     lc = r["bpb"]["cost"]
     sd = ub(7) * 0.002421576463370409 * 1.150
@@ -343,7 +383,9 @@ def test_k1_reports_by_hand(kx, red):
     assert (o["lik"], o["rule"], o["rule_value"], o["mark"], o["mark_value"]) == (pytest.approx(21 / 42), "O2", 0.6,
                                                                                     "SURFa", 0.9)
     assert r["hours"]["runs"]["k1_fh_s201"] == {"hours": pytest.approx(0.325), "train_lines": 1}
-    assert r["splits"]["k1_fl_s202"] == {"present": False}
+    n = 3072 + 1536 + N_OOD
+    assert r["splits"]["k1_fl_s202"] == {"present": False, "frames": frames_stub([0] * n, [0] * n, None),
+                                         "a_splits": a_stub([{"fam": "A"}] * (512 + 256 + N_OOD_A), [], None)}
 
 
 def test_k1_outputs_and_no_physics_wording(red):
@@ -353,6 +395,9 @@ def test_k1_outputs_and_no_physics_wording(red):
     tab = (red["out"] / "tables.txt").read_text()
     assert tab.startswith("K1 reading") and "VERDICT CROWD-OUT (" + R.FINAL_CKPT + ")" in tab
     assert "1 bit/param" not in tab and "of R_cap" in tab
+    assert "K-PROBE curves FH 201: skill LIK 153 0.0400, 306 0.0800, " in tab and "; fact BIO_acc 153 0.5000, " in tab
+    assert ("bits on low and mid K0-cap: final 2790000 bits, 0.6975 bits/param (R_cap 0.6000), 7344 3162000 bits, "
+            "0.7905 bits/param (R_cap 0.7000)") in tab
     assert "Holm k1n_126_family (K1 notes" in tab and "Holm spec_479_all (SPEC 10" in tab
 
 
@@ -491,13 +536,16 @@ def test_refused_on_other_inputs(kx, red, tmp_path, capsys):
 
 
 def test_k1_reads_a_runs_splits(kx, red, tmp_path, monkeypatch):
-    """WP9: a run with k_splits.jsonl gets split_reports on its final skill rows (in the inputs digest); the others
-    record {"present": False}. split_reports itself is test_k1splits' (this tree's items carry no turns)."""
+    """WP9: a run with k_splits.jsonl gets split_reports on its final skill rows and the file (in the inputs digest);
+    the others get it without the file. split_reports itself is test_k1splits' (this tree's items carry no turns)."""
     seen = []
-    stub = {"present": True, "join": {"n_items": 7, "n_split_rows": 9, "n_final_greedy_differs": 0},
+    stub = {"present": True, "join": {"n_items": 7, "n_split_rows": 9, "n_final_greedy_differs": 0,
+                                      "n_final_wrong_differs": 0},
             "wrong_picks": {}, "frames": {}, "a_splits": {}, "p_by_distance": {}, "earlier": {}}
 
     def fake(path, krows, items, lex, wsha, shas, where):
+        if path is None:
+            return {"present": False, "frames": {}, "a_splits": {}}
         seen.append((os.path.basename(path), where, wsha, len(krows), {o["set"] for o in krows}, len(items),
                      shas.get("K-EVAL-S"), min(lex.attr)))
         return stub
@@ -513,8 +561,110 @@ def test_k1_reads_a_runs_splits(kx, red, tmp_path, monkeypatch):
     assert seen == [("k_splits.jsonl", "k1_fh_s202", WS["final"], 3072 + 1536 + n_ood,
                      {"K-EVAL-ID", "K-EVAL-S"} | {f"OOD-{c}" for c in Sk.OOD}, 3072 + 1536 + n_ood,
                      kx["sha"]["k_eval_s"], min(set(pools()["A"].tolist()) | set(pools()["AH"].tolist())))]
-    assert r["splits"]["k1_fh_s202"] == stub and r["splits"]["k1_fh_s201"] == {"present": False}
+    assert r["splits"]["k1_fh_s202"] == stub and r["splits"]["k1_fh_s201"] == {"present": False, "frames": {},
+                                                                             "a_splits": {}}
     assert "run/k1_fh_s202/k_splits.jsonl" in r["input_files"]
     assert "run/k1_fh_s201/k_splits.jsonl" not in r["input_files"]
     tab = (tmp_path / "out" / "tables.txt").read_text()
     assert "splits k1_fh_s202: 7 items, 9 question rows; 0 final split rows" in tab
+
+
+def raised(fn, *a) -> str:
+    try:
+        fn(*a)
+    except Exception as e:                          # the refusal's text, so another error fails the test's assert
+        return f"{type(e).__name__}: {e}"
+    return "not refused"
+
+
+def test_drawn_ents_per_arm():
+    """E29 counts the probe entities inside the arm's trained strata: FL low, FH low and mid."""
+    ents = {0, K.N_LOW - 1, K.N_LOW, K.N_HIGH - 1, K.N_HIGH, K.N_CAP - 1}
+    assert R.drawn_ents("FL", ents) == [0, K.N_LOW - 1]
+    assert R.drawn_ents("FH", ents) == [0, K.N_LOW - 1, K.N_LOW, K.N_HIGH - 1]
+
+
+def test_probe_report_by_hand(tmp_path):
+    """Skill 0, 0.25 and then 0.5 five times: final 0.5, half 0.25 reached at step 200 exactly. BIO_acc's last 5 are
+    steps 300 to 700; with the FB region ending at step 600, one of them (700) lies past it."""
+    p = tmp_path / "k_probe.jsonl"
+    sk = [0.0, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5]
+    p.write_text("".join(json.dumps({"step": 100 * (i + 1), "skill_lik": {"K-PROBE": v}, "fact_acc": {"K-PROBE":
+                                                                                                     i / 8}}) + "\n"
+                         for i, v in enumerate(sk)))
+    r = R.probe_report(str(p), 600)
+    assert (r["half_final_step"], r["course"]["final"]) == (200, 0.5)
+    assert r["skill"] == [(100 * (i + 1), v) for i, v in enumerate(sk)]
+    assert r["fact"] == [(100 * (i + 1), i / 8) for i in range(7)]
+    assert [s for s, _ in r["bio_last5"]] == [300, 400, 500, 600, 700] and r["bio_last5_past_region"] == 1
+    assert r["bio_final"] == pytest.approx(sum(range(2, 7)) / 8 / 5)
+
+
+def test_bpb_final_lines(tmp_path):
+    """The final checkpoint's split "all" CHAT and PROSE lines; another split's final line and a rolling
+    checkpoint's are beside them, never read; two final "all" lines of a set, or none, are refused."""
+    p = tmp_path / "bpb.jsonl"
+    def line(ck, s, v, sp="all"):
+        return json.dumps({"ckpt": ck, "set": s, "split": sp, "bpb": v}) + "\n"
+    base = line("ckpt_00007497.pt", "CHAT", 9.0) + line("final_00007630.pt", "CHAT", 1.1) + line(
+        "final_00007630.pt", "PROSE", 1.3) + line("final_00007630.pt", "CHAT", 7.0, "assistant")
+    p.write_text(base)
+    try:
+        got = R.bpb_final(str(p), "k1_fh_s201")
+    except ValueError as e:
+        pytest.fail(f"bpb_final refused a file it must read: {e}")
+    assert got == {"CHAT": 1.1, "PROSE": 1.3}
+    p.write_text(base + line("final_00007630.pt", "PROSE", 1.4))
+    assert raised(R.bpb_final, str(p), "k1_fh_s201") == "ValueError: k1_fh_s201: bpb.jsonl holds two final PROSE lines"
+    p.write_text(line("final_00007630.pt", "CHAT", 1.1))
+    assert raised(R.bpb_final, str(p), "k1_fh_s201") == (
+        "ValueError: k1_fh_s201: bpb.jsonl has no final CHAT and PROSE lines")
+
+
+def test_queue_hours_from_the_first_train_line(tmp_path):
+    """A crash resume puts a second train line in the queue log: hours run from the first to the done line."""
+    (tmp_path / "queue_k.txt").write_text(
+        "2026-12-10 01:00:00 train k1_fh_s201.yaml --require-committed\n"
+        "2026-12-10 01:10:00 train k1_fh_s201.yaml --require-committed --resume\n"
+        "2026-12-10 01:40:00 done k1_fh_s201 rc 0\n")
+    h = R.queue_hours(str(tmp_path))
+    assert h["runs"] == {"k1_fh_s201": {"hours": pytest.approx(40 / 60), "train_lines": 2}}
+
+
+def test_scan_refuses_rows_without_weights(tmp_path):
+    (tmp_path / "evals").mkdir()
+    (tmp_path / "evals" / "manifest.json").write_text(json.dumps({"sets": {"k_dev": {"sha256": "d" * 64}}}))
+    p = tmp_path / "k_eval.jsonl"
+    p.write_text("".join(json.dumps({"id": f"dev.{i}", "set": "K-DEV", "fam": "R", "item_sha256": "d" * 64}) + "\n"
+                         for i in range(2)))
+    assert raised(R.scan, str(p), {"k_dev": 2}, str(tmp_path), "k1_f0_s201") == (
+        "ValueError: k1_f0_s201: rows of one checkpoint carry 1 weights_sha256 values")
+
+
+def test_fb_side_name_row_refusals(tmp_path):
+    """fb_side's name rows: 8,192 rows of FB-PROBE on its item file and the checkpoint's weights; a set or a weights
+    sha other than those is refused before any join."""
+    def names(**kw):
+        p = tmp_path / "k_names.jsonl"
+        p.write_text("".join(json.dumps({"id": f"FB-PROBE.name.{e}", "set": "FB-PROBE", "ent": e,
+                                         "item_sha256": "a" * 64, "weights_sha256": "f" * 64, **kw}) + "\n"
+                             for e in range(8192)))
+        return str(p)
+    call = lambda p: R.fb_side([], p, {}, None, "k1_fh_s201", "f" * 64, "a" * 64)          # noqa: E731
+    assert raised(call, names(set="FB-PROBE-CAP")) == (
+        "ValueError: k1_fh_s201: name rows and value rows were scored on different item files")
+    assert raised(call, names(item_sha256="b" * 64)) == (
+        "ValueError: k1_fh_s201: name rows and value rows were scored on different item files")
+    assert raised(call, names(weights_sha256="e" * 64)) == (
+        "ValueError: k1_fh_s201: rows of one checkpoint carry 2 weights_sha256 values (names)")
+    assert raised(call, names()) == "ValueError: k1_fh_s201: 0 FB-PROBE BIO rows, not 98304"
+
+
+def test_conflict_key_without_bio_rows():
+    class W:
+        values = {(1, 2): 5}
+    rows = [{"fam": "conflict", "ent": 1, "attr": 2, "greedy": 6, "gold": 6}]
+    assert R.conflict_rates(rows, {(1, 2): True}, W(), "k1_fh_s201")["known"] == {"n": 1, "follow": 1.0, "memory": 0.0,
+                                                                                  "other": 0.0}
+    assert raised(R.conflict_rates, rows, {(1, 3): True}, W(), "k1_fh_s201") == (
+        "ValueError: k1_fh_s201: CONFLICT key (1, 2) has no FB-PROBE BIO rows")

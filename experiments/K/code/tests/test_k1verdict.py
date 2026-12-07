@@ -215,3 +215,19 @@ def test_physics_wording_only_under_the_absolute_term():
     assert "bits/param" in rel and "of R_cap" in rel and "1 bit/param" not in rel
     m = R.decide(vals("LOWER", "LOWER"), {"R_cap": 0.80, "label": "CALIBRATED"}, P)["manip"]
     assert "against Physics' 1 bit/param" in "\n".join(R.load_lines(m))
+
+
+def test_k1_loaded_at_equality():
+    """K1 notes' ">=" on both arms, K1's own per-seed reading: FH at exactly 0.50 under the absolute term ((2,100,000 -
+    100,000) / 4,000,000), FL at exactly 0.10 ((450,000 - 50,000) / 4,000,000); and FH at exactly 0.6 x R_cap under
+    the relative term (S = thr x 2^22 over P = 2^22, floor 0): LOADED on every seed."""
+    v = vals("LOWER", "LOWER", fh_bits=(1_000_000, 1_100_000), f0_bits=(50_000, 50_000), fl_bits=(450_000, 0))
+    m = R.decide(v, {"R_cap": 0.80, "label": "CALIBRATED"}, P)["manip"]
+    for s in ("201", "202", "203"):
+        x = m["seeds"][s]
+        assert (x["x_FH"], x["x_FL"]) == (0.50, R.FL_THR) and x["loaded_FH"] and x["loaded_FL"]
+    assert m["LOADED_FH"] and m["LOADED_FL"]
+    thr = R.REL * 0.5
+    v = vals("LOWER", "LOWER", fh_bits=(thr * 2 ** 22, 0.0), f0_bits=(0.0, 0.0))
+    m = R.decide(v, {"R_cap": 0.5, "label": "PARTIAL"}, {"FH": 2 ** 22, "FL": 4_000_000})["manip"]
+    assert m["thr"] == thr and m["seeds"]["202"]["x_FH"] == thr and m["LOADED_FH"]

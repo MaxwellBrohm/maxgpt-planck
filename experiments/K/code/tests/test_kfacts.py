@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import shutil
 
 import numpy as np
 import pytest
@@ -100,6 +101,25 @@ def names(strata=("low", "mid", "cap"), ce=(LN2, 2 * LN2)):
     return rows
 
 
+def raised(fn, *a, **kw) -> str:
+    try:
+        fn(*a, **kw)
+    except Exception as e:                          # the refusal's text, so another error fails the test's assert
+        return f"{type(e).__name__}: {e}"
+    return "not refused"
+
+
+def test_name_stratum_bounds():
+    """Each stratum is half open: N_LOW is mid's first entity; FB-PROBE holds no entity at N_HIGH, FB-PROBE-CAP none
+    below it."""
+    st = lambda e, s="FB-PROBE": F.name_stratum({"ent": e, "set": s})                    # noqa: E731
+    assert (st(K.N_LOW - 1), st(K.N_LOW), st(K.N_HIGH - 1), st(K.N_HIGH, "FB-PROBE-CAP")) == ("low", "mid", "mid",
+                                                                                               "cap")
+    assert raised(st, K.N_HIGH).endswith("is outside its sample's strata")
+    assert raised(st, K.N_HIGH - 1, "FB-PROBE-CAP").endswith("is outside its sample's strata")
+    assert raised(st, K.N_CAP, "FB-PROBE-CAP").endswith("is outside its sample's strata")
+
+
 def test_name_bits_by_hand():
     nb = F.name_bits(names(), ("low", "mid", "cap"))
     for h, n in (("low", 15_500), ("mid", 46_500), ("cap", 62_000)):
@@ -164,6 +184,34 @@ def test_paired_diff_over_matched_keys():
         F.paired_diff(F.join(rows, items), [("low_qa", "high")])
 
 
+def test_paired_se_by_hand():
+    """R8's SE with matched differences that vary: cap_qa reads 0 bits over low_qa at even positions and 2 at odd ones
+    (12 keys each): diff 1, SE = sd (ddof 1) / sqrt 24 = sqrt(24 / 23) / sqrt 24."""
+    blocks = [("FB-PROBE", "low_qa", [8, 2, 6, 4]), ("FB-PROBE-CAP", "cap_qa", [70_003, 70_001, 70_004, 70_002])]
+    items, _ = fb(blocks, qa=False)
+    rows = []
+    for it in items:
+        cap = it["block"] == "cap_qa"
+        p = (blocks[1][2] if cap else blocks[0][2]).index(it["ent"])
+        rows.append({"set": it["set"], "id": it["id"], "fam": "bio", "ent": it["ent"], "attr": it["attr"],
+                     "ce_full": (3 + (2 * (p % 2) if cap else 0)) * LN2})
+    d = F.paired_diff(F.join(rows, items), [("low_qa", "cap_qa")])
+    assert (d["n"], d["diff"]) == (24, pytest.approx(1.0))
+    assert d["se"] == pytest.approx(math.sqrt(24 / 23) / math.sqrt(24)) and d["se"] != pytest.approx(1 / math.sqrt(24))
+
+
+def test_histogram_bits_unequal_frequencies():
+    """R9 on FH with unequal value frequencies: low all a (15,500 of FH's 62,000: 1/4), mid c on 15,500 (1/4) and b on
+    31,000 (1/2). low costs 2 bits a value; mid the mean over its entities of -log2 p, (15,500 x 2 + 31,000 x 1) /
+    46,500 = 4/3 bits, not -log2 of the mean p (1.263)."""
+    v = np.empty((K.N_CAP, K.N_ATTR), dtype=np.int64)
+    v[:K.N_LOW], v[K.N_LOW:K.N_LOW + 15_500], v[K.N_LOW + 15_500:K.N_HIGH], v[K.N_HIGH:] = 100, 300, 200, 400
+    h = F.histogram_bits(Wd.World(None, v, None, None), "FH")
+    assert h["strata"]["low"]["neglog2"] == pytest.approx(2.0) and h["strata"]["mid"]["neglog2"] == pytest.approx(4 / 3)
+    assert h["strata"]["low"]["bits"] == pytest.approx(15_500 * 6 * 9)
+    assert h["strata"]["mid"]["bits"] == pytest.approx(46_500 * 6 * (11 - 4 / 3))
+
+
 def test_histogram_bits_by_hand():
     """R9 on FH: low all value a; mid a on 15,500 entities and b on 31,000; the extra block all c. Among FH's 62,000
     trained entities a and b each hold half, so every value costs 1 bit: low 15,500 x 6 x 10, mid 46,500 x 6 x 10.
@@ -189,6 +237,12 @@ def test_row_guard(tmp_path):
             list(F.read_rows(str(p)))
     p.write_text(json.dumps(ok) + "\n" + json.dumps({"id": "b", "set": "K-DEV", "fam": "R"}) + "\n")
     assert [o["id"] for o in F.read_rows(str(p), {"FB-PROBE"})] == ["a"]
+
+
+def test_set_file():
+    assert (F.set_file("OOD-DFAR"), F.set_file("OOD-VALH"), F.set_file("FB-PROBE-CAP")) == ("k_eval_ood", "k_eval_ood",
+                                                                                         "fb_probe_cap")
+    assert F.set_file("K-NONE") is None
 
 
 def test_item_shas(tmp_path):
@@ -228,6 +282,38 @@ def test_rows_touched_on_a_tiny_root(tmp_path):
                        str(tmp_path))
     with pytest.raises(ValueError, match="untied"):
         F.rows_touched({**cfg, "model": {**cfg["model"], "tie_embeddings": False}}, str(tmp_path))
+    odd = {**cfg, "data": {**cfg["data"], "sources": [{**cfg["data"]["sources"][0], "kind": "text"}]}}
+    assert raised(F.rows_touched, odd, str(tmp_path)) == "ValueError: source t: kind text without a reader"
+
+
+def test_source_and_token_refusals(tmp_path):
+    """A source path neither absolute nor under the root prefix; a token id equal to the vocabulary size, in a token
+    file and in a rendered chat record; a chat record the template cannot render."""
+    assert F._resolve("/a/b.bin", "/r") == "/a/b.bin" and F._resolve(F.ROOT_PREFIX + "x/y.bin", "/r") == "/r/x/y.bin"
+    assert raised(F._resolve, "data/x.bin", "/r") == (f"ValueError: source path data/x.bin is neither absolute nor "
+                                                      f"under {F.ROOT_PREFIX}")
+    p = tmp_path / "t.bin"
+    np.array([3, 10, 4], dtype=np.uint16).tofile(p)
+    here = np.zeros(10, dtype=bool)
+    assert raised(F._mark_tokens, str(p), here) == f"ValueError: {p}: token 10 outside the vocabulary (10)"
+    np.array([3, 9, 4], dtype=np.uint16).tofile(p)
+    F._mark_tokens(str(p), here)
+    assert np.flatnonzero(here).tolist() == [3, 4, 9]
+
+    class Tmpl:
+        def __init__(self, ids=None):
+            self.ids = ids
+
+        def render(self, rec):
+            if self.ids is None:
+                raise AssertionError("a role without an id")
+            return np.asarray(self.ids), None
+    c = tmp_path / "c.jsonl"
+    c.write_text('{"turns": []}\n')
+    assert raised(F._mark_chat, str(c), Tmpl([2, 10]), np.zeros(10, dtype=bool)) == (
+        f"ValueError: {c}: token 10 outside the vocabulary (10)")
+    assert raised(F._mark_chat, str(c), Tmpl(), np.zeros(10, dtype=bool)) == (
+        f"ValueError: {c}: a record the template cannot render without a tokenizer (a role without an id)")
 
 
 SMALL = dict(slots=400_000, e_bio=20, e_qa=4, n_high=200, n_low=50, n_cap=400, shard_docs=4096)
@@ -271,6 +357,19 @@ def test_drawn_exposures_small_plan(tmp_path, fact_root):
     assert e in qs["deviations"] and qs["deviations"] == want and qs["min"] == 20 and qs["qa_min"] < 24
     with pytest.raises(ValueError, match="drawn past the written end"):
         F.drawn_exposures(_run(tmp_path, (len(pl["bio"]) + 1) * 16, 0), root, "FH", ents, w)
+    n_fb = Wd.FactCfg("FH", **SMALL).n_fb
+    assert raised(F.drawn_exposures, _run(tmp_path, 16, 10), root, "FH", [0, n_fb], w) == (
+        f"ValueError: k1_fh_s201: probe entities outside FH's trained entities [0, {n_fb})")
+    assert raised(F.drawn_exposures, _run(tmp_path, 16, 10), root, "FH", [], w).startswith(
+        "ValueError: k1_fh_s201: probe entities outside")
+    fl = os.path.join(root, "FL", "fact_bio")
+    os.makedirs(fl)
+    try:
+        shutil.copy(os.path.join(root, "FH", "fact_bio", "manifest.json"), fl)
+        assert raised(F.drawn_exposures, _run(tmp_path, 16, 10), root, "FL", ents, w) == (
+            "ValueError: k1_fh_s201: the FL manifest describes arm FH")
+    finally:
+        shutil.rmtree(os.path.join(root, "FL"))
     (tmp_path / "x").mkdir()
     with pytest.raises(ValueError, match="no k_start.jsonl"):
         F.drawn_exposures(_run(tmp_path / "x", 16, 10, start=False), root, "FH", ents, w)
@@ -293,6 +392,15 @@ def test_region_end_step_and_past_region():
         F.region_end_step(log, 201, "fact_bio")
     assert F.past_region([7344, 7497], 7485) == {7344: -141, 7497: 12, 7630: 145}
     assert F.past_region([7497, 7630], 7485) == {7497: 12, 7630: 145}
+
+
+def test_region_end_step_names_the_run(tmp_path):
+    d = tmp_path / "k1_fl_s203"
+    d.mkdir()
+    (d / "log.jsonl").write_text(json.dumps({"step": 10, "drawn_fact_bio": 100}) + "\n")
+    assert F.region_end_step(str(d / "log.jsonl"), 100, "fact_bio") == 10
+    assert raised(F.region_end_step, str(d / "log.jsonl"), 101, "fact_bio") == (
+        "ValueError: k1_fl_s203: drawn_fact_bio never reaches the FB region's end (101 tokens)")
 
 
 def _late(tmp_path, steps, name="r"):

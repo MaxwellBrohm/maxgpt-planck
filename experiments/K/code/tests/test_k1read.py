@@ -212,6 +212,20 @@ def read_a(fx, tmp_path_factory):
     return {"row": row, "new": new, "runs": runs, "data": dr, "readings": rd, "dir": t}
 
 
+def test_rows_flag_at_five_percent():
+    """E7: 5% of 2,518 is 125.9 rows: 2,393 to 2,643 carry no flag, 2,392 and 2,644 do, each naming its side."""
+    assert [R.rows_flag(n) for n in (2393, 2518, 2643)] == [None, None, None]
+    assert R.rows_flag(2644) == f"{R.ROWS_FLAG} (2644 rows against about 2518; more: P_used higher, R_cap lower)"
+    assert R.rows_flag(2392) == f"{R.ROWS_FLAG} (2392 rows against about 2518; fewer: P_used lower, R_cap higher)"
+
+
+def test_cap_needs_its_readings_file(capsys):
+    """cap files its line only where the gates and k1 read: no default readings file."""
+    with pytest.raises(SystemExit) as e:
+        R.parser().parse_args(["cap", "runs", "--data", "d"])
+    assert e.value.code == 2 and "--readings" in capsys.readouterr().err
+
+
 def test_label_boundaries():
     assert R.label(0.75) == "CALIBRATED" and R.label(0.7499999) == "PARTIAL"
     assert R.label(0.50) == "PARTIAL" and R.label(0.4999999) == "UNDER-LOADS"
@@ -259,7 +273,7 @@ def test_cap_calibrated_by_hand(fx, read_a):
     assert r["labels"] == []
     h = F.histogram_bits(fx["world"], "CAP")
     assert r["histogram_bits"] == h and set(h["strata"]) == {"low", "mid", "cap"}
-    pc = r["paired_cap_low"]
+    pc = r["paired_low_minus_cap"]
     assert (pc["n"], pc["diff"], pc["pairs"]) == (4096 * 6, pytest.approx(6.0), [["low_qa", "cap_qa"],
                                                                                  ["low_held", "cap_held"]])
     assert pc["se"] == pytest.approx(0.0, abs=1e-12)
