@@ -105,7 +105,7 @@ def check_sets():
                               for j, f in enumerate("PARUBF" if i % 2 else "RUBFAP")},
                   "balance": {} if n.startswith("OOD") else {"R.last": [0.25, 0.2501], "F.last_k2": [0.5, 0.5, 40 + i]},
                   "purity": {"fb_or_filler_name": 0, "heldout_token": 0, "kevs_triple": 0,
-                             "candidate_not_one_token": 0, "round_trip": 0}}     # purity.accept's own order
+                             "candidate_not_one_token": 0, "round_trip": 0}}     # the train split's own order
     return out
 
 

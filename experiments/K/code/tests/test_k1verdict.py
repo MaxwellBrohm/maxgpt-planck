@@ -305,6 +305,15 @@ def test_late_manipulation_by_hand():
     ml = mid["seeds"]["202"]["late"]["later"]     # FH between FL's 0.10 and its own threshold: the final's, not FL's
     assert ml["x_FH"] == pytest.approx(0.20) and R.FL_THR < 0.20 < mid["thr"]
     assert ml["loaded_if_read_here"]["FH"] is False
+    cal = {"R_cap": 0.60, "label": "CALIBRATED"}      # the final's threshold itself, and its >=, at both positions
+    for k0, thr, want in ((K0_PARTIAL, 0.36, (False, True, True)), (cal, 0.50, (False, False, True))):
+        for d, w in zip((1_000_000, 2_000_000, 2_500_000), want):     # x_FH 0.20, 0.40, 0.50 on seed 202
+            lt = {**LATE, "FH": ((7344, 200_000 + d, 0), (7497, 300_000 + d, 0))}
+            mm = R.decide(with_late(vals("LOWER", "LOWER"), lt), k0, P_LATE)["manip"]
+            assert mm["thr"] == pytest.approx(thr)
+            for pos in R.LATE_POS:
+                q = mm["seeds"]["202"]["late"][pos]
+                assert (q["x_FH"], q["loaded_if_read_here"]["FH"]) == (pytest.approx(d / 5_000_000), w), (thr, d, pos)
 
 
 def strip_late(r):

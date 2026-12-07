@@ -12,6 +12,7 @@ verifiers found unpinned, and each fix's own. Fix round 4 (r4_*): the rulings R1
 and the round 3 findings.
 Fix round 5 (r5_): the round 4 verifier's survivors (R12's reasons, R14's tally lines and balance tuples, R16).
 Fix round 6 (r6_): the round 5 verifier's survivors (R12's late threshold and late floor, R14's sorted purity).
+Fix round 7 (r7_): the round 6 verifier's survivors (R12: FH's late LOADED on the final's threshold and its >=).
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -793,6 +794,18 @@ M = [
      "R12: F0's late floor hidden when the arm has no late pair"),
     ("r6_acc_purity_unsorted", "k1read.py", 'for k, v in sorted(sets[n]["purity"].items()))',
      'for k, v in sets[n]["purity"].items())', [KR11], "R14: purity counts in the file's order"),
+    # Fix round 7 (r7_): the round 6 verifier's survivors on R12's late threshold
+    ("r7_late_thr_minformula", "k1read.py", '    for s, per in late_manip(vals, t["thr"], p_used).items():\n',
+     '    for s, per in late_manip(vals, t["thr_min_formula"], p_used).items():\n', [KV],
+     "R12: FH's late threshold the registered formula's min, not the final's thr (differs under CALIBRATED)"),
+    ("r7_late_thr_const30", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, 0.30), ("FL", ("low",), FL_THR)', [KV], "R12: FH's late threshold a constant 0.30"),
+    ("r7_late_thr_fl_earlier", "k1read.py", '("FH", LOW_MID, thr), ("FL", ("low",), FL_THR)',
+     '("FH", LOW_MID, thr if i else FL_THR), ("FL", ("low",), FL_THR)', [KV],
+     "R12: FH's earlier late position on FL's 0.10"),
+    ("r7_late_fh_strict", "k1read.py", '                r["loaded_if_read_here"][a] = r[f"x_{a}"] >= thr_a\n',
+     '                r["loaded_if_read_here"][a] = (r[f"x_{a}"] > thr_a) if a == "FH" else (r[f"x_{a}"] >= thr_a)\n',
+     [KV], "R12: FH's late comparison strict at the boundary"),
 ]
 
 
