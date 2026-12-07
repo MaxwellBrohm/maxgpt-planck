@@ -678,6 +678,28 @@ def test_k1_refuses_a_run_without_splits(kx, tmp_path, capsys):
     assert "(R16)" in out.err and rd.read_text() == before
 
 
+def test_k1_reads_a_diverged_run_without_splits(kx, tmp_path, capsys):
+    """R16 refuses only a SCORED run without k_splits.jsonl: a DIVERGED run is never scored, so it has none and is
+    read. R12: F0 seed 202 diverged leaves both arms' late x None there, the reason named in tables.txt."""
+    def diverge(d):
+        os.remove(os.path.join(d, "SCORED"))
+        os.remove(os.path.join(d, "k_splits.jsonl"))
+        open(os.path.join(d, "DIVERGED"), "w").close()
+    runs = runs_variant(kx, str(tmp_path), "k1_f0_s202", diverge)
+    rd = tmp_path / "readings.jsonl"
+    k0line(rd)
+    rc, out = k1(runs, kx["data"], rd, tmp_path / "out", capsys)
+    assert rc == 0, out.err
+    r = json.loads(rd.read_text().splitlines()[-1])
+    assert r["reading"] == "K1" and r["verdict"] == "NOT-LOADED" and r["manip"]["seeds"]["202"]["late"]["later"]["reason"] == {
+        "FH": "F0 seed 202 DIVERGED", "FL": "F0 seed 202 DIVERGED"}
+    tab = (tmp_path / "out" / "tables.txt").read_text()
+    for pos, st in (("earlier", 7344), ("later", 7497)):
+        assert (f"\n  seed 202 late {pos} (deciding nothing, E11): steps FH {st} FL {st} F0 None; x_FH None (F0 floor "
+                "None) loaded_if_read_here None (F0 seed 202 DIVERGED); x_FL None (F0 floor None) loaded_if_read_here "
+                "None (F0 seed 202 DIVERGED)\n") in tab
+
+
 def test_k1_names_the_run_of_a_short_probe_curve(kx, tmp_path, capsys):
     """A K-PROBE file of 4 checkpoints: course's refusal names the run."""
     def edit(d):

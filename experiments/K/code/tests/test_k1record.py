@@ -289,6 +289,17 @@ def test_fixed_acceptance_report(fx):
     assert L[i - 1].startswith("  SPEC 5 acceptance: check.json ") and L[i - 1].endswith(", kcommon.py)")
 
 
+def test_acceptance_balance_tuples_print_as_lists():
+    """check_k.run's in-memory report holds balance rates as tuples, its check.json as lists: the same lines."""
+    fp = {"F0": {"fb_name_in_F0": 0}}
+    lists = R.acceptance_lines({"sets": check_sets(), "fact_purity": fp}, {})
+    tup = check_sets()
+    for s in tup.values():
+        s["balance"] = {k: tuple(v) for k, v in s["balance"].items()}
+    assert R.acceptance_lines({"sets": tup, "fact_purity": fp}, {}) == lists
+    assert "      k_eval_id balance: F.last_k2 0.5000 / 0.5000 / 41, R.last 0.2500 / 0.2501" in lists
+
+
 def test_fixed_mutant_results(fx):
     """R14: one tally line per K mutation list of this checkout (tests/mutation_k*.py), each list's own size."""
     import mutation_k1
@@ -348,6 +359,10 @@ def test_fixed_mutants_refusals(fx, tmp_path):
     assert run({"mutation_k1b.py": f"mutation_k1b.py: killed {n} of {n}"}) == (
         f"ValueError: {p}: 'mutation_k1b.py: killed {n} of {n}' is not a tally line '<list>: killed N, SURVIVED S, "
         "INVALID I, not run R of T'")
+    good = f"mutation_k1b.py: killed {n}, SURVIVED 0, INVALID 0, not run 0 of {n}"
+    for bad in ("x " + good, good + " x"):
+        assert run({"mutation_k1b.py": bad}) == (
+            f"ValueError: {p}: {bad!r} is not a tally line '<list>: killed N, SURVIVED S, INVALID I, not run R of T'")
     assert run({"mutation_k9.py": "mutation_k9.py: killed 1, SURVIVED 0, INVALID 0, not run 0 of 1"}) == (
         f"ValueError: {p}: mutation_k9.py is not a K mutation list of this checkout")
     assert run({"x": f"mutation_k1b.py: killed {n}, SURVIVED 0, INVALID 0, not run 0 of {n}"}) == (

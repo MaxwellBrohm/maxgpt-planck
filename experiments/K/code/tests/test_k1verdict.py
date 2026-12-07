@@ -344,6 +344,19 @@ def test_late_manipulation_none_with_the_reason():
     assert (x["x_FH"], x["x_FL"], x["steps"]) == (None, None, {"F0": None, "FH": 7344, "FL": 7344})
 
 
+def test_late_reason_names_f0_before_the_arm():
+    """R12: when F0's seed and the arm's seed are both diverged, or both lack a late pair, the reason named is F0's
+    (the F0 seed alone leaves the position unreadable for both arms)."""
+    v = with_late(vals("LOWER", "LOWER"))
+    v["F0"][203], v["FH"][203] = None, None
+    del v["F0"][202]["late"], v["FL"][202]["late"]
+    m = R.decide(v, K0_PARTIAL, P_LATE)["manip"]["seeds"]
+    for pos in R.LATE_POS:
+        assert m["203"]["late"][pos]["reason"] == {"FH": "F0 seed 203 DIVERGED", "FL": "F0 seed 203 DIVERGED"}
+        assert m["202"]["late"][pos]["reason"] == {"FH": "F0 seed 202 has no late pair",
+                                                   "FL": "F0 seed 202 has no late pair"}
+
+
 def test_k1x_under_a_failed_floor_carries_the_sentence():
     """R13: INCONCLUSIVE F0-NOT-AT-FLOOR with the trigger true (dbar -0.05) carries the sentence and FH's per-seed
     LOADED; the trigger itself is E21's. No sentence on an INCONCLUSIVE of the table, nor under a failed floor whose

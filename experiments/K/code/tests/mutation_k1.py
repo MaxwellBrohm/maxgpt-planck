@@ -10,6 +10,7 @@ refusal's own (the scorer's m9_* are lane B's, mutation_k1b.py). WP11: k1read.py
 spec's 2 and each claim and refusal's own. Fix round 1 (f1_*) and fix round 2 (r2_*): each claim the stage 2
 verifiers found unpinned, and each fix's own. Fix round 4 (r4_*): the rulings R12 to R16 of the decisions' Amendment 2
 and the round 3 findings.
+Fix round 5 (r5_): the round 4 verifier's survivors (R12's reasons, R14's tally lines and balance tuples, R16).
   python tests/mutation_k1.py [--id NAME ...] [--list] [--baseline] [--why] [--log FILE]
 """
 from __future__ import annotations
@@ -763,6 +764,24 @@ M = [
      '    return named(", ".join(rel), F.item_index, _items([os.path.join(data_root, x) for x in rel], ents))\n',
      "    return F.item_index(_items([os.path.join(data_root, x) for x in rel], ents))\n", [KR],
      "an item file's (set, id) twice refused without the file's name"),
+    # Fix round 5 (r5_): the round 4 verifier's survivors on the R12, R14 and R16 claims
+    ("r5_splits_any_state", "k1read.py",
+     '        if states[name] == "SCORED" and not os.path.isfile(os.path.join(d, "k_splits.jsonl")):\n',
+     '        if not os.path.isfile(os.path.join(d, "k_splits.jsonl")):\n', [KK],
+     "R16: a DIVERGED run without k_splits.jsonl refused too"),
+    ("r5_late_lines_reason_dropped", "k1read.py",
+     "f\"{ld[a]}\" + (f\" ({r['reason'][a]})\" if a in r[\"reason\"] else \"\")", "f\"{ld[a]}\"", [KK],
+     "R12: tables.txt without the reason of a None late x"),
+    ("r5_mut_search", "k1read.py", "        m = TALLY.fullmatch(x.strip())\n", "        m = TALLY.search(x.strip())\n",
+     [KR11], "R14: a tally line with text around it accepted"),
+    ("r5_late_reason_precedence", "k1read.py",
+     '                why = why0 or (f"{a} seed {s} DIVERGED" if vals[a][s] is None else None if pa else\n'
+     '                               f"{a} seed {s} has no late pair")\n',
+     '                why = (f"{a} seed {s} DIVERGED" if vals[a][s] is None else None if pa else\n'
+     '                               f"{a} seed {s} has no late pair") or why0\n', [KV],
+     "R12: an arm's own reason named before F0's"),
+    ("r5_acc_tuple_raw", "k1read.py", "(v if isinstance(v, (list, tuple)) else [v])",
+     "(v if isinstance(v, list) else [v])", [KR11], "R14: a balance tuple printed raw"),
 ]
 
 

@@ -1438,7 +1438,7 @@ def acceptance_lines(c: dict, man: dict) -> list[str]:
         for f in [x for x in FAMS if x in o] + sorted(x for x in o if x not in FAMS):
             L.append(f"      {n} {f}: " + ", ".join(f"{k} {_f(v)}" for k, v in sorted(o[f].items())))
         L.append(f"      {n} balance: " + (", ".join(
-            f"{k} " + " / ".join(_f(x) for x in (v if isinstance(v, list) else [v])) for k, v in sorted(
+            f"{k} " + " / ".join(_f(x) for x in (v if isinstance(v, (list, tuple)) else [v])) for k, v in sorted(
                 sets[n]["balance"].items())) or "none (no balance rule on this set)"))
         L.append(f"      {n} purity: " + ", ".join(f"{k} {v}" for k, v in sorted(sets[n]["purity"].items())))
     if "fact_purity" not in c:
