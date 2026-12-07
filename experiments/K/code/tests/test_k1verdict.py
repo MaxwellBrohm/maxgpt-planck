@@ -283,8 +283,8 @@ def test_late_manipulation_by_hand():
     P_used and thresholds: FH earlier (2,200,000 - 200,000) / 5,000,000 = 0.40 >= 0.36, later (400,000 - 300,000) /
     5,000,000 = 0.02; FL earlier (600,000 - 100,000) / 4,000,000 = 0.125 >= 0.10 (under FH's 0.36), later
     (160,000 - 150,000) / 4,000,000. FL's later step 7550 is not F0's 7497: labelled, on the line and in its labels.
-    Last block: both arms at every seed and both positions, exactly at and 0.01 under the final's threshold (PARTIAL
-    0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR: the threshold, its >= and P_used per seed."""
+    Last block: both arms at every seed and both positions, exactly at, 0.01 under, 0.01 over and 0.30 over the
+    final's threshold (PARTIAL 0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR: the threshold, its >= and P_used."""
     r = R.decide(with_late(vals("LOWER", "LOWER")), K0_PARTIAL, P_LATE)
     e, la = r["manip"]["seeds"]["202"]["late"]["earlier"], r["manip"]["seeds"]["202"]["late"]["later"]
     assert e["steps"] == {"F0": 7344, "FH": 7344, "FL": 7344} and la["steps"] == {"F0": 7497, "FH": 7497, "FL": 7550}
@@ -317,9 +317,9 @@ def test_late_manipulation_by_hand():
                 q = mm["seeds"]["202"]["late"][pos]
                 assert (q["x_FH"], q["loaded_if_read_here"]["FH"]) == (pytest.approx(d / 5_000_000), w), (thr, d, pos)
     und = {"R_cap": 0.40, "label": "UNDER-LOADS"}
-    for k0 in (K0_PARTIAL, cal, und):     # exactly at, then 0.01 under, each threshold: every seed, both positions
+    for k0 in (K0_PARTIAL, cal, und):     # at, 0.01 under, 0.01 over and 0.30 over each threshold: every seed, position
         thr = R.thr_of(k0["R_cap"], k0["label"])["thr"]
-        for dx in (0.0, -0.01):
+        for dx in (0.0, -0.01, 0.01, 0.30):
             g, f = round((thr + dx) * 5_000_000), round((R.FL_THR + dx) * 4_000_000)
             v = with_late(vals("LOWER", "LOWER"), {
                 "F0": LATE["F0"], "FH": ((7344, 200_000 + g, 0), (7497, 300_000 + g, 0)),
@@ -333,7 +333,7 @@ def test_late_manipulation_by_hand():
                 for pos in R.LATE_POS:
                     q = mm["seeds"][str(sd)]["late"][pos]
                     assert (q["x_FH"], q["x_FL"], q["loaded_if_read_here"]) == (
-                        g / 5_000_000, f / 4_000_000, {"FH": dx == 0, "FL": dx == 0}), (k0["label"], dx, sd, pos)
+                        g / 5_000_000, f / 4_000_000, {"FH": dx >= 0, "FL": dx >= 0}), (k0["label"], dx, sd, pos)
 
 
 def strip_late(r):

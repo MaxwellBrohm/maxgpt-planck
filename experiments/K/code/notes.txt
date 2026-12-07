@@ -6353,11 +6353,13 @@ registered number changed).
        mutants (r7_*); mutation_k1.py holds 325. On an export: test_k1verdict 37 passed, test_k1record 17; the
        r7_* alone killed 4 of 4 and the round 6 verifier's own list killed 12 of 12, each on an assertion.
      ROUND 8 (the round 7 verifier on ba48ec3, 2 MEDIUM, 1 LOW, no HIGH; fixed by the parent session): tests only,
-       with the verifier's own block. FH's and FL's late LOADED are read at every seed and both positions exactly
-       at and 0.01 under the final's threshold (PARTIAL 0.36, CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR, which
-       pins the threshold, its >= and P_used per seed. 8 new mutants (r8_*); mutation_k1.py holds 333. On an
-       export: test_k1verdict 37 passed, test_k1record 17; the r8_* alone and the round 7 verifier's own list each
-       killed 8 of 8 on an assertion.
+       with the verifier's own block and two more points. FH's and FL's late LOADED are read at every seed and
+       both positions exactly at, 0.01 under, 0.01 over and 0.30 over the final's threshold (PARTIAL 0.36,
+       CALIBRATED 0.50, UNDER-LOADS 0.24) and FL_THR, which pins the threshold, its >= and each arm's P_used at
+       every seed. 8 new mutants (r8_*); mutation_k1.py holds 333. On an export: test_k1verdict 37 passed,
+       test_k1record 17; the r8_* alone and the round 7 verifier's own list each killed 8 of 8 on an assertion
+       (run with the block's first two points; the two points over the threshold were added after and only add
+       assertions, test_k1verdict rerun green).
   WP11, THE RECORD:
      k1read.py fixed --data DATA_ROOT --mutants FILE, in a checkout with no change under harness, data_prep or
        experiments/K/code,
