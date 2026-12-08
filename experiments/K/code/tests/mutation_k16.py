@@ -58,7 +58,8 @@ M = [
      'if last and last.get("g") is not None else None', [KC], "a provisional K0-g pick serves as g_K"),
     ("k16_pick_first", "kconfig.py", "                last = r\n", "                last = last or r\n", [KC],
      "the first K0-g reading, not the last, gives g_K"),
-    ("k16_k1_fh_not_first", "kconfig.py", 'f"train {first}", "mark K1-b', '"mark K1-b', [KC],
+    # 2026-12-04 (K1 build WP10): retargeted to the k1b writer, K1-b's gate after FH seed 201 (was "mark K1-b")
+    ("k16_k1_fh_not_first", "kconfig.py", '[f"train {first}", "gate k1b"', '["gate k1b"', [KC],
      "K1-b's interim stop without FH seed 201 before it"),
     ("k16_k1_arm_major", "kconfig.py", "for s in PAIRED for arm in K1_ARMS", "for arm in K1_ARMS for s in PAIRED", [KC],
      "K1 arm-major, not seed-major (SPEC 13)"),

@@ -162,3 +162,22 @@ def one_per_entity(prompts: list[dict], seed: int) -> list[dict]:
     r = np.random.default_rng([K.W, seed, 6])
     pick = {e: int(r.integers(0, K.N_ATTR)) for e in sorted({p["ent"] for p in prompts})}
     return [p for p in prompts if p["attr"] == pick[p["ent"]]]
+
+
+CAP_SAMPLE = (2048, 2048)          # QA-train, QA-held extra entities (open choice E1)
+
+
+def cap_extra(world) -> dict:
+    """-> {"ct": [ids], "ch": [ids]}: K0-cap's extra entities [N_HIGH, N_CAP), 2,048 QA-train and 2,048 QA-held,
+    each a seeded permutation's head. Its own generator, [W, SEEDS["eval"], 7], so allocate()'s draws and every
+    existing file stay byte for byte."""
+    r = np.random.default_rng([K.W, K.SEEDS["eval"], 7])
+    ids = np.arange(K.N_HIGH, K.N_CAP)
+    qt = world.qa_train[K.N_HIGH:K.N_CAP]
+    assert qt.sum() >= CAP_SAMPLE[0] and (~qt).sum() >= CAP_SAMPLE[1], "too few extra entities of one QA status"
+    ct = r.permutation(ids[qt])[:CAP_SAMPLE[0]]
+    ch = r.permutation(ids[~qt])[:CAP_SAMPLE[1]]
+    out = {"ct": ct.tolist(), "ch": ch.tolist()}
+    for key, n in zip(("ct", "ch"), CAP_SAMPLE):
+        assert len(out[key]) == n and all(K.N_HIGH <= e < K.N_CAP for e in out[key]), key
+    return out

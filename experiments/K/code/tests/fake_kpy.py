@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Stand-in for the venv python in queue_k.sh tests (PLANCK_PY), stdlib only: no model, no GPU. Fakes ktrain.py,
-kconfig.py check, kpreflight.py, probes.py and bpb.py; bpb_lines.py and -c snippets run for real. Every call is
-appended to $FAKE_LOG as {tool, args, gpu_lock_held}. $FAKE_PLAN {run: [behaviour per attempt]} drives ktrain.py
-(ok | crash | diverge | stop | wait_stop: runs until the run's STOP file appears, at most 60 s, then exits
-0 at a checkpoint | refuse: exits 2 before any step, as train.py's prereg gate and ktrain's k block do);
-$FAKE_KCHECK_REFUSE and $FAKE_REFUSE (comma lists) refuse runs in kconfig check and kpreflight; $FAKE_PROBE_FAIL=1
-makes probes.py fail."""
+kconfig.py check, kpreflight.py, probes.py, k1read.py gate and bpb.py; bpb_lines.py and -c snippets run for real.
+Every call is appended to $FAKE_LOG as {tool, args, gpu_lock_held, cwd}. $FAKE_PLAN {run: [behaviour per attempt]}
+drives ktrain.py (ok | ok1 | crash | diverge | stop | wait_stop: runs until the run's STOP file appears, at most 60 s,
+then exits 0 at a checkpoint | refuse: exits 2 before any step, as train.py's prereg gate and ktrain's k block do). ok
+saves a rolling checkpoint every 153 steps pruned to the newest 2, as runio.save_checkpoint (keep_last 2), plus one
+off the grid at $FAKE_PAUSE_AT as a STOP or heat pause would, then the final; ok1 leaves one rolling checkpoint.
+$FAKE_KCHECK_REFUSE and $FAKE_REFUSE (comma lists) refuse runs in kconfig check and kpreflight. Every probes.py call
+first prints "fake probes CKPT" to stderr; $FAKE_PROBE_FAIL=1 makes probes.py fail (any other value: only a call
+whose --ckpt name holds it); $FAKE_PROBE_NO_NAMES and $FAKE_PROBE_NO_SPLITS (a --ckpt name substring) make that call
+write its --out and summary but no --names-out or --splits-out file; $FAKE_PROBE_NO_SUMMARY (the same) makes it
+write no summary. k1read.py gate prints one line and exits with $FAKE_GATE {"KIND" or "KIND RUN": code} (default 0),
+appending a line to --readings on 0 or 1, and exits 2 on a readings file whose last line is torn
+(analyze_k.append_reading's refusal), printing its refusal to stderr."""
+import glob
 import json
 import os
 import re
@@ -29,7 +37,8 @@ def lock_held() -> bool:
 
 
 with open(os.environ["FAKE_LOG"], "a") as f:
-    f.write(json.dumps({"tool": tool, "args": args[1:], "gpu_lock_held": lock_held()}) + "\n")
+    f.write(json.dumps({"tool": tool, "args": args[1:], "gpu_lock_held": lock_held(),
+                        "cwd": os.getcwd()}) + "\n")
 
 
 def touch(p):
@@ -70,8 +79,14 @@ def ktrain():
         with open(os.path.join(out, "log.jsonl"), "a") as f:
             f.write(json.dumps({"step": 9, "error": "non-finite loss"}) + "\n")
         return 1
-    for s in (total - 20, total - 10):
+    pause = int(os.environ.get("FAKE_PAUSE_AT") or 0)
+    for s in sorted(set(range(153, total, 153)) | ({pause} if 0 < pause < total else set())):
         touch(os.path.join(out, f"ckpt_{s:08d}.pt"))
+        for old in sorted(glob.glob(os.path.join(out, "ckpt_*.pt")))[:-2]:
+            os.remove(old)
+    if beh == "ok1":
+        for old in sorted(glob.glob(os.path.join(out, "ckpt_*.pt")))[:-1]:
+            os.remove(old)
     touch(os.path.join(out, f"final_{total:08d}.pt"))
     return 0
 
@@ -95,14 +110,39 @@ def kpreflight():
 
 
 def probes():
-    if os.environ.get("FAKE_PROBE_FAIL"):
+    ck = os.path.basename(args[args.index("--ckpt") + 1])
+    print(f"fake probes {ck}", file=sys.stderr)
+    fail = os.environ.get("FAKE_PROBE_FAIL", "")
+    if fail == "1" or fail and fail in ck:
         return 1
     out, items = args[args.index("--out") + 1], args[args.index("--items") + 1:]
-    with open(out, "w") as f:
-        for p in items:
-            f.write(json.dumps({"item": os.path.basename(p)}) + "\n")
-    json.dump({"summary": {}}, open(out + ".summary.json", "w"))
+    skip = {f for f, e in (("--names-out", "FAKE_PROBE_NO_NAMES"), ("--splits-out", "FAKE_PROBE_NO_SPLITS"))
+            if os.environ.get(e) and os.environ[e] in ck}
+    for flag in ("--out", "--names-out", "--splits-out"):
+        if flag in args and flag not in skip:
+            with open(args[args.index(flag) + 1], "w") as f:
+                for p in items:
+                    f.write(json.dumps({"item": os.path.basename(p), "ckpt": ck, "file": flag}) + "\n")
+    if not (os.environ.get("FAKE_PROBE_NO_SUMMARY") and os.environ["FAKE_PROBE_NO_SUMMARY"] in ck):
+        json.dump({"summary": {}, "ckpt": ck}, open(out + ".summary.json", "w"))
     return 0
+
+
+def k1read():
+    if args[1] != "gate":
+        return 9
+    kind = args[2]
+    run = args[args.index("--run") + 1] if "--run" in args else None
+    rd = args[args.index("--readings") + 1]
+    if os.path.exists(rd) and os.path.getsize(rd) and not open(rd).read().endswith("\n"):
+        print("refusing: the readings file ends without a newline", file=sys.stderr)
+        return 2
+    rc = json.loads(os.environ.get("FAKE_GATE", "{}")).get(f"{kind} {run}" if run else kind, 0)
+    print(f"fake gate {kind} {run} rc {rc}")
+    if rc in (0, 1):
+        with open(rd, "a") as f:
+            f.write(json.dumps({"reading": f"gate {kind}", "run": run, "pass": rc == 0}) + "\n")
+    return rc
 
 
 def bpb():
@@ -116,4 +156,4 @@ def bpb():
 
 
 sys.exit({"ktrain.py": ktrain, "kconfig.py": kconfig, "kpreflight.py": kpreflight, "probes.py": probes,
-          "bpb.py": bpb}[tool]())
+          "bpb.py": bpb, "k1read.py": k1read}[tool]())
