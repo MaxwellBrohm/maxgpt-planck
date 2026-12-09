@@ -6045,3 +6045,26 @@ D8. Pushed to the lock branch (lockA-2026-11), a fast-forward of that one commit
   so the feed is not complete. The activity log's time is the server's record of the push and is the one given
   here; the PushEvent's created_at is added in the next entry if the feed lists it.
 NO PLANCK MODEL was scored on any RC-12 split before this push.
+
+STEP 19 (2026-12-09, Claude, the parent session, lock day: LOCK_STEPS E, the release and the snapshot, on Max's
+yes of 2026-10-19 "Yes, do both (Recommended)"; nothing under sealed/ or private/ read).
+RELEASE. gh release create rc12-lock-2026-12-09 on the lock commit
+  285167f2b96e24379a6638845bb1fdbd73dd44fc, title "RC-12 pre-registration, locked 2026-12-09". gh release view:
+  tagName rc12-lock-2026-12-09, targetCommitish the lock commit, publishedAt 2026-12-09T05:39:07Z (GitHub's
+  stamp; its createdAt field reads 2026-12-09T05:31:24Z, the tagged commit's own date). The events feed lists
+  the ReleaseEvent at 2026-12-09T05:39:07Z. git ls-remote shows refs/tags/rc12-lock-2026-12-09 at the lock
+  commit.
+SOFTWARE HERITAGE. Save Code Now request 2743510 for the repository's origin URL, save_request_date
+  2026-12-09T05:39:15Z, save_task_status succeeded, visit_status full, visit_date 2026-12-09T05:39:17.317Z,
+  snapshot_swhid swh:1:snp:c1da8704d77dbe26b9791895796a631d2194ec0d. Read back through the archive's API: the
+  snapshot holds refs/heads/lockA-2026-11 and refs/tags/rc12-lock-2026-12-09, both at the lock commit. (The
+  earlier snapshot of 2026-11-19, swh:1:snp:fb23e862d14dde99cdccb595d7d2d48720366abf, is the pre-lock one.)
+KEY COPIES (B10's check again, the same day, 00:39 EST): the fingerprint (first 16 hex of the key file's sha256)
+  is the same on the Mac and on the PC and equal to the one in the sealed session's reply; mode 600 on both. The
+  key is in no repository, notes file or transcript.
+PUSH TIME (D8, continued). At 00:41 EST the events feed still listed no PushEvent for the lock push; the
+  repository activity log's time stands: 2026-12-09T05:38:41Z. Three outside records now date the lock commit:
+  that push record, the release (05:39:07Z) and the Software Heritage visit (05:39:17Z).
+AFTER THE LOCK (LOCK_STEPS "After the lock"). Scoring on sealed decrypts into a work copy of the lock commit;
+  sealed transcripts are never committed or pushed before submission; the OOD-H wording rule needs both models'
+  OOD-H runs; OOD-H Part 2 comes in January.
