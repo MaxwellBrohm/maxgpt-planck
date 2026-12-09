@@ -10,6 +10,7 @@ locking half-edited.
   python3 -B rc12/lock_finalize.py --date YYYY-MM-DD --sealed-date YYYY-MM-DD [--root R]
 then rc12/lock_check.py manifest and rc12/lock_check.py check --final."""
 import argparse
+import datetime
 import os
 import textwrap
 import re
@@ -79,15 +80,39 @@ def record(root, date):
     return "\n".join(lines) + "\n"
 
 
+FIRST_DAY = datetime.date(2026, 10, 1)
+
+
+def day(d):
+    """The calendar day d names, or None: d must be written YYYY-MM-DD in the digits 0 to 9 (a bare \\d also takes the
+    other scripts' digits, and the date is written into the locked file as typed), be a real day, and not lie before
+    FIRST_DAY. There is no fixed last day: main() takes as the lock date only the machine's own date on the day it
+    runs, so a lock that slips into 2027 needs no code change after commit C (rc12/notes.txt STEP 16L, 16L-R and
+    16L-R2)."""
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):
+        return None
+    try:
+        got = datetime.datetime.strptime(d, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    return got if FIRST_DAY <= got else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
     ap.add_argument("--sealed-date", required=True)
     ap.add_argument("--root", default=os.path.dirname(HERE))
     a = ap.parse_args()
-    for d in (a.date, a.sealed_date):
-        if not re.fullmatch(r"2026-1[0-2]-(0[1-9]|[12][0-9]|3[01])", d):
+    days = [day(d) for d in (a.date, a.sealed_date)]
+    for d, ok in zip((a.date, a.sealed_date), days):
+        if ok is None:
             sys.exit(f"bad date {d}")
+    today = datetime.date.today()
+    if days[0] != today:
+        sys.exit(f"the lock date {a.date} is not today, {today} by this machine's clock; nothing written")
+    if days[1] > days[0]:
+        sys.exit(f"the sealed build's date {a.sealed_date} is after the lock date {a.date}; nothing written")
     path = os.path.join(a.root, FINAL)
     if not os.path.isfile(path) or os.path.exists(os.path.join(a.root, "prereg/RC-12.draft.txt")):
         sys.exit(f"git mv prereg/RC-12.draft.txt {FINAL} first")

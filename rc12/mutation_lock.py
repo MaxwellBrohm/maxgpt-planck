@@ -6,6 +6,7 @@ time.
 No model.
   python3 -B mutation_lock.py   (writes logs/mutation_lock.txt; exit 1 unless the baseline passes and all die)"""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,8 @@ from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 E004 = os.path.join("experiments", "E004_general_updating", "code")
+TMP = re.compile(r"(?:/private)?" + re.escape(os.path.realpath(tempfile.gettempdir()).replace("/private", "", 1))
+                 + r"/[^/\s:']+")         # a scratch copy's path, masked in the log (review r1, 2026-11-19)
 TESTS = ["test_lock.py", "test_lock_b.py", "test_lock_c.py", "test_lock_d.py"]
 SPC, CM, PV, PS, BD, TG, FL = ("split_content.py", "common.py", "pools_vals.py", "pools_slots.py", "build_dev.py",
                                "test_gens.py", "fam_role_lookup.py")
@@ -188,6 +191,27 @@ MUTANTS = [
            "    if False:                                    # graders read the split's own pools")],
      "runner loads another split's records"),
     (LF, [('        ("(proposal thresholds):", "(thresholds fixed at the lock):"),\n', "")], "an edit dropped"),
+    (LF, [("    if days[0] != today:", "    if days[0] < today:")], "a lock date after today accepted"),
+    (LF, [("    if days[0] != today:", "    if days[0] > today:")], "a lock date before today accepted"),
+    (LF, [("    if days[0] != today:", "    if days[0] != today and days[1] != days[0]:")],
+     "a lock date that is not today accepted when the sealed date equals it"),
+    (LF, [("    return got if FIRST_DAY <= got else None", "    return got")], "a date before the window accepted"),
+    (LF, [("FIRST_DAY = datetime.date(2026, 10, 1)", "FIRST_DAY = datetime.date(2026, 9, 30)")],
+     "the date window starts a day early"),
+    (LF, [("    for d, ok in zip((a.date, a.sealed_date), days):", "    for d, ok in zip((a.date,), days):")],
+     "the sealed date's own check skipped"),
+    (LF, [('    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):', "    if False:")],
+     "a date not written YYYY-MM-DD accepted"),
+    (LF, [('    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):',
+           '    if not re.fullmatch(r"[0-9]{4}-[0-9]{1,2}-[0-9]{2}", d):')], "a one-digit month accepted"),
+    (LF, [('    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):',
+           '    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{1,2}", d):')], "a one-digit day accepted"),
+    (LF, [('    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):',
+           '    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", d):')], "a date in another script's digits accepted"),
+    (LF, [('    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):',
+           '    d = d.strip()\n    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", d):')],
+     "a date with spaces around it accepted"),
+    (LF, [("    if days[1] > days[0]:", "    if False:")], "a sealed build dated after the lock accepted"),
     (LC, [('p.endswith(SUFFIX) and not p.startswith(("rc12/logs/", LOCK + "/"))\n',
            'p.endswith(SUFFIX) and not p.startswith(("rc12/logs/", LOCK))\n')], "code named rc12/lock* exempt"),
     (SO, [(', "fam_bind.BIND_NAME": ("objw",)}', "}")], "(d) flags BIND's object words"),
@@ -272,7 +296,7 @@ def run(m=None):
                                timeout=900, env=env)
             if r.returncode != 0:
                 lines = [x for x in r.stdout.splitlines() if x.startswith("FAIL")] or r.stderr.splitlines()[-1:]
-                return m, "killed", f"{t}: {lines[0][:110] if lines else r.returncode}"
+                return m, "killed", f"{t}: {TMP.sub('<tmp>', lines[0])[:110] if lines else r.returncode}"
         return m, "pass", ""
     finally:
         shutil.rmtree(d, ignore_errors=True)

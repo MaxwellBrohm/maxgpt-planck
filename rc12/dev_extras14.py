@@ -1,6 +1,7 @@
 """RC-12 item 14 extras (Max, 2026-10-02: took all recommendations in rc12/DECISIONS_FOR_MAX.md (item 14); notes STEP 11):
 score the sub-30M public chat models' dev runs (and cRia-75M; since 2026-10-10 also minimind-3 and the P-144
-Falcon-H1-Tiny-90M siblings, the Base on its plain render only, notes STEP 14X) as REPORTED extras (never headroom-panel members) with
+Falcon-H1-Tiny-90M siblings, the Base on its plain render only, notes STEP 14X; since 2026-11-30 the five tier-1
+rows, notes STEP 16T) as REPORTED extras (never headroom-panel members) with
 the scorer of this tree, plus the Vertex-0.6-15M card row (its card's sampling, engines_card.json; NOVELTY_2026-10
 s6), reported beside its plain-decoding row. No model, no GPU.
   python -B dev_extras14.py --root <copy of the PC's rc12_dev holding the extras> --panel-root <regraded STEP 10a copy>
@@ -29,10 +30,12 @@ import score_stats as ST
 
 EXTRAS14 = ["Veyra2-Blueberry-5M-Instruct", "BananaMind-2-Nano-Chat", "Veyra2-Blueberry-10M-Instruct",
             "Vertex-0.6-15M-Instruct", "Veyra2-Mango-15M-Instruct", "Loom-Spark-3.2", "BananaMind-2-Mini-Chat",
-            "Swen-28M", "Veyra2-Mango-30M-Instruct", "minimind-3", "cRia-LM-75M-Instruct",
+            "Swen-28M", "Veyra2-Mango-30M-Instruct", "Loom-Weave-4", "minimind-3", "cRia-LM-75M-Instruct",
             "Falcon-H1-Tiny-90M-Instruct-Curriculum", "Falcon-H1-Tiny-90M-Instruct-pre-DPO",
-            "Falcon-H1-Tiny-90M-Instruct-Curriculum-pre-DPO", "Falcon-H1-Tiny-90M-Base"]   # by size (rc12/pins.json):
-# every pinned extra (test_dev_extras14.py): item 14's ten, minimind-3 (STEP 13a) and the P-144 siblings (STEP 13)
+            "Falcon-H1-Tiny-90M-Instruct-Curriculum-pre-DPO", "Falcon-H1-Tiny-90M-Base",
+            "MNN-Pocket-0.3B", "LFM2.5-1.2B-Instruct", "Qwen3.5-2B", "LFM2-2.6B-Exp"]   # by size (rc12/pins.json):
+# every pinned extra (test_dev_extras14.py): item 14's ten, minimind-3 (STEP 13a), the P-144 siblings (STEP 13) and
+# the five tier-1 rows (STEP 16P, scored in STEP 16T)
 PLAIN_ONLY = {"Falcon-H1-Tiny-90M-Base"}   # ships no chat template (notes STEP 13): its plain render only, a diagnostic
 CARD = {"Vertex-0.6-15M-Instruct": "Vertex-0.6-15M-Instruct@card"}           # model dir -> its card row's label
 SEEDS = ["greedy", "1", "2", "3"]

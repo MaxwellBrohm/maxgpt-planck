@@ -21,6 +21,9 @@ effort at 30M and under, each compared against much larger models on the same te
 
 ## Results so far (RC-12 dev split, graders as of 2026-11-03)
 
+RC-12 is "Real Chat, 12 turns" (coined 2026-09-23): 12-turn conversations in which the model's own earlier
+replies stay in the history.
+
 Every public chat model we scored fails; two closed frontier models run the same way pass. S7 is the state score
 (0 to 100) over seven state families; Level R needs its 95% CI lower bound at 40 and PERSIST at 0.40. Template
 render, three sampling seeds each, every reply from the model's own history. The three extra Falcon-H1-Tiny-90M
@@ -63,7 +66,7 @@ with every model under the graders before the two Nov 3 amendments; the calibrat
 Check it without a GPU (CPU only, a few minutes each, from `rc12/`):
 
 ```
-python -B mutation_graders.py      # 9,838 grader fixtures and 237 mutants: every mutant must be caught
+python -B mutation_graders.py      # 36,293 grader fixtures and 651 mutants: every mutant must be caught
 python -B validate_e2e.py          # the fake responders' gates G1-G4 and the 36.73 shortcut ceiling
 python -B validate_machinery.py    # the runner, renders, truncation and stop handling (12 groups)
 ```
@@ -156,11 +159,29 @@ Every experiment, its pre-registered rule, its result and its independent audit 
     18.2 to 23.1, no panel model passes, and the shortcut ceiling stays at 36.7.
   - **More:** [rc12/FRONTIER.md](rc12/FRONTIER.md), with one conversation side by side in
     [rc12/examples](rc12/examples/corr-014-lfm2-vs-claude-haiku.md).
-- **The lock: not yet.** It was planned for Oct 11-14, and the pre-registration is still a draft. The lock
+- **The lock: done on 2026-12-09.** It was planned for Oct 11-14 and slipped while the gaps below were closed. The
+  locked pre-registration is [prereg/RC-12.md](prereg/RC-12.md); the lock commit is
+  `285167f2b96e24379a6638845bb1fdbd73dd44fc` (GitHub release `rc12-lock-2026-12-09`, Software Heritage snapshot
+  `swh:1:snp:c1da8704d77dbe26b9791895796a631d2194ec0d`), and the hidden split (640 conversations) is published
+  encrypted in `rc12/lock/` with its hashes, gate table and seed draws. No Planck model was scored on RC-12 before
+  the push. How it got there: the lock
   package (sealed-session kit, lock check, finalize step) was built and dry-run without any sealed content
-  on Oct 11-13. Left: settling the grader gaps the OOD-H reviews found (for example "You asked if X." is
-  graded wrong), building and encrypting the hidden split in a separate session, Max's approval, then the
-  lock commit and push.
+  on Oct 11-13. The grader gaps the OOD-H reviews found (for example "You asked if X." was graded wrong) are
+  settled in lock step A2: five fixed, two recorded as known limits (prereg s6, which also records two limits
+  of the fixes themselves, found when they were reviewed). A sixth fix (A2b, Nov 19): the abstain grader failed
+  the "I couldn't find it" replies Planck's pipeline teaches for an empty lookup; on the LOOKUP family's abstain
+  probe, and only there, they now count (prereg s6 (x)). A seventh (A2c, Nov 19): on that probe a name from the
+  other table written in lower case ("hugo") was not caught; it now is (prereg s6 (xi)). A later review of the
+  sixth fix (Nov 22) closed idioms its widened forms let through ("Thursday isn't, honestly, missing from the new
+  rota.") and passes a few right replies it failed; its second round (Nov 22-23) closed a few more ("Not a
+  single day is missing from the new rota."); since each round opened new holes, an eighth step (A2d, Nov 23)
+  replaced those rules with one that fails closed (any negation word before the cue voids it) and records the
+  few right replies it fails; a review of it the same day found nine more kinds of wrong reply, and its fix round
+  closed eight the same way and recorded the ninth and what two others left open. The hidden split was then
+  built and encrypted in a separate session on 2026-12-04 (eight seed draws, the eighth accepted, every draw
+  logged), and the lock commit was pushed on 2026-12-09 (Max approved the lock on Oct 19). `rc12/notes.txt`
+  STEP 17 to 19 record the hand-off, the limits that session reported, the checks before the push and the
+  outside timestamps.
 - **Toolchain:** tokenizer v0 is built (its 8k cut matches a separately trained 8k; no superword tokens),
   the openly licensed starter corpus is tokenized (2.0B tokens), the core v0 corpus is built and reviewed
   (about 35.9B tokens at 8k; a second near-duplicate pass over the cleaned text leaves about 35.4B), the
@@ -168,7 +189,7 @@ Every experiment, its pre-registered rule, its result and its independent audit 
   attention for packed documents) are the GPU defaults, and the teacher pipeline has been through several
   dry pilots with the three candidate teachers on stand-in data; the teacher pick waits for the first real
   pilot.
-- **Next:** the lock steps above, before any Planck model is scored on RC-12; reading E3's two follow-ups;
+- **Next:** the first RC-12 scores, which wait for models trained on the new chat data; reading E3's two follow-ups;
   the five-seed screen reruns and the batch 2 freeze; the 30M architecture tests T001 picked, each under
   its own pre-registration; the first real teacher pilot.
 
@@ -191,7 +212,7 @@ Every experiment, its pre-registered rule, its result and its independent audit 
 | `docs/EXPERIMENTS.md` | The lab notebook: every experiment, its pre-registered rule, its result and its audit |
 | `PLAN.md` | The project plan: phases, the size curve, machines, budget and Max's dated decisions |
 | `experiments/` | One folder per experiment (E001-E006, E2, E3, the S0xx screens, T001, Track K): notes, pre-registrations, audits and results |
-| `rc12/`, `prereg/RC-12.draft.txt` | The 12-turn test (generators, graders, runner, build notes, lock steps) and its draft pre-registration |
+| `rc12/`, `prereg/RC-12.md` | The 12-turn test (generators, graders, runner, build notes, lock steps) and its pre-registration, locked 2026-12-09 |
 | `oodh/` | OOD-H, the held-out set with human-written user turns: design, build code and published hashes (the items stay sealed) |
 | `CORPUS.md`, `corpus/`, `tokenizer/`, `data_prep/` | Corpus design and build, Planck's tokenizer, and tokenizing and bits-per-byte scoring |
 | `harness/` | Planck's from-scratch training code |
