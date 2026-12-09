@@ -5954,3 +5954,70 @@ RUNS (Mac, EST, 2026-12-01). On a frozen copy of the edited tree, under the heav
   test_numbers14 and lock_check.py check again after this entry was written, before the commit.
 NOT RUN. Anything under sealed/ or private/; anything on the PC; A3's full check order (the parent runs it on the
   export of C); an independent review of this step.
+
+STEP 17 (2026-12-09, Claude, the parent session, lock day: LOCK_STEPS D0 to D6; nothing under sealed/ or private/
+read, the sealed session's transcript not opened, no Planck model scored on any RC-12 split).
+C. The commit the sealed session built from, and the commit this lock commit sits on: C =
+  83af71abc00a1a6cad28dd68fc989a021cd4c4e7 (branch lockA-2026-11; A3's full check order passed on its export on
+  2026-12-01, 94 items). rc12/lock/SEALED_HASHES.txt, SEALED_GATES.txt and SEED_ATTEMPTS.txt each name it.
+B14 REPORT. The sealed session wrote its report on 2026-12-04 (its public outputs carry the file time 01:51 EST).
+  Max copied the session's last reply into this session on 2026-12-09 at about 00:25 EST; this session read that
+  reply and the five hand-off files, nothing else of the sealed session. The reply as pasted carries no date line,
+  so the sealed date given to lock_finalize is 2026-12-04, the day of those file times. Counts from the reply:
+  B6 gates 18 of 18 rows PASS in one run, failing steps 0 (build reproduces the items; test_gens 0 failures over
+  640 records; G10, G11, G1 to G4 PASS; validate_machinery all 12 check groups; G6 651 of 651 mutants killed;
+  mutation_gens all killed; mutation_audit 7 of 7 and 6 of 6; mutation_e2e parts 1 to 8 all killed). Draws: 8,
+  draw 8 accepted, 0 restarts; draws 1, 3, 5 and 7 failed a G10 rate, draws 2 and 4 failed mutation_audit part 1
+  at 6 of 7 (on draw 4 the survivor was the mutant the prereg names as seed-sensitive; draw 2's log was gone
+  before the session read it), draw 6 failed one test_gens balance check. Labels pinned: 50 question, 20 request,
+  20 statement. Sealed shortcut ceiling S7 38.10 against the bar of 40.0. S1 on the built items: (a) 0, (b) 0,
+  (c) 0, (d) 0, PASS; 640 records, 608 twelve-turn. OOD-H gate (B7): exit 0, PASS on every gating check
+  including G1, 150 threads, verdict LOCK CANDIDATE, the Part 1 sha256 unchanged; reported and not gating: G2 129
+  findings, G4 45 findings, 2+-value probes 44 of 323; G2 rates: type matchers 0.71 to 0.75, SHOTGUN 0.59,
+  USERVOICE and ROLECAP 0.01, ECHO, DEFLECT and ABSTAIN 0.00, ORDER_ABS 0.40, MYONLY 0.60. A2 counts: 50 forms,
+  every one with the stated verdict on all its probes (ABS: 14 want-pass forms pass 92 of 92, 4 want-fail forms
+  pass 0 of 92; VAL: 13 want-pass forms pass 323 of 323, a2_neg_forms 10 of 10, a2_neg_written 8 of 8, 19
+  want-fail forms pass 0 of 323). Key: the same fingerprint on the Mac and on the PC, mode 600 on both. B12: Mac
+  verify 19 files PASS, PC verify 19 files PASS. B13: sealed/ in the sealed worktree is empty. S6 list: 54,056
+  hashes.
+PREFLIGHT NOTES FROM THE REPLY. The Mac's default openssl is 4.0.3, so the session's env put OpenSSL 3.6.3 first
+  on PATH; the PC has OpenSSL 3.5.5. W4's third check, git check-ignore -q with two paths, exits 128 on git
+  2.50.1 because -q takes one path; run one path at a time both exit 0, and the session counted W4 as passed.
+  Every WSL call printed an fstab mount message on stderr that affected nothing. The session's prompt against
+  LOCK_STEPS at C: no step command differs.
+KNOWN LIMITS THE SEALED SESSION REPORTED (its "findings for the main session"; it changed no code and none blocks
+  the lock; recorded here so they are public with the lock; the prereg is not edited for them, because
+  lock_finalize's fixed edits are the only lock-day edits, s19 step 8):
+  1. G11 depends on dev wording. rc12/audit_graders.py line 103 uses dev's ROLE X sentence as a literal reply and
+     expects it to fail as an echo, so sealed content reworded there would fail G11 on every seed. The session
+     wrote the sealed content so that row still fails, with 0 word 5-grams shared with dev. The dry run could not
+     see this because its templates kept dev's sentence.
+  2. The LOOKUP table format is not fully free. test_gens_fam_b.py and fakes_audit.py read a table row as
+     "<key>: <value>", so OD5's choice ("the session picks its own format", s13) is narrower than that sentence
+     says.
+  3. Fixed word lists constrain sealed wording the same way: the marker words (test_gens_audit.MARKS,
+     quick_shortcuts.MARKERS) and the verb list grade_voice.OWN_REV.
+  4. CORR:C_noupd sits on its G10 bar: the WORDING rate there is exactly 0.50 by construction and went over on 3
+     of the 8 draws (SEED_ATTEMPTS.txt: 0.56, 0.56, 0.62 on draws 3, 5 and 7).
+  5. Before the draws the session ran a static check script of its own on the content; it built no item and drew
+     no seed, and B13 removed it.
+D0. The lock checkout is the lock branch's own worktree, git status --porcelain empty, HEAD = C = the remote
+  branch (fetched just before D0). The five hand-off files were copied from the sealed worktree to the same paths;
+  shasum -a 256 of each equals the reply's value and the value this session recorded on 2026-12-04 07:12 EST:
+    3cd9fbde373b161f1c743e411ff566287140974f14b3fabbdeabe6fea2908c70  rc12/lock/RC-12-sealed.tar.enc (5,591,072 bytes)
+    c9cf6a73c8c0a9f8ff865a4188265eecfbc027b5b0a51dd1af4fbc2d6aeedde9  rc12/lock/SEALED_HASHES.txt
+    5e90175eb141937304583c9825ebb5e7fa09a6e1691c1cc7260603f115a51b04  rc12/lock/SEALED_GATES.txt
+    a91f7c4ee34bc007883fa727194d78a30a0bce8a9244f2ea1af2c879505fa7b3  rc12/lock/SEED_ATTEMPTS.txt
+    4ad4648de048ce8381edb749b41c2dc5be4cb0cad23037533561fbf598f06f2d  oodh/HASHES.txt
+  oodh/HASHES.txt equals C's byte for byte (git diff C empty): the sealed session's gate rewrote its GATE section
+  with the same text. The S6 list copy outside every repository has sha256
+  3bcf8ed0bbe7f9b3ae36a02b2cd3fda90055f5ae1a4b0612aa68fce233bc0406, the decon13_sha256.txt.gz line of
+  SEALED_HASHES.txt; its path stays with the pipeline's owner, outside the repo (A4).
+D1. git diff --cached empty; git status --porcelain over the rc12, oodh, corpus/oodh.py and the two experiment code
+  paths showed only the four new files under rc12/lock/; git diff --stat C HEAD over the same paths empty.
+D2, D3. git mv prereg/RC-12.draft.txt prereg/RC-12.md; lock_finalize.py --date 2026-12-09 --sealed-date
+  2026-12-04 with TZ unset on the machine's own date: "11 edits and the s20 lock record written".
+D5. lock_check.py manifest: 266 files in rc12/lock/MANIFEST.txt; lock_check.py check --final: "lock_check final:
+  PASS", run twice, the second time after this entry was written (00:30 EST).
+NEXT (recorded in the entry after the push): D7's clean worktree (lock_check --final --root and the suites), D8's
+  push with the PushEvent time, and E (the release and the Software Heritage snapshot, Max's yes of 2026-10-19).

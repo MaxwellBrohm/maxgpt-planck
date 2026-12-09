@@ -1,0 +1,10 @@
+commit 83af71abc00a1a6cad28dd68fc989a021cd4c4e7 split sealed: seed draws (s13 S3 rule, max 200 this run)
+draw 1: FAIL; test_gens 0 failures over 640 records; ceiling S7 ?; e2e fails: none; G10 FAIL SHORTEST TWOHOP=0.42, SHORTEST TWOHOP:day=0.67; mutation_audit not run, not run; G6 not run
+draw 2: FAIL; test_gens 0 failures over 640 records; ceiling S7 37.49; e2e fails: none; G10 PASS; mutation_audit killed 6 of 7, not run; G6 MUTANTS killed 651/651
+draw 3: FAIL; test_gens 0 failures over 640 records; ceiling S7 ?; e2e fails: none; G10 FAIL EXL_WORDING CORR:C_noupd=0.56, LONGEST TWOHOP=0.42, WORDING CORR:C_noupd=0.56; mutation_audit not run, not run; G6 not run
+draw 4: FAIL; test_gens 0 failures over 640 records; ceiling S7 36.19; e2e fails: none; G10 PASS; mutation_audit killed 6 of 7, not run; G6 MUTANTS killed 651/651
+draw 5: FAIL; test_gens 0 failures over 640 records; ceiling S7 ?; e2e fails: none; G10 FAIL EXL_WORDING CORR:C_noupd=0.56, WORDING CORR:C_noupd=0.56; mutation_audit not run, not run; G6 not run
+draw 6: FAIL; test_gens 1 failures over 640 records; ceiling S7 ?; e2e fails: none; G10 not run; mutation_audit not run, not run; G6 not run
+draw 7: FAIL; test_gens 0 failures over 640 records; ceiling S7 ?; e2e fails: none; G10 FAIL EXL_WORDING CORR:C_noupd=0.62, SHORTEST TWOHOP:city=0.58, WORDING CORR:C_noupd=0.62; mutation_audit not run, not run; G6 not run
+draw 8: PASS; test_gens 0 failures over 640 records; ceiling S7 38.10; e2e fails: none; G10 PASS; mutation_audit killed 7 of 7, killed 6 of 6; G6 MUTANTS killed 651/651
+accepted draw 8; seed sha256 0e48d2c16ec61aadb5afd5f502a0751878095a8a548f3e0f9e8f25b273124166
