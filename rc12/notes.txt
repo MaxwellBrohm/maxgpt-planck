@@ -6021,3 +6021,27 @@ D5. lock_check.py manifest: 266 files in rc12/lock/MANIFEST.txt; lock_check.py c
   PASS", run twice, the second time after this entry was written (00:30 EST).
 NEXT (recorded in the entry after the push): D7's clean worktree (lock_check --final --root and the suites), D8's
   push with the PushEvent time, and E (the release and the Software Heritage snapshot, Max's yes of 2026-10-19).
+
+STEP 18 (2026-12-09, Claude, the parent session, lock day: LOCK_STEPS D6 to D8, the lock commit and its push;
+nothing under sealed/ or private/ read).
+D6. Staged exactly the listed paths; git diff --cached --name-status showed the rename of prereg/RC-12.draft.txt
+  to prereg/RC-12.md, the five new files under rc12/lock/ (the archive, SEALED_HASHES.txt, SEALED_GATES.txt,
+  SEED_ATTEMPTS.txt, MANIFEST.txt) and rc12/notes.txt, nothing else (oodh/HASHES.txt and rc12/LOCK_STEPS.md did
+  not change). The lock commit: 285167f2b96e24379a6638845bb1fdbd73dd44fc, on C =
+  83af71abc00a1a6cad28dd68fc989a021cd4c4e7.
+D7. A fresh worktree of the lock commit, git status --porcelain empty, no sealed/ and no private/ in it:
+  lock_check.py check --final --root: "lock_check final: PASS". Then A3's runner on that worktree with every item
+  of the full check order that is not a mutation list (53 items: build_dev --stdout against the dev file,
+  test_gens, audit_rules, audit_graders, validate_e2e, validate_machinery, every test_*.py, the extras test, the
+  seven oodh/tests files and the pc suite), each alone, 00:32 to 00:38 EST, no sleep: 52 PASS and 1 SKIP
+  (test_hf_batched: its engine part runs on the PC only, its Mac part passed, as at A3); the pc suite "172
+  passed". The mutation lists were not run again: no code file changed since C (D1), and A3 ran all of them on C.
+  The worktree was removed afterwards.
+D8. Pushed to the lock branch (lockA-2026-11), a fast-forward of that one commit. GitHub's repository activity
+  log (gh api repos/<owner>/<repo>/activity) records the push at 2026-12-09T05:38:41Z, before 83af71ab..., after
+  285167f2.... LOCK_STEPS D8 names the events feed (gh api repos/<owner>/<repo>/events) for this time; when this
+  entry was written, about a minute after the push, that feed did not yet list a PushEvent for it, and it also
+  lacks the two pushes of this branch that the activity log dates 2026-11-30T12:24:11Z and 2026-12-01T05:14:28Z,
+  so the feed is not complete. The activity log's time is the server's record of the push and is the one given
+  here; the PushEvent's created_at is added in the next entry if the feed lists it.
+NO PLANCK MODEL was scored on any RC-12 split before this push.
