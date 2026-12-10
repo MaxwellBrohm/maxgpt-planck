@@ -3260,3 +3260,535 @@ as C3, E3 change 3).
     2 files on the export 216 passed, 7 skipped; df read 53Gi free before the screens suite, which in the clone gave
     1,314 passed, 5 skipped, 0 failed. Not run: the whole mutation_screens2.py sweep and the harness suite (no
     executed file changed).
+
+LOOK 1 RESULT (2026-12-10 02:25 EST, Claude; ORDER 2's seed sets read by B4 (5)'s SEQUENTIAL RULE at look 1, with
+B1's REPLAY GATE, S021's OWN BASE CHECK, B4 (3)'s checks and B7, recorded before any look-2 run; Mac CPU, no GPU, no
+model; the PC read by the parent session only, its copies re-checked here; nothing launched, queued, marked or pushed)
+  THE LAUNCH OF THE SEED SETS, as the parent session's checks file gives it (2026-12-06 19:44:31 to 19:45:16 EST; N =
+    cd660b6401f67af6060ed6afa5b0b5f0de528b19, EXTENSION 1 RESULT's commit with its correction; S = the mark commit):
+    (i) S is an ancestor of N. Origin's main read 0483e135336895e3a833b261eb12a32d955655d2 before the push, an ancestor
+      of N; the push at 19:44:37 EST was a fast-forward, and origin's main read N after it.
+    (ii) git diff --name-status S N printed 173 paths, 168 ADDED and 5 MODIFIED: ADDED the 160 configs of SELECTION
+      RESULT and EXTENSION 1 RESULT, plans2/screens2_ext1.txt and screens2_seeds.txt, mutants_screens2l.py,
+      mutants_screens2m.py, s2ext1_lib.py, s2ext1_record.py, s2select2_lib.py and s2select2_record.py; MODIFIED the
+      record, plans2/CURRENT2, mutants_screens2k.py, mutation_screens2.py and test_screens2_kit3.py. No .py or .sh
+      under experiments/screens outside tests/ changed since S. The harness, data_prep, tokenizer and corpus tree ids
+      at N: a2fc1d940c9f912a2e1fbf5ab197b0d24f85b41c, 307117591dcb88bea0b359fc1e7a28463399ccb0,
+      f90a86b9e2d17b5ea4a365f6c2d095e84e11d3d3, 955b979d67d347393d9272e2ecdd5e0021527247 (FIXED's). CURRENT2 at N:
+      screens2_seeds.
+    (iii) The bundle. git bundle list-heads printed N and refs/heads/main on the Mac and again on the PC; its sha256
+      cdd2a46d06460160c3eefb6082cc367c954f58e708aecc5e76fde05295a5f2fe, equal on both machines.
+    (iv) The PC before the launch (19:44:43 EST): no qcode clone named by N's first 12 hex digits; the marks
+      SCREENS2_EXTENSION_1_DONE, SCREENS2_PRECONDITIONS_OK and SCREENS2_SELECTION_DONE and no other; the queue log's
+      last line "2026-12-06 14:57:22 plan finished: screens2_ext1.txt"; no stop file and no queue process; the GPU at
+      1,956 MiB and 5 %. "ALL PRE-LAUNCH CHECKS PASSED".
+    (v) The launch at 19:44:48 EST. After it (19:45:16): the launch log read "code N in qcode/cd660b6401f6, plan
+      screens2_seeds" with N written out in full; the clone's HEAD was N; the queue's start line is the one quoted
+      under QUEUE below; the first train line came at 19:44:56, and at 19:45:15 base2_s101 was training (step 110).
+  ON WHAT. The parent session copied runs/SCREENS2 from the PC at about 02:00 EST on 2026-12-10: queue_screens2.txt
+    (1,732 lines), status.jsonl (219 lines), marks/, the six code lists and, for each of the 219 run directories of
+    the batch, the file kinds of EXTENSION 1 RESULT's copy, a GAP run's GAP and crashes.txt and a resumed run's
+    crashes.txt among them (no QRUN in any): 2,640 files, no checkpoint. Re-checked here: every file's sha256 against
+    the PC's list, 2,640 OK, and the tar's sha256 3f458d70392491e11f97c8a002fcf250e616fd6b58c46f13d0a2861bdc22146d,
+    the PC's. Against EXTENSION 1 RESULT's copy (775 files): none missing; 773 byte-equal; queue_screens2.txt and
+    status.jsonl differ only by appended lines (their first 457 and 64 lines are the earlier copies byte for byte);
+    1,865 new (the 155 runs' 1,860 files, four code lists, the new mark). queue_screens2.txt sha256
+    bc4424735ceed1268ec71a1055eefd91e9de09335dc47f9362f6f4c4f2954341, status.jsonl
+    a245c6dc3a762a773f98f7affb1f14547033b8efaf2a0a28d2fcb1df6f7ad497. The four new code lists, one per queue start of
+    the stage, are byte-equal (sha256 f99de7eca737b3c182768d7120370c35102516073a31d41a5adddf0c103292e9), and their
+    935 sha256s equal the files of N, each by git show N:<path>.
+    BATCH 1'S RUNS (B1's REPLAY GATE reads base_s101 to base_s105, S021's OWN BASE CHECK s005_base_s101 to
+    s005_base_s105): the copy that SCREENS.txt ROBUSTNESS READING, THE READ made of the PC's runs/SCREENS, outside the
+    repo (robust_runs.tar sha256 c75d544189a8801e6b994761304bad6a534637f15d299961c7ad6c84a97f316d, files_sha256.txt
+    4364664e8874f211cbf8b179ee0045d65ff69fb6c43198fa312a2c0426300106, both THE READ's): its 365 files re-checked here,
+    365 OK. Seven of the ten runs' bpb.jsonl are also committed and equal to it byte for byte (base_s101 and
+    base_s102 under S001 to S007's out/, base_s103 to base_s105 under experiments/screens/base_out/, s005_base_s101
+    and s005_base_s102 under S005's out/); s005_base_s103 to s005_base_s105 are in that copy only.
+  MARKS. marks/SCREENS2_PRECONDITIONS_OK, SCREENS2_SELECTION_DONE, SCREENS2_EXTENSION_1_DONE and SCREENS2_SEEDS_DONE
+    are on the PC (all four in the copy).
+  QUEUE. "2026-12-06 19:44:52 queue start: exp SCREENS2, plan screens2_seeds.txt (sha256 d1abf70fdce777fd), code commit
+    cd660b6401f67af6060ed6afa5b0b5f0de528b19" (N); "seen SCREENS2: SCREENS2 EXTENSION 1 DONE" at 19:44:52; the first
+    run, base2_s101, trained from 19:44:56; "2026-12-10 01:44:15 MARK SCREENS2 SEEDS DONE" and "2026-12-10 01:44:15
+    plan finished: screens2_seeds.txt", 77.990 h of wall clock from the queue start. The log's 1,275 new lines (458 to
+    1,732): 4 queue starts, each with its seen line (the launch, then three boot resumes by boot.d/45_screens2.sh,
+    "same plan and clone", at 2026-12-07 11:20:05, 2026-12-07 12:17:17 and 2026-12-09 01:35:13, each after a run
+    with no end line); 172 skip lines ("already SCORED" for every run that had ended, "already GAP" once); 157
+    "waiting for gpu.lock", "gpu.lock held" and train lines (155 runs, two of them twice); 154 "done <run> rc 0" lines
+    and 462 score lines (3 per scored run); one GAP line; the mark and the finish. No run ended rc other than 0; no
+    DIVERGED, heat, stop or refusal line. 151 "gpu.lock held" lines came in the same second as their "waiting for
+    gpu.lock", 6 one second after, so no run waited for the lock.
+  STATUS. status.jsonl: 155 new lines (65 to 219), one per run in the plan's order: 154 "done and scored" and one
+    "gap", s021_path_g1_s101 (2026-12-07T12:17:18).
+  THE GAP RUN, s021_path_g1_s101 (S021 path's g 1 IND-only run at seed 101: its pick is g 2, so this run is B6's
+    matched-LR run and is never in a bpb verdict). From the copied files: it trained from 2026-12-07 10:16:07 and its
+    log.jsonl's last record before the first restart is at 11:16:02 (step 3,220); "2026-12-07 11:20:05 boot resume:
+    the run started at line 458 has no end line (a power cut or a kill leaves none; WSL up 196.16 s)" and
+    "s021_path_g1_s101: the queue was cut while it trained: counted as its one crash; resuming once"; train.out's
+    second start reads "steps 3213->7630"; it trained again from 11:20:10, its last record at 12:13:19 (step 6,400);
+    "2026-12-07 12:17:17 boot resume: the run started at line 674 has no end line (WSL up 195.35 s)" and "GAP
+    s021_path_g1_s101: second crash (a cut, counted as a crash)". crashes.txt holds the two cuts (QRUN times 10:16:07
+    and 11:20:10); GAP reads "second crash: the cut counted as one (SCREENS DEVIATION 1)"; no bpb.jsonl, SCORED or
+    score.err; train.out holds no Traceback, nan or Error; log.jsonl (641 records, to step 6,400) has every loss and
+    gnorm finite; diag.jsonl 41 IND readings, every one finite; gpu_others.jsonl ends in NUL bytes a cut left.
+    That the two cuts were power cuts of the PC is the parent session's reading of the PC; the copies show cuts with
+    WSL up about 196 s at each restart. The rule's words (DEVIATION 1 (3), as C9; CHANGES AFTER CRITIQUE (ROUND 5),
+    FINDING 1): "a GAP run ends its seed", "a GAP seed leaves the contrast as a diverged BASE seed does", "No GAP run
+    is rerun"; analyze2.gap: "Its seed leaves the contrasts that use the run". No bpb contrast uses this run, so every
+    contrast below reads its five seeds (analyze2's gap_seeds is empty for all 22). B6's onset at matched LR is the
+    only reading that uses it, and B6 is not read by this entry (below).
+  THE RESUMED RUN, s016_mos_g1_s104 (S016 mos's g 1 IND-only run at seed 104; its pick is g 2, so it too is never in
+    a bpb verdict). It trained from 2026-12-09 01:12:55, its log.jsonl's last record before the restart at 01:29:05
+    (step 4,680); "2026-12-09 01:35:13 boot resume: the run started at line 711 has no end line (WSL up 162.88 s)" and
+    "s016_mos_g1_s104: the queue was cut while it trained: counted as its one crash; resuming once"; crashes.txt holds
+    that one cut (QRUN 01:12:54); train.out's second start reads "steps 4590->7630", and it trained again from 01:35:18
+    to "done s016_mos_g1_s104 rc 0" at 01:46:04, scored, status "done and scored". log.jsonl holds 772 records, 763
+    steps (steps 4,600 to 4,680 twice, the last reading of a step being the one on the path it trained after its
+    resume, ONSET RULE CODE (b)), to step 7,630; every check below passed. DEVIATION 1 (3): "the cut is the run's one
+    crash, and the run resumes once". The parent session read the PC's Windows System log (event 1074, restarts by
+    Windows Update at 01:29:03 and 01:31:20); that log is not in the copies, which show the cut and WSL up 162.88 s.
+    The fingerprints: every one of the 155 runs' fingerprint.json reads the same commit N, code list sha256
+    f99de7ec..., torch 2.13.0+cu130, CUDA 13.0, cuDNN 92000, driver 610.88 and the RTX 5070 (only their times differ),
+    before the cuts and after them; the 64 seed-1 runs read the same torch, CUDA, cuDNN, driver and card.
+  THE SPEED STATES. The parent session's account: other Windows programs time-shared the card, a game and NVIDIA's
+    recorder from 2026-12-05 15:51 until the cuts of 2026-12-07, and Steam's own window (about a quarter of the 3D
+    engine) on 2026-12-09 until the parent session closed it at about 16:55. The copies do not name a program:
+    gpu_others.jsonl sees only WSL's processes and in all 155 runs saw nothing on the card but the queue's run and
+    nvidia-smi calls. What the copies show is each seed run's median tok/s against its seed-1 twin at the same g
+    (arm runs; BASE has no seed-1 run): 0.856 to 0.901 for 14 runs of seed 101 from s009_qkshare_g1_s101 to
+    s015_meta_g1_s101 (2026-12-06 20:50 to 2026-12-07 03:16), and 0.470 for s011_mult_g1_s101 among them (the
+    parent session's reading: the card's memory overflowed while the other programs held part of it, so it ran at
+    about half speed); 0.726 to 0.777 for the 13 runs of seed 105 from
+    s018_base7_g2_s105 to s014_role_g1_s105 (2026-12-09 10:39 to 16:52); 1.088 to 1.130 for the 52 runs of S016 to
+    S021 at seeds 102 to 105, whose seed-1 twins ran in the 2026-12-05 window; 0.978 to 1.014 for the other 60. The
+    BASE runs: base2_s101, base2m8_s101 and base2v8_s101 225k, 172k and 244k tok/s, the later seeds 250k to 252k,
+    190k and 268k to 270k. Tokens-per-second differences between a seed run and its seed-1 twin are machine state;
+    tok/s enters no reading, and no result below depends on speed.
+  RUN DIRECTORIES. In all 154 scored runs: SCORED; an empty score.err, fingerprint.err and sampler.err; a train.out
+    with no Traceback, nan or Error whose last line begins "[train] finished at step 7630"; log.jsonl 763 steps, the
+    last at step 7,630 (763 records but for the resumed run's 772), every logged loss and gnorm finite (S012 top's
+    top_loss too); bpb.jsonl the final checkpoint (7,630) and the 2 rolling ones (7,344 and 7,497), every value finite;
+    diag.jsonl 50 IND readings, every one finite. The GAP run as above. The parent's find on the PC: no DIVERGED, HEAT,
+    STOP or rc12_eval.jsonl, and GAP and crashes.txt only in the two runs above; none is among the copies but those,
+    and analyze2's RC-12 guard read every run directory again. Every item was clean but the GAP and the resume, which
+    the rule reads as quoted above, so look 1 was computed.
+  HOURS PER RUN (as EXTENSION 1 RESULT: lock = "gpu.lock held" to the run's status line, train = "train" to "done";
+    for a hold a cut ended, both run to the run's last log.jsonl record before the cut, a lower bound; summed over a
+    run's holds; median log.jsonl tok/s from the third step, the last record of a step; exp = EXTENSION 1 RESULT's
+    HOURS EXPECTED; * a run a cut hit):
+    run                  lock  train tok/s  exp   | run                  lock  train tok/s  exp
+    base2_s101           0.343 0.311  225k 0.309 | base2m8_s101         0.438 0.406  172k 0.398
+    base2v8_s101         0.318 0.286  244k 0.290 | s009_qkshare_g1_s101 0.349 0.316  221k 0.311
+    s018_base7_g2_s101   0.309 0.280  250k 0.276 | s018_base7_g1_s101   0.309 0.280  250k 0.276
+    s018_smear7_g2_s101  0.318 0.288  243k 0.284 | s018_smear7_g1_s101  0.318 0.288  243k 0.284
+    s010_relu2_g2_s101   0.385 0.353  198k 0.344 | s010_relu2_g1_s101   0.386 0.352  198k 0.344
+    s011_mult_g1_s101    0.757 0.723   96k 0.373 | s012_top_g0.5_s101   0.424 0.392  178k 0.380
+    s012_top_g1_s101     0.424 0.392  178k 0.380 | s013_dwa_g1_s101     0.395 0.361  193k 0.352
+    s013_hc4_g1_s101     0.871 0.818   85k 0.786 | s014_role_g2_s101    0.382 0.350  199k 0.328
+    s014_role_g1_s101    0.382 0.350  200k 0.327 | s015_meta_g1_s101    0.407 0.367  192k 0.364
+    s016_mos_g2_s101     0.530 0.487  143k 0.530 | s016_mos_g1_s101     0.530 0.487  143k 0.526
+    s017_span_g2_s101    0.337 0.305  227k 0.341 | s017_span_g1_s101    0.337 0.305  226k 0.341
+    s019_ac_g1_s101      0.414 0.381  183k 0.414 | s019_acd_g1_s101     0.616 0.571  121k 0.620
+    s020_raw_g2_s101     0.354 0.322  218k 0.353 | s020_raw_g1_s101     0.354 0.322  218k 0.353
+    s020_post_g2_s101    0.360 0.328  213k 0.360 | s020_post_g1_s101    0.360 0.328  213k 0.360
+    s020_kv_g1_s101      0.361 0.328  213k 0.361 | s021_path_g2_s101    2.433 2.368   29k 2.467
+    s021_path_g1_s101*   1.885 1.884   29k 2.468 | base2_s102           0.318 0.288  251k 0.309
+    base2m8_s102         0.396 0.366  191k 0.398 | base2v8_s102         0.289 0.260  270k 0.290
+    s009_qkshare_g1_s102 0.316 0.285  246k 0.311 | s018_base7_g2_s102   0.279 0.252  278k 0.276
+    s018_base7_g1_s102   0.279 0.252  278k 0.276 | s018_smear7_g2_s102  0.287 0.260  270k 0.284
+    s018_smear7_g1_s102  0.287 0.260  270k 0.284 | s010_relu2_g2_s102   0.346 0.316  221k 0.344
+    s010_relu2_g1_s102   0.349 0.319  220k 0.344 | s011_mult_g1_s102    0.376 0.344  203k 0.373
+    s012_top_g0.5_s102   0.382 0.352  198k 0.380 | s012_top_g1_s102     0.381 0.352  198k 0.380
+    s013_dwa_g1_s102     0.355 0.324  215k 0.352 | s013_hc4_g1_s102     0.787 0.738   94k 0.786
+    s014_role_g2_s102    0.331 0.302  233k 0.328 | s014_role_g1_s102    0.332 0.302  232k 0.327
+    s015_meta_g1_s102    0.370 0.333  211k 0.364 | s016_mos_g2_s102     0.478 0.439  159k 0.530
+    s016_mos_g1_s102     0.478 0.439  159k 0.526 | s017_span_g2_s102    0.304 0.274  253k 0.341
+    s017_span_g1_s102    0.303 0.274  253k 0.341 | s019_ac_g1_s102      0.374 0.343  204k 0.414
+    s019_acd_g1_s102     0.552 0.512  136k 0.620 | s020_raw_g2_s102     0.318 0.288  243k 0.353
+    s020_raw_g1_s102     0.318 0.288  243k 0.353 | s020_post_g2_s102    0.323 0.294  238k 0.360
+    s020_post_g1_s102    0.323 0.294  238k 0.360 | s020_kv_g1_s102      0.324 0.294  238k 0.361
+    s021_path_g2_s102    2.196 2.137   32k 2.467 | s021_path_g1_s102    2.185 2.126   32k 2.468
+    base2_s103           0.309 0.280  251k 0.309 | base2m8_s103         0.396 0.367  190k 0.398
+    base2v8_s103         0.289 0.260  269k 0.290 | s009_qkshare_g1_s103 0.316 0.285  246k 0.311
+    s018_base7_g2_s103   0.282 0.254  277k 0.276 | s018_base7_g1_s103   0.279 0.252  277k 0.276
+    s018_smear7_g2_s103  0.288 0.260  270k 0.284 | s018_smear7_g1_s103  0.288 0.260  270k 0.284
+    s010_relu2_g2_s103   0.349 0.319  220k 0.344 | s010_relu2_g1_s103   0.349 0.319  220k 0.344
+    s011_mult_g1_s103    0.376 0.344  203k 0.373 | s012_top_g0.5_s103   0.382 0.352  198k 0.380
+    s012_top_g1_s103     0.382 0.352  198k 0.380 | s013_dwa_g1_s103     0.355 0.324  215k 0.352
+    s013_hc4_g1_s103     0.784 0.736   94k 0.786 | s014_role_g2_s103    0.332 0.302  232k 0.328
+    s014_role_g1_s103    0.332 0.302  232k 0.327 | s015_meta_g1_s103    0.371 0.333  211k 0.364
+    s016_mos_g2_s103     0.479 0.439  158k 0.530 | s016_mos_g1_s103     0.479 0.439  158k 0.526
+    s017_span_g2_s103    0.304 0.274  253k 0.341 | s017_span_g1_s103    0.304 0.274  253k 0.341
+    s019_ac_g1_s103      0.375 0.344  202k 0.414 | s019_acd_g1_s103     0.556 0.515  135k 0.620
+    s020_raw_g2_s103     0.318 0.288  243k 0.353 | s020_raw_g1_s103     0.318 0.288  243k 0.353
+    s020_post_g2_s103    0.327 0.296  237k 0.360 | s020_post_g1_s103    0.330 0.299  234k 0.360
+    s020_kv_g1_s103      0.327 0.297  235k 0.361 | s021_path_g2_s103    2.196 2.136   32k 2.467
+    s021_path_g1_s103    2.209 2.150   32k 2.468 | base2_s104           0.309 0.280  251k 0.309
+    base2m8_s104         0.396 0.367  190k 0.398 | base2v8_s104         0.290 0.260  268k 0.290
+    s009_qkshare_g1_s104 0.316 0.286  246k 0.311 | s018_base7_g2_s104   0.280 0.252  277k 0.276
+    s018_base7_g1_s104   0.282 0.255  277k 0.276 | s018_smear7_g2_s104  0.288 0.260  269k 0.284
+    s018_smear7_g1_s104  0.288 0.260  269k 0.284 | s010_relu2_g2_s104   0.350 0.319  220k 0.344
+    s010_relu2_g1_s104   0.349 0.319  220k 0.344 | s011_mult_g1_s104    0.376 0.344  203k 0.373
+    s012_top_g0.5_s104   0.385 0.356  197k 0.380 | s012_top_g1_s104     0.383 0.353  198k 0.380
+    s013_dwa_g1_s104     0.356 0.325  215k 0.352 | s013_hc4_g1_s104     0.788 0.739   94k 0.786
+    s014_role_g2_s104    0.332 0.302  232k 0.328 | s014_role_g1_s104    0.332 0.302  232k 0.327
+    s015_meta_g1_s104    0.374 0.336  208k 0.364 | s016_mos_g2_s104     0.491 0.451  155k 0.530
+    s016_mos_g1_s104*    0.489 0.449  158k 0.526 | s017_span_g2_s104    0.303 0.274  254k 0.341
+    s017_span_g1_s104    0.304 0.274  254k 0.341 | s019_ac_g1_s104      0.375 0.344  204k 0.414
+    s019_acd_g1_s104     0.552 0.512  136k 0.620 | s020_raw_g2_s104     0.318 0.288  244k 0.353
+    s020_raw_g1_s104     0.318 0.288  244k 0.353 | s020_post_g2_s104    0.323 0.294  239k 0.360
+    s020_post_g1_s104    0.323 0.294  239k 0.360 | s020_kv_g1_s104      0.324 0.294  239k 0.361
+    s021_path_g2_s104    2.184 2.126   32k 2.467 | s021_path_g1_s104    2.184 2.126   32k 2.468
+    base2_s105           0.309 0.280  252k 0.309 | base2m8_s105         0.396 0.366  190k 0.398
+    base2v8_s105         0.290 0.260  270k 0.290 | s009_qkshare_g1_s105 0.336 0.299  246k 0.311
+    s018_base7_g2_s105   0.355 0.322  217k 0.276 | s018_base7_g1_s105   0.354 0.321  216k 0.276
+    s018_smear7_g2_s105  0.366 0.333  211k 0.284 | s018_smear7_g1_s105  0.367 0.333  210k 0.284
+    s010_relu2_g2_s105   0.445 0.408  171k 0.344 | s010_relu2_g1_s105   0.449 0.411  170k 0.344
+    s011_mult_g1_s105    0.484 0.445  156k 0.373 | s012_top_g0.5_s105   0.498 0.462  151k 0.380
+    s012_top_g1_s105     0.501 0.464  150k 0.380 | s013_dwa_g1_s105     0.463 0.425  164k 0.352
+    s013_hc4_g1_s105     1.035 0.973   71k 0.786 | s014_role_g2_s105    0.448 0.411  170k 0.328
+    s014_role_g1_s105    0.449 0.411  169k 0.327 | s015_meta_g1_s105    0.381 0.344  211k 0.364
+    s016_mos_g2_s105     0.479 0.439  159k 0.530 | s016_mos_g1_s105     0.478 0.439  159k 0.526
+    s017_span_g2_s105    0.304 0.274  253k 0.341 | s017_span_g1_s105    0.304 0.274  253k 0.341
+    s019_ac_g1_s105      0.375 0.344  203k 0.414 | s019_acd_g1_s105     0.556 0.515  135k 0.620
+    s020_raw_g2_s105     0.318 0.288  243k 0.353 | s020_raw_g1_s105     0.318 0.288  243k 0.353
+    s020_post_g2_s105    0.324 0.294  238k 0.360 | s020_post_g1_s105    0.324 0.294  238k 0.360
+    s020_kv_g1_s105      0.324 0.294  238k 0.361 | s021_path_g2_s105    2.189 2.130   32k 2.467
+    s021_path_g1_s105    2.186 2.127   32k 2.468
+  Total 77.667 GPU hours held for the 155 runs (72.378 h training, 5.289 h scoring and gaps; lower bounds for the two
+    runs a cut hit) against 79.503 h expected: BASE runs 5.08 h (4.98 h expected), arm runs at the picks 45.81 h
+    (46.22 h), IND-only runs 26.77 h (28.30 h; the GAP run's 1.885 h against 2.468 h for a whole run); S021's 21.85 h
+    (24.68 h). 77.990 h of wall clock from the queue start. A run past its estimate is reported, never a reason to
+    cut (ORDER).
+  LOOK 1 (analyze2.py look1 --runs <the copies> --runs1 <batch 1's runs above> --picks <analyze2.py picks on the
+    copies, the 18 picks EXTENSION 1 RESULT recorded> --look2-out <scratch>, on an export of
+    dbbd0785445104d92c88b0db0683d32965b69dce, whose executed tree is N's; rc 0, nothing waiting). The rule's text:
+    B4 (1) and (5), SEQUENTIAL RULE (BOUNDARIES, READING, PROSE GUARD, POOLED SIA CHECK ACROSS LOOKS), B4 (3), C7 and
+    B7. d_s = arm minus reference at seed s (bpb, final checkpoint, split all); the reference is base2 at the arm's
+    engine setting (ENGINE2: base2v8 for S012 top, S013 hc4, S016 mos, S019 ac and acd; base2m8 for S021 path) or
+    the contrast's named arm; SD_ref is a share of the reference's mean over the seeds; thr = c x SD x mean / sqrt(k);
+    F(CHAT) at c1 (Lan-DeMets Pocock-type, a1 = 0.01550 at k1 5: 3.2626 at df 4, 2.6918 at df 7, 2.2807 at df 26),
+    F(PROSE)'s guard at t(0.975, df) (2.7764 at df 4, 2.3646 at df 7); BETTER needs -dbar > thr and every d_s < 0,
+    WORSE dbar > thr and every d_s > 0, EQUAL |dbar| + thr < 1% of the reference's mean, else UNRESOLVED; NOMINATE =
+    BETTER CHAT and not WORSE PROSE, REJECT = WORSE CHAT, TIE = EQUAL CHAT and not WORSE PROSE, GUARD-FAIL = BETTER or
+    EQUAL CHAT with WORSE PROSE, else INCONCLUSIVE. Class SDs (E3, FIXED): SIA u x SD_d, CHAT 0.3277% and PROSE
+    0.1976% at df 7; NEW INIT sqrt(2) x sigma_init, CHAT 0.2865% and PROSE 0.2102% at df 4. B4 (3)'s per-arm check
+    fails when the arm's own SD of d_s is above its class SD x 1.540 (df 4).
+  B1's REPLAY GATE (base2_s10x against batch 1's base_s10x at seeds 101 to 105, SD_rep = E3's sigma_rep_rel x batch
+    1's mean, t = mean(D) / (sqrt(2) SD_rep / sqrt(k)), outside when |t| > t(0.975, 2) = 4.303): inside, no FLAG.
+      CHAT  t -0.950 (each seed -0.63 +0.18 +0.17 -0.54 -1.30), inside |t| 4.303
+      PROSE t -0.339 (each seed -1.83 +0.13 +0.79 -0.47 +0.63), inside |t| 4.303
+  S021's OWN BASE CHECK (base2m8_s10x against batch 1's s005_base_s10x by B1's bar, five seeds): inside, no FLAG, so
+    H1 is read. Each seed's t is reported, no rule (B1).
+      CHAT  t -0.113 (each seed +0.54 -0.00 +1.41 -2.62 +0.42), inside |t| 4.303
+      PROSE t -0.410 (each seed +0.49 -0.02 +4.22 -5.47 -0.13), inside |t| 4.303
+  THE POOLED SIA CHECK (POOLED SIA CHECK ACROSS LOOKS: once, on the complete pool of look-1 residuals; every SIA
+    family contrast's look 1 is complete here). The pool: the 12 SIA family contrasts (S011, S012, S013 dwa, S013 hc4,
+    S014, S017, S018 D2, S019 E1, S019 E2, S020 V1, V2, V3), five seeds each, df 48, none left out. The bound by
+    Monte Carlo of this pool's run sharing (numpy seed 20261012, 1,000,000 replicates): 1.2266; df_eff 26.18, used as
+    26. F(CHAT): pooled SD 0.4170% against the limit 1.2266 x u x SD_d = 0.4020%: FAILED. F(PROSE): 0.1973% against
+    0.2424%: passed. So, RE-READ: "every SIA family contrast is re-read as C4 and B4 (3) say, labelled "noise check
+    failed (pooled SIA)" and "underpowered", under B4 (3)'s FLOOR: the failed metric at the largest of the class
+    reference, the new-init SD, the pooled SD and, when its own per-arm check failed too, its observed SD; every other
+    metric at the larger of the class reference and the new-init SD". This outcome is recorded here, once, and holds
+    at both looks ("decided once, before any SIA family verdict, and holds at both looks").
+  THE READINGS (analyze2's output; the 19 contrasts of B7's family in its order, then the 3 reported-only rows, which
+    no rule reads and which are never pooled or extended):
+    S009: s009_qkshare_g1 - base2, new init, k 5: INCONCLUSIVE (extends)
+      labels: own noise check failed, underpowered
+      CHAT  UNRESOLVED dbar -0.00627 thr 0.00828 (SD 0.4925% df 4, c 3.2626); own SD 0.4925% > 0.4413%
+      PROSE EQUAL dbar -0.00375 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.3163% <= 0.3237%
+      d_s CHAT -0.00655 -0.00947 -0.01249 +0.00262 -0.00546; PROSE -0.00233 -0.00677 -0.00669 +0.00335 -0.00633
+    S010: s010_relu2_g2 - base2, new init, k 5: INCONCLUSIVE (extends)
+      labels: own noise check failed, underpowered
+      CHAT  UNRESOLVED dbar -0.00401 thr 0.00947 (SD 0.5634% df 4, c 3.2626); own SD 0.5634% > 0.4413%
+      PROSE EQUAL dbar -0.00386 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.2566% <= 0.3237%
+      d_s CHAT -0.00253 -0.00672 -0.01355 -0.00086 +0.00361; PROSE -0.00527 -0.00627 -0.00751 -0.00097 +0.00072
+    S011: s011_mult_g1 - base2, SIA, k 5: TIE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  EQUAL dbar +0.00135 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.3031% <= 0.5047%
+      PROSE EQUAL dbar -0.00019 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1059% <= 0.3044%
+      d_s CHAT +0.00291 +0.00654 -0.00252 +0.00020 -0.00039; PROSE +0.00177 -0.00113 -0.00047 +0.00076 -0.00189
+    S012: s012_top_g0.5 - base2v8, SIA, k 5: REJECT
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  WORSE dbar +0.00720 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.3282% <= 0.5047%
+      PROSE WORSE dbar +0.00703 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1879% <= 0.3044%
+      d_s CHAT +0.00730 +0.01220 +0.00386 +0.00944 +0.00318; PROSE +0.00656 +0.00862 +0.00633 +0.01027 +0.00337
+    S013 dwa: s013_dwa_g1 - base2, SIA, k 5: NOMINATE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  BETTER dbar -0.00518 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.3012% <= 0.5047%
+      PROSE BETTER dbar -0.00435 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1678% <= 0.3044%
+      d_s CHAT -0.00789 -0.00128 -0.00966 -0.00385 -0.00324; PROSE -0.00471 -0.00176 -0.00804 -0.00384 -0.00341
+    S013 hc4: s013_hc4_g1 - base2v8, SIA, k 5: NOMINATE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  BETTER dbar -0.01384 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.4661% <= 0.5047%
+      PROSE BETTER dbar -0.01415 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.2581% <= 0.3044%
+      d_s CHAT -0.01382 -0.00681 -0.02019 -0.01062 -0.01776; PROSE -0.01450 -0.00866 -0.01864 -0.01401 -0.01496
+    S014: s014_role_g2 - base2, SIA, k 5: TIE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  EQUAL dbar +0.00246 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.2737% <= 0.5047%
+      PROSE EQUAL dbar +0.00102 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.0865% <= 0.3044%
+      d_s CHAT +0.00198 -0.00095 +0.00538 -0.00013 +0.00602; PROSE -0.00020 +0.00011 +0.00177 +0.00072 +0.00269
+    S015: s015_meta_g1 - base2, new init, k 5: NOMINATE
+      labels: own noise check failed, underpowered
+      CHAT  BETTER dbar -0.01165 thr 0.00953 (SD 0.5673% df 4, c 3.2626); own SD 0.5673% > 0.4413%
+      PROSE BETTER dbar -0.00811 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.2696% <= 0.3237%
+      d_s CHAT -0.00974 -0.01334 -0.02216 -0.00587 -0.00713; PROSE -0.00770 -0.01125 -0.01133 -0.00216 -0.00810
+    S016: s016_mos_g2 - base2v8, new init, k 5: REJECT
+      CHAT  WORSE dbar +0.00658 thr 0.00482 (SD 0.2865% df 4, c 3.2626); own SD 0.3483% <= 0.4413%
+      PROSE WORSE dbar +0.00562 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1553% <= 0.3237%
+      d_s CHAT +0.01205 +0.00328 +0.00374 +0.00969 +0.00415; PROSE +0.00797 +0.00400 +0.00472 +0.00789 +0.00352
+    S017: s017_span_g2 - base2, SIA, k 5: TIE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  EQUAL dbar +0.00188 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.4787% <= 0.5047%
+      PROSE EQUAL dbar +0.00209 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1849% <= 0.3044%
+      d_s CHAT +0.00077 -0.00331 -0.00287 +0.00517 +0.00963; PROSE +0.00181 -0.00030 -0.00045 +0.00424 +0.00515
+    S018 D1: s018_base7_g2 - base2, new init, k 5: REJECT
+      labels: own noise check failed, underpowered
+      CHAT  WORSE dbar +0.01471 thr 0.00788 (SD 0.4690% df 4, c 3.2626); own SD 0.4690% > 0.4413%
+      PROSE WORSE dbar +0.01220 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.2496% <= 0.3237%
+      d_s CHAT +0.01549 +0.01046 +0.00844 +0.02195 +0.01722; PROSE +0.01368 +0.00824 +0.00876 +0.01569 +0.01464
+    S018 D2: s018_smear7_g2 - s018_base7_g2, SIA, k 5: NOMINATE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  BETTER dbar -0.00947 thr 0.00496 (SD 0.4170% df 26, c 2.2807); own SD 0.3978% <= 0.5047%
+      PROSE EQUAL dbar -0.00455 thr 0.00365 (SD 0.2102% df 4, t 2.7764); own SD 0.2848% <= 0.3044%
+      d_s CHAT -0.00908 -0.00807 -0.01701 -0.00429 -0.00890; PROSE -0.00619 -0.00327 -0.00815 +0.00180 -0.00693
+    S018 D3: s018_smear7_g2 - base2, new init, k 5: INCONCLUSIVE (extends)
+      labels: own noise check failed, underpowered
+      CHAT  UNRESOLVED dbar +0.00524 thr 0.01392 (SD 0.8283% df 4, c 3.2626); own SD 0.8283% > 0.4413%
+      PROSE UNRESOLVED dbar +0.00765 thr 0.00770 (SD 0.4475% df 4, t 2.7764); own SD 0.4475% > 0.3237%
+      d_s CHAT +0.00642 +0.00239 -0.00857 +0.01766 +0.00833; PROSE +0.00749 +0.00497 +0.00061 +0.01749 +0.00770
+    S019 E1: s019_acd_g1 - s019_ac_g1, SIA, k 5: INCONCLUSIVE (extends)
+      labels: own noise check failed, noise check failed (pooled SIA), underpowered
+      CHAT  UNRESOLVED dbar -0.00829 thr 0.01208 (SD 0.7228% df 4, c 3.2626); own SD 0.7228% > 0.5047%
+      PROSE BETTER dbar -0.00509 thr 0.00359 (SD 0.2102% df 4, t 2.7764); own SD 0.1882% <= 0.3044%
+      d_s CHAT -0.00735 -0.02229 -0.00507 -0.00636 -0.00036; PROSE -0.00350 -0.00834 -0.00272 -0.00347 -0.00744
+    S019 E2: s019_acd_g1 - base2v8, SIA, k 5: NOMINATE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  BETTER dbar -0.01607 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.4607% <= 0.5047%
+      PROSE BETTER dbar -0.01389 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1396% <= 0.3044%
+      d_s CHAT -0.01507 -0.02222 -0.02094 -0.01123 -0.01090; PROSE -0.01357 -0.01643 -0.01384 -0.01107 -0.01454
+    S020 V1: s020_post_g2 - base2, SIA, k 5: NOMINATE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  BETTER dbar -0.00693 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.2884% <= 0.5047%
+      PROSE BETTER dbar -0.00387 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.2309% <= 0.3044%
+      d_s CHAT -0.01176 -0.00494 -0.00883 -0.00356 -0.00555; PROSE -0.00585 -0.00256 -0.00823 -0.00001 -0.00269
+    S020 V2: s020_kv_g1 - s020_raw_g2, SIA, k 5: REJECT
+      labels: own noise check failed, noise check failed (pooled SIA), underpowered
+      CHAT  WORSE dbar +0.01036 thr 0.00890 (SD 0.5352% df 4, c 3.2626); own SD 0.5352% > 0.5047%
+      PROSE EQUAL dbar +0.00385 thr 0.00360 (SD 0.2102% df 4, t 2.7764); own SD 0.2991% <= 0.3044%
+      d_s CHAT +0.01327 +0.01072 +0.01834 +0.00217 +0.00728; PROSE +0.00806 +0.00364 +0.00759 -0.00183 +0.00182
+    S020 V3: s020_kv_g1 - base2, SIA, k 5: TIE
+      labels: noise check failed (pooled SIA), underpowered
+      CHAT  EQUAL dbar -0.00222 thr 0.00490 (SD 0.4170% df 26, c 2.2807); own SD 0.1119% <= 0.5047%
+      PROSE EQUAL dbar -0.00247 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.0722% <= 0.3044%
+      d_s CHAT -0.00350 -0.00036 -0.00281 -0.00300 -0.00144; PROSE -0.00091 -0.00261 -0.00250 -0.00370 -0.00264
+    S021 H1: s021_path_g2 - base2m8, new init, k 5: NOMINATE
+      labels: own noise check failed, underpowered
+      CHAT  BETTER dbar -0.01410 thr 0.01217 (SD 0.7236% df 4, c 3.2626); own SD 0.7236% > 0.4413%
+      PROSE BETTER dbar -0.01172 thr 0.00743 (SD 0.4320% df 4, t 2.7764); own SD 0.4320% > 0.3237%
+      d_s CHAT -0.00986 -0.01801 -0.02568 -0.00361 -0.01335; PROSE -0.01057 -0.01302 -0.02117 -0.00538 -0.00844
+    S019 replication (reported, no rule): s019_ac_g1 - base2v8, SIA, k 5: INCONCLUSIVE
+      labels: own noise check failed, underpowered
+      CHAT  UNRESOLVED dbar -0.00779 thr 0.00873 (SD 0.5192% df 4, c 3.2626); own SD 0.5192% > 0.5047%
+      PROSE BETTER dbar -0.00880 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.1241% <= 0.3044%
+      d_s CHAT -0.00772 +0.00007 -0.01587 -0.00486 -0.01055; PROSE -0.01007 -0.00810 -0.01112 -0.00760 -0.00710
+    S020 replication (reported, no rule): s020_raw_g2 - base2, SIA, k 5: NOMINATE
+      labels: own noise check failed, underpowered
+      CHAT  BETTER dbar -0.01258 thr 0.00931 (SD 0.5541% df 4, c 3.2626); own SD 0.5541% > 0.5047%
+      PROSE BETTER dbar -0.00633 thr 0.00362 (SD 0.2102% df 4, t 2.7764); own SD 0.2406% <= 0.3044%
+      d_s CHAT -0.01677 -0.01108 -0.02115 -0.00517 -0.00872; PROSE -0.00896 -0.00624 -0.01009 -0.00187 -0.00446
+    S020 site (reported, no rule): s020_post_g2 - s020_raw_g2, SIA, k 5: REJECT
+      CHAT  WORSE dbar +0.00565 thr 0.00449 (SD 0.3277% df 7, c 2.6918); own SD 0.3606% <= 0.5047%
+      PROSE EQUAL dbar +0.00246 thr 0.00288 (SD 0.1976% df 7, t 2.3646); own SD 0.0638% <= 0.3044%
+      d_s CHAT +0.00501 +0.00613 +0.01232 +0.00162 +0.00317; PROSE +0.00312 +0.00368 +0.00186 +0.00187 +0.00177
+  VERDICTS (B7's family): NOMINATE S013 dwa, S013 hc4, S015, S018 D2, S019 E2, S020 V1, S021 H1 (7); REJECT S012,
+    S016, S018 D1, S020 V2 (4); TIE S011, S014, S017, S020 V3 (4); INCONCLUSIVE S009, S010, S018 D3, S019 E1 (4), each
+    of which extends (B4 (5): "a contrast INCONCLUSIVE at look 1 (after (3)) runs seeds 106-110 for its arm AND its
+    reference"); GUARD-FAIL none. Every other look-1 verdict is final ("Every other look-1 verdict is final").
+    Reported, no rule: S019 replication INCONCLUSIVE, S020 replication NOMINATE, S020 site REJECT.
+  EVERY DECISION THE RULE MADE, in its own words where a choice could be suspected:
+    (1) The re-reads after a failed per-arm check (B4 (3): "A failed check (per metric) re-reads at the LARGER of the
+      new-init SD and the observed SD of the failed check ... labelled "underpowered" as C4 says (a null reads "not
+      resolved")"). Own CHAT check failed: S009, S010, S015, S018 D1, S018 D3, S021 H1 (new init), S019 E1 and S020
+      V2 (SIA), and the reported S019 and S020 replications; own PROSE check failed: S018 D3 and S021 H1. Read at the
+      class SD, four of these verdicts were different before the re-read: S009 and S010 TIE, S018 D3 GUARD-FAIL and
+      S019 E1 NOMINATE; the registered verdict is the re-read one above. No re-read SD was below its class reference
+      (the FLOOR), and no threshold was below the class reference's.
+    (2) After the pooled F(CHAT) failure, every SIA family contrast's F(CHAT) at the largest SD (the pooled 0.4170%
+      at df 26 for 10 of them, its own observed SD for S019 E1 and S020 V2) and its F(PROSE) at the new-init 0.2102%
+      at df 4.
+    (3) Decision 5 (below): F(PROSE) is read at the new-init SD after any failed check, its own or another metric's:
+      for every SIA family contrast and the two reported replications, and for the new-init contrasts whose CHAT
+      check failed (there the class SD is the new-init SD already).
+    (4) No run diverged, so no contrast is UNSTABLE; no BASE seed dropped; no GAP seed in any contrast; every contrast
+      at k 5. No F(PROSE) WORSE comes with a BETTER or EQUAL F(CHAT), so no CCCC-ONLY reading and no GUARD-FAIL.
+    (5) The S018 D2 reference is s018_base7 at g 2 (its pick) and S020 V2's s020_raw at g 2, S019 E1's s019_ac at g 1:
+      the arms' picks, as R.runs_of reads them.
+  OWN RECOMPUTATION. A script of this step's own, written from the record's text (B1, B4 (1) to (5), the SEQUENTIAL
+    RULE, C4, C5, C7) and importing no analyzer module, read every run's bpb.jsonl and batch 1's ten runs and gives the
+    same gate and OWN BASE CHECK t to 1e-9, the same pooled SDs, df 48, df_eff 26.18 and outcome (its own Monte Carlo
+    bound, another numpy seed, 1,000,000 replicates: 1.2268), and for all 22 contrasts the same d_s, dbar, thresholds,
+    df, per-metric labels (CHAT, PROSE, cccc, gutenberg, wikimedia), checks, labels and verdicts, and the same four
+    extending contrasts. The test below builds runs roots holding only the five final readings of the 105 runs look 1
+    reads (15 BASE and 90 arm runs; no IND-only run) and batch 1's ten, and gets analyze2's output above exactly.
+  HOLM (B7) runs once, over the 19 contrasts' final p, so it waits for look 2 ("only once all 19 are final",
+    analyze2): no Holm reading is recorded here. Tier 0 (B8, SEQUENTIAL RULE, TIER 0 UNDER TWO LOOKS) is scored by a
+    post-lock addendum per screen, on models, and is not done here.
+  OWN-SIZE (B7; analyze2's row for each final family verdict): S011, S013 dwa, S013 hc4, S014, S015 and S020 V1
+    "runs"; S012, S016 and S021 H1 "not run: listed to Max"; S017 "this screen is the test"; S019 E2 "PLAN 3d's
+    must-run rule decides; this screen only proposes the form (AC or ACD)"; S020 V2 "V3 decides"; S020 V3 "Q2 EARLIER
+    or Tier 0 BETTER runs it; else listed to Max"; S018's rows take its depth reading, which needs D1 to D3 final (D3
+    extends), with D3's onset and final IND (analyze2_b6).
+  NOT READ HERE: B6's readings (onsets at matched LR, final IND, HD_asst, HD_user) need diag_runner2.py's c6 files on
+    every final checkpoint, which are not in the copies (no checkpoint was copied), so neither B6 nor S018's depth
+    reading, S020's Q2 nor S016's repetition reading is read; the IND-only runs and S021's GAP enter only those.
+  THE FIVE RULE DECISIONS (FREEZE's decisions 4, 5 and 6, round 6's LOW-5, the Monte Carlo entry's CCCC-ONLY LOW).
+    Each was open to Max until the first batch 2 value it affects; he was told (FREEZE: "Max's word on them: NOT
+    OVERRULED") and no amendment overruling any of them is in the record, so each is in force as recorded. Here:
+    decision 4 (the pooled check keeps its registered bound) decided the pooled F(CHAT) FAILURE above; decision 5
+    (the PROSE guard keeps the re-read at the new-init SD after any failed check) set F(PROSE)'s SD in the readings
+    named in (3) above; round 6's LOW-5 (alternative F, re-read PROSE only after its own check fails) is NOT ADOPTED,
+    so decision 5 is the rule read; decision 6 (an UNSTABLE contrast still extends and keeps its place in Holm) and the
+    CCCC-ONLY LOW (after F(PROSE)'s own pooled check fails a reading can be CCCC-ONLY) did not arise: no run diverged,
+    and F(PROSE)'s pooled check passed. No reading under another rule was computed.
+  WHAT FOLLOWS: LOOK 2 (ORDER 3; B4 (5); SEQUENTIAL RULE, WHO RUNS 106-110, LOOK-2 ENVIRONMENT, ARM REPLAYS). ORDER 3:
+    "once a screen's look-1 verdicts are recorded in a dated entry, each INCONCLUSIVE contrast's arm and its reference
+    run seeds 106-110, seed-major (base2_s106, then every extending arm at 106, ...), queued behind the seed sets
+    already queued", and "Before the first look-2 run, the base2_s101 replay and the fingerprint check of LOOK-2
+    ENVIRONMENT (round 2, L5) run first, and before a contrast's first look-2 run, its own ARM REPLAYS". The four
+    contrasts: S009 (s009_qkshare at g 1 against base2), S010 (s010_relu2 at g 2 against base2), S018 D3
+    (s018_smear7 at g 2 against base2) and S019 E1 (s019_acd at g 1 against s019_ac at g 1). S019 E1 is SIA: its
+    look-2 runs queue after the complete-pool check, which this entry records.
+    THE EXTENSION RECORD. experiments/screens/look2_extends.json (screens2_reg.LOOK2_FILE, "committed, written from
+    analyze2's look-1 output"): written by analyze2.py look1 --look2-out above with its "entry" empty, then filled
+    in with this entry's name, "LOOK 1 RESULT (2026-12-10)", as analyze2 says ("a person fills in the dated
+    entry that records this reading, then commits it"). It names the 4 extending contrasts, the 18 picks, ENGINE2 and
+    the replay anchors (each s101 run itself: no GAP or divergence ended an s101 run a replay needs). sha256
+    ffeb438052032c3a6f32fb43ecb530e88d895868a2c5c044645770d8f7ada51e.
+    Run here: screens2.py look2 (--replay 1, its default). It wrote 36 configs and plans2/screens2_look2.txt.
+  PLAN experiments/screens/plans2/screens2_look2.txt (written by screens2.plan2, as the seeds plan was), sha256
+    1ec29af6e70f054d62169665422e6c33432eadd6deee7a7eafa5cc5b27ec8250, 39 lines: the header, the wait line, 36 train
+    lines and the mark. First the 6 replays (LOOK-2 ENVIRONMENT's base2_s101 and the ARM REPLAYS of the four arms and
+    of the one reference that is not base2, s019_ac, each <run>_rp1 at its anchor), then seeds 106 to 110
+    seed-major, each seed's references (base2, s019_ac at g 1) before its arms (S009, S010, S018 smear7, S019 acd at
+    their picks). By kind: 6 replays, 10 reference runs (5 each of base2 and s019_ac) and 20 arm runs. Its first 12
+    and last 3 lines:
+      # SCREENS2 look 2 (LOOK 1 RESULT (2026-12-10)): replays, then seeds 106-110 (ORDER 3)
+        (screens2.py). train = screens check, preflight, train, score   [one line in the file]
+      wait_mark SCREENS2 SCREENS2 SEEDS DONE
+      train base2_s101_rp1
+      train s009_qkshare_g1_s101_rp1
+      train s010_relu2_g2_s101_rp1
+      train s018_smear7_g2_s101_rp1
+      train s019_acd_g1_s101_rp1
+      train s019_ac_g1_s101_rp1
+      train base2_s106
+      train s019_ac_g1_s106
+      train s009_qkshare_g1_s106
+      train s010_relu2_g2_s106
+      ...
+      train s018_smear7_g2_s110
+      train s019_acd_g1_s110
+      mark SCREENS2 LOOK2 DONE
+  Its wait line's mark is on the PC (2026-12-10 01:44:15), so the plan starts when launched; it ends at its own mark,
+    with nothing after it (look 2's readings need their own dated entry). plans2/CURRENT2 = screens2_look2 (edited
+    here; a comment above it names the plan's two marks).
+  NEW CONFIGS: 36, each written by screens2.py look2 and passing check2 as it was written. Each replay differs from
+    the run it replays in name and out_dir only, with "; replay 1 (SCREENS2 LOOK-2 ENVIRONMENT)" on its header; each
+    seed-106-to-110 config from the arm's seed-1 g-check at the same g (base2's from base2_s101) in name, out_dir and
+    seed only. check2 allows a seed of 106 to 110 or a replay only through the committed extension record. Their
+    digest by FIXED's recipe (sha256s in path order, joined, sha256):
+    094a86355498bd2033f02eed71848a7fccfe65a2952d2b06fac435410dac11f3.
+    screens2.py check: 36 ok on the plan's runs; 255 ok over every batch 2 config (FIXED's 59, SELECTION RESULT's 10,
+    EXTENSION 1 RESULT's 150 and these 36), rc 0. New files: 38 (these configs, the plan and the extension record);
+    changed: plans2/CURRENT2, besides this record and its tests. The configs, in path order:
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s101_rp1.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s106.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s107.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s108.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s109.yaml
+      experiments/S009_qk_share8/configs/s009_qkshare_g1_s110.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s101_rp1.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s106.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s107.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s108.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s109.yaml
+      experiments/S010_relu2/configs/s010_relu2_g2_s110.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s101_rp1.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s106.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s107.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s108.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s109.yaml
+      experiments/S018_smear_depth/configs/s018_smear7_g2_s110.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s101_rp1.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s106.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s107.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s108.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s109.yaml
+      experiments/S019_canon_acd/configs/s019_ac_g1_s110.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s101_rp1.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s106.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s107.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s108.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s109.yaml
+      experiments/S019_canon_acd/configs/s019_acd_g1_s110.yaml
+      experiments/screens/configs2/base2_s101_rp1.yaml
+      experiments/screens/configs2/base2_s106.yaml
+      experiments/screens/configs2/base2_s107.yaml
+      experiments/screens/configs2/base2_s108.yaml
+      experiments/screens/configs2/base2_s109.yaml
+      experiments/screens/configs2/base2_s110.yaml
+  HOURS EXPECTED for screens2_look2 (each run: B = 250,019,840 slots over the median tok/s of its stem's five look-1
+    runs, plus their mean lock time beyond training; a replay is its run again): about 13.11 h of lock time, 2.19 h
+    for the 6 replays and 2.19 h per seed (s019_acd at 0.555 h a run the longest). Planning figures only; NO CAP, so
+    nothing is cut for them.
+  AFTER ITS MARK (the rules, nothing decided here): analyze2.py look2 reads each extending contrast at k 10 after its
+    replays, each read by B1's bar at k 1 against its anchor, with one fingerprint per pair (a reference rerun
+    <ref>_rr<n> by screens2.py rerun when a pair's fingerprints differ); 9 of 10 d_s on one side at c2; its reading
+    is final, recorded in its own dated entry; then Holm over the 19 (B7). A replay outside the bar is a FLAG for its
+    contrast until a dated entry resolves it.
+  THE SECOND EXTENSION-1 VERIFIER'S NOTES (its report on cd660b6, CONFIRMED with 2 notes):
+    Note 1 ("every total above were computed over those 60" is broader than it should be): agreed, and the totals
+    stand. The 60-run mean, 0.033 h, enters only the 15 BASE runs' 4.98 h and, through them, the 79.50 h and 15.90 h
+    per seed set; the arm runs' 46.22 h, the IND-only runs' 28.30 h and S021's 24.68 h use each run's own seed-1 run's
+    lock time beyond training, as HOURS EXPECTED says ("plus that run's lock time beyond training"). The measured
+    figures above stand beside them.
+    Note 2 (the RUNS line records a run on the text before that line was written): agreed. A run cannot include the
+    line that reports it; the RUNS and FINAL lines below record runs on the text before each was written, and the
+    independent check after this entry is the run on the committed text.
+  NOT DONE BY THIS ENTRY: no comparison the record does not register (no Holm reading, no ranking of screens, no
+    pooled number beyond the registered pooled check, no reading under another rule); no B6 reading, no Tier 0, no
+    OWN-SIZE test run; E2's "After E3" label is not read. Nothing is launched, bundled, pushed or marked: the next
+    launch is the parent session's, after an independent check of this entry.
+  TESTS  test_screens2_kit3.py's test_look1_result pins this entry (the recorded facts in tests/s2look1_record.py,
+    the hours table, the readings' lines, the look-2 plan and its hours recomputed by tests/s2look1_lib.py, look 1
+    through analyze2.look1 on a fixture of the readings it reads, the extension record, the plan line by line, the 36
+    configs by name and by their rules, CURRENT2, the counts, times and launch facts); added_after_fixed and
+    later_plans now read this entry's lists too, so test_fixed_entry holds every config beyond the 59 to the entry
+    that lists it, test_selection_result and test_extension1_result hold their own configs and plans by name with
+    this entry's files the only others, and post_mark_ok allows the extension record as an ADDED path only while this
+    entry names it; new mutants in tests/mutants_screens2n.py (list N), read by mutation_screens2.py after list M.
+  RUNS  Each run alone under its lock, 2026-12-10 02:38 to 04:44 EST, on an export of dbbd078 and a scratch clone of
+    it, each with this step's 47 changed and new paths copied in. First, in the clone at dbbd078 before the copy, two
+    tests FAILED there already: test_launch_amendment_diff_in_git (the paths main gained after cd660b6, Track K's
+    experiments/K and the RC-12 lock's LOCK_COMMIT, README.md, rc12/, oodh/, prereg/ and two research and docs
+    files, are not among post_mark_ok's paths) and test_diag_queue.py's test_with_the_real_runner_on_a_fixture_tree
+    (it needs 40 GB free; df read 21Gi). Neither is this step's to change: the first pin is not loosened here, and
+    the parent session decides it. df read 21Gi before the screens suite. The screens suite in the clone: 1,313
+    passed, 5 skipped (batch 1 tests that need a PC copy or name a plan that is not current), 2 failed (those two).
+    The 17 batch 2 files on the export: 217 passed, 7 skipped (the three git tests, test_s2cuda_kit.py's four).
+    test_screens2_kit3.py: 28 passed and 1 failed (the git test above) in the clone; 26 passed and 3 skipped (the
+    git tests) on the export. Batch 1's anchors: 1,074 mutants, 0 bad. Batch 2's anchors with list N: 731 + seq 22,
+    0 bad, after 7 of lists L's and M's anchors were retargeted first (two occurred twice, in EXTENSION 1 RESULT and
+    in this entry, and now name EXTENSION 1 RESULT's text only; three CURRENT2 anchors and two added_after_fixed
+    lines had changed), each still aimed at the pin it was written for. List N: 84 of 85 killed on the first run;
+    n_x_rec_value1 survived (a last-digit change of a recorded float parsed to the same double), now a change of the
+    value. Each list N mutant applied alone (04:25 to 04:44) failed on its own assertion but n_x_reread, which met
+    the line width first; it now keeps the width. The earlier lists' mutants that target a file this step changed or
+    added or name test_screens2_kit3.py: 443 of 443 killed. No sleep in any run's window. Not run: the whole
+    mutation_screens2.py sweep (no file the analyzer, planner, check2, queue, gate or harness executes changed), the
+    harness suite and its mutation_check.py (harness/ unchanged).
+  FINAL  2026-12-10 04:46 to 05:27 EST, on the text with the RUNS block: test_screens2_kit3.py 28 passed and 1 failed
+    (the git test above) in the clone, 26 passed and 3 skipped on the export; batch 1's anchors 1,074, 0 bad; batch
+    2's 731 + seq 22, 0 bad; list N 85 of 85 killed; n_x_reread and n_x_rec_value1 applied alone each failed on its
+    own assertion; the earlier lists' 443 of 443 killed; no sleep in any run's window.

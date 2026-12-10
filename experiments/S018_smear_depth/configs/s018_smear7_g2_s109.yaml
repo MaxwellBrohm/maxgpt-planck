@@ -1,0 +1,7 @@
+# SCREENS2 S018 arm smear7, g 2 x LR5, seed 109: look 2 (SEQUENTIAL RULE) (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s018_smear7_g2_s109
+out_dir: ../../../planck_root/runs/SCREENS2/s018_smear7_g2_s109
+seed: 109
+optim: {lr: 0.006, embed_lr: 0.006, scalar_lr: 0.006}
+model: {n_layers: 7, smear_key: true}

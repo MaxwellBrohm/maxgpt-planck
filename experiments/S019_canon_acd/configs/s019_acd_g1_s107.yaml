@@ -1,0 +1,8 @@
+# SCREENS2 S019 arm acd, g 1 x LR5, seed 107: look 2 (SEQUENTIAL RULE) (screens2.py)
+extends: ../../screens/configs/screens_base.yaml
+name: s019_acd_g1_s107
+out_dir: ../../../planck_root/runs/SCREENS2/s019_acd_g1_s107
+seed: 107
+optim: {lr: 0.003, embed_lr: 0.003, scalar_lr: 0.003}
+train: {micro_batch: 8, grad_accum: 2}
+model: {canon: ACD, canon_kernel: 4}

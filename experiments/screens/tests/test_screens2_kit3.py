@@ -660,9 +660,9 @@ def listed_by(title: str) -> list[str]:
 
 def added_after_fixed() -> list[str]:
     """The configs the dated entries after FIXED add, as each lists them (SELECTION RESULT (2026-12-06): its 10
-    extension configs; EXTENSION 1 RESULT (2026-12-06): its 150 seed-set configs). A config listed twice is in it
-    twice, so it cannot match the tree."""
-    return sorted(listed_by(SEL) + listed_by(EXT1))
+    extension configs; EXTENSION 1 RESULT (2026-12-06): its 150 seed-set configs; LOOK 1 RESULT (2026-12-10): its 36
+    look-2 configs). A config listed twice is in it twice, so it cannot match the tree."""
+    return sorted(listed_by(SEL) + listed_by(EXT1) + listed_by(LOOK1))
 
 
 def test_freeze_entry():
@@ -755,10 +755,13 @@ def test_fixed_entry():
     assert len(files) == 59 and all(os.path.isfile(os.path.join(K.ROOT, p)) for p in files)
     every = sorted(os.path.relpath(p, K.ROOT) for p in L2.all_configs2())
     assert every == sorted(files + added_after_fixed()) and not set(files) & set(added_after_fixed())
-    # FIXED's recipe reads base2_s10?.yaml only in configs2: the own-BASE seed configs a later entry adds are the
-    # only files of the tree outside it
+    # FIXED's recipe reads base2_s10?.yaml only in configs2: the own-BASE seed configs a later entry adds, and the
+    # look-2 configs LOOK 1 RESULT lists, are the only files of the tree outside it
     assert set(configs_by_recipe()) <= set(every) and all(re.fullmatch(
-        r"experiments/screens/configs2/base2(m8|v8)_s10[1-5]\.yaml", p) for p in set(every) - set(configs_by_recipe()))
+        r"experiments/screens/configs2/base2(m8|v8)_s10[1-5]\.yaml", p) or p in listed_by(LOOK1)
+        for p in set(every) - set(configs_by_recipe()))
+    # LOOK 1 RESULT's base2_s106 to base2_s109 match the recipe's glob; they are that entry's, never FIXED's
+    assert {p for p in configs_by_recipe() if "/configs2/base2_s" in p} - set(files) <= set(listed_by(LOOK1))
     assert f"Configs: {len(files)} (base2_s101 to base2_s105 and 18 arms x 3 g-checks)" in sec
     assert f"their digest {digest}, by this recipe" in sec
     import glob
@@ -1259,14 +1262,32 @@ POST_MARK_CONFIG = re.compile(r"^experiments/(screens/configs2|S0(09|1\d|2[01])_
 
 
 EXT1 = "EXTENSION 1 RESULT (2026-12-06 "
+LOOK1 = "LOOK 1 RESULT (2026-12-10 "
+LOOK2_REC = "experiments/screens/look2_extends.json"
+
+
+def plans_of(title: str) -> list[str]:
+    """The plans2 plans one dated entry adds, by name, or [] before that entry."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    if "\n" + title not in txt:
+        return []
+    return re.findall(r"^  PLAN experiments/screens/plans2/(\w+)\.txt \(written by", entry_at(title), re.M)
 
 
 def later_plans() -> list[str]:
-    """The plans2 plans the entries after SELECTION RESULT add, in order (EXTENSION 1 RESULT: screens2_seeds)."""
+    """The plans2 plans the entries after SELECTION RESULT add, in order (EXTENSION 1 RESULT: screens2_seeds; LOOK 1
+    RESULT: screens2_look2)."""
     txt = open(K.SCREENS2, encoding="utf-8").read()
     if "\n" + EXT1 not in txt:
         return []
-    return re.findall(r"^  PLAN experiments/screens/plans2/(\w+)\.txt \(written by", entry_at(EXT1), re.M)
+    return re.findall(r"^  PLAN experiments/screens/plans2/(\w+)\.txt \(written by", entry_at(EXT1), re.M) + \
+        plans_of(LOOK1)
+
+
+def look2_rec_listed() -> bool:
+    """LOOK 1 RESULT names the extension record it adds (screens2_reg.LOOK2_FILE) with its sha256."""
+    return "\n" + LOOK1 in open(K.SCREENS2, encoding="utf-8").read() and \
+        "THE EXTENSION RECORD. " + LOOK2_REC + " (screens2_reg.LOOK2_FILE" in " ".join(entry_at(LOOK1).split())
 
 
 def mark_commit() -> str:
@@ -1293,6 +1314,8 @@ def post_mark_ok(status: str, path: str, *rest) -> bool:
         return False
     if path == PRE_MARK_PATHS[0] or path.startswith(PRE_MARK_PATHS[1]):
         return True
+    if status == "A" and path == LOOK2_REC:
+        return look2_rec_listed()
     if status == "A":
         return bool(POST_MARK_CONFIG.match(path)) or re.fullmatch(r"experiments/screens/plans2/\w+\.txt", path) is not None
     return status == "M" and path == "experiments/screens/plans2/CURRENT2"
@@ -1489,7 +1512,7 @@ def test_selection_result(tmp_path):
         assert all(abs(mine[x] - v) < 1e-12 for x, v in L.lrs(*P["lr5"], g).items())
         assert open(p).readline() == f"# SCREENS2 {sid} arm {a}, g {L.num(g)} x LR5, seed 1 (screens2.py)\n"
     assert "screens2.py check: 10 ok on the plan's runs; 69 ok over every batch 2 config (the 59 of FIXED and these " \
-           "10), rc 0." in sec and len(L2.all_configs2()) == 69 + len(listed_by(EXT1))
+           "10), rc 0." in sec and len(L2.all_configs2()) == 69 + len(listed_by(EXT1)) + len(listed_by(LOOK1))
     assert "New files: 11 (the 10 configs and the plan); changed: plans2/CURRENT2" in sec
     # the expected hours
     eh = SL.ext_hours(pk)
@@ -1711,11 +1734,12 @@ def test_extension1_result(tmp_path):
            if x.strip() and not x.startswith("#")]
     com = " ".join(x[2:].strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
                    if x.startswith("#"))
-    assert cur == [XL.SEEDS_PLAN] == later_plans() and (f"{XL.SEEDS_PLAN} (ORDER 2's seed sets, seed-major, 101 to "
-                                                        "105, SCREENS2.txt EXTENSION 1 RESULT") in com
+    assert later_plans() == [XL.SEEDS_PLAN] + plans_of(LOOK1) and cur == later_plans()[-1:]
+    assert (f"{XL.SEEDS_PLAN} (ORDER 2's seed sets, seed-major, 101 to 105, SCREENS2.txt EXTENSION 1 RESULT") in com
     assert f"waits for {plan[1].split(' ', 2)[2].replace(' ', '_')} and stops at {XL.SEEDS_MARK.replace(' ', '_')}" in com
-    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == ["CURRENT2", SL.EXT_PLAN + ".txt",
-                                                                    XL.SEEDS_PLAN + ".txt", "screens2_select.txt"]
+    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == sorted(["CURRENT2", SL.EXT_PLAN + ".txt",
+                                                                           XL.SEEDS_PLAN + ".txt", "screens2_select.txt"]
+                                                                          + [x + ".txt" for x in plans_of(LOOK1)])
     # the configs: each plan run has one config; FIXED's base2_s10x, the rest new and listed here, each by its rule
     listed = listed_by(EXT1)
     rel = {r: os.path.relpath(L2.find2(r)[0], K.ROOT) for r in runs if len(L2.find2(r)) == 1}
@@ -1747,9 +1771,10 @@ def test_extension1_result(tmp_path):
     digest = hashlib.sha256("".join(hashlib.sha256(open(os.path.join(K.ROOT, p), "rb").read()).hexdigest()
                                     for p in listed).encode("ascii")).hexdigest()
     assert f"by FIXED's recipe (sha256s in path order, joined, sha256): {digest}." in sec
-    assert (f"screens2.py check: {len(runs)} ok on the plan's runs; {len(L2.all_configs2())} ok over every batch 2 "
+    n_then = len(L2.all_configs2()) - len(listed_by(LOOK1))      # the configs the tree held at this entry
+    assert (f"screens2.py check: {len(runs)} ok on the plan's runs; {n_then} ok over every batch 2 "
             f"config (FIXED's 59, SELECTION RESULT's 10 and these {len(listed)}), rc 0.") in sec
-    assert len(L2.all_configs2()) == 59 + 10 + 150 == 219
+    assert n_then == 59 + 10 + 150 == 219
     assert (f"New files: {len(listed) + 1} (these configs and the plan); changed: plans2/CURRENT2, besides this record "
             "and its tests.") in sec
     # the expected hours
@@ -1806,3 +1831,265 @@ def test_extension1_result(tmp_path):
               "this entry.", "None is C3's pick, its 1% PROSE guard or its tie rule, so no reading or pick above "
               "depends on them.", "nothing launched, queued, marked or pushed)"):
         assert sec.count(d) == 1, d
+
+
+PRE_LOOK1_SHA = "6534376fbb5a7ac1e74f46bd1b482fd469ab6840418258cbeccd594276ef790e"     # SCREENS2.txt at dbbd078
+LOOK1_N = "cd660b6401f67af6060ed6afa5b0b5f0de528b19"     # EXTENSION 1 RESULT's commit with its correction, launched
+
+
+def test_look1_result(tmp_path):
+    """LOOK 1 RESULT (2026-12-10): the file before it is the file at dbbd078 (append-only); the launch facts of the
+    parent's checks; the queue's lines, events, counts and marks from the recorded facts (s2look1_record.py); the
+    hours table beside EXTENSION 1 RESULT's expected hours; look 1 through analyze2.look1 on a fixture of the five
+    final readings of the 105 runs it reads and batch 1's ten (B1's gate, S021's OWN BASE CHECK, the pooled SIA check,
+    every contrast's readings, verdict and labels as the entry prints them); the extending contrasts and the
+    extension record as analyze2 writes it; the look-2 plan line by line as screens2.py look2 must write it; its 36
+    configs by name and by their rules; CURRENT2 and the plans2 files; the hours expected; the five rule decisions in
+    force; what the entry does not do."""
+    import analyze2
+    import s2ext1_lib as XL
+    import s2look1_lib as LL
+    import s2look1_record as REC3
+    import screens2_reg as R
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + LOOK1)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_LOOK1_SHA
+    raw = entry_at(LOOK1)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(LOOK1) + r"(\d\d:\d\d) EST, Claude; ORDER 2's seed sets read by B4 \(5\)'s SEQUENTIAL "
+                 r"RULE at look 1, with B1's REPLAY GATE, S021's OWN BASE CHECK, B4 \(3\)'s checks and B7, recorded "
+                 r"before any look-2 run; Mac CPU, no GPU, no model;", sec)
+    assert m and REC3.MARK[11:16] < m[1] <= "23:59" and m[1] == raw.split(" EST", 1)[0][-5:]
+    assert sec.count("nothing launched, queued, marked or pushed)") == 1
+    # the launch, as the parent's checks file gives it
+    plan_s_p = os.path.join(L.HERE, "plans2", XL.SEEDS_PLAN + ".txt")
+    n = re.search(r"N = ([0-9a-f]{40}), EXTENSION 1 RESULT's commit with its correction; S = the mark commit\):", sec)
+    assert n and n[1] == LOOK1_N and sec.count(LOOK1_N) == 2
+    assert REC3.START == (f"2026-12-06 19:44:52 queue start: exp SCREENS2, plan {XL.SEEDS_PLAN}.txt (sha256 "
+                          f"{hashlib.sha256(open(plan_s_p, 'rb').read()).hexdigest()[:16]}), code commit {LOOK1_N}")
+    assert REC3.SEEN == "2026-12-06 19:44:52 seen SCREENS2: SCREENS2 EXTENSION 1 DONE"
+    for d in ("Origin's main read 0483e135336895e3a833b261eb12a32d955655d2 before the push, an ancestor of N; the push "
+              "at 19:44:37 EST was a fast-forward, and origin's main read N after it.",
+              "git diff --name-status S N printed 173 paths, 168 ADDED and 5 MODIFIED: ADDED the 160 configs of "
+              "SELECTION RESULT and EXTENSION 1 RESULT,", "No .py or .sh under experiments/screens outside tests/ "
+              "changed since S.", f"at N: {TREES['harness']}, {TREES['data_prep']}, {TREES['tokenizer']}, "
+              f"{TREES['corpus']} (FIXED's). CURRENT2 at N: {XL.SEEDS_PLAN}.",
+              "its sha256 cdd2a46d06460160c3eefb6082cc367c954f58e708aecc5e76fde05295a5f2fe, equal on both machines.",
+              "(iv) The PC before the launch (19:44:43 EST): no qcode clone named by N's first 12 hex digits;",
+              "the queue log's last line \"2026-12-06 14:57:22 plan finished: screens2_ext1.txt\"",
+              "(v) The launch at 19:44:48 EST.", "\"code N in qcode/cd660b6401f6, plan screens2_seeds\"",
+              "the first train line came at 19:44:56, and at 19:45:15 base2_s101 was training (step 110)."):
+        assert sec.count(d) == 1, d
+    assert LOOK1_N[:12] == "cd660b6401f6" and len(listed_by(SEL)) + len(listed_by(EXT1)) == 160
+    # the copies and the queue, from the recorded facts
+    runs = [x for x, _ in REC3.RUNS]
+    holds = [h for _, hs in REC3.RUNS for h in hs]
+    picks = {k: float(v) for k, v in R.load_look2()["picks"].items()}
+    assert runs == XL.seeds_runs(picks) and len(runs) == len(set(runs)) == 155 and len(holds) == 157
+    two = [x for x, hs in REC3.RUNS if len(hs) > 1]
+    assert two == ["s021_path_g1_s101", "s016_mos_g1_s104"]
+    ws = LL.waits()
+    assert (ws.count(0.0), ws.count(1.0), len(ws)) == (151, 6, 157)
+    assert ("151 \"gpu.lock held\" lines came in the same second as their \"waiting for gpu.lock\", 6 one second after, "
+            "so no run waited for the lock.") in sec
+    gaps = [x for x, (t, o) in REC3.STATUS.items() if o == "gap"]
+    assert gaps == ["s021_path_g1_s101"] and sum(o == "done and scored" for t, o in REC3.STATUS.values()) == 154
+    assert "154 \"done and scored\" and one \"gap\", s021_path_g1_s101 (2026-12-07T12:17:18)." in sec
+    assert REC3.STATUS["s021_path_g1_s101"][0] == "2026-12-07T12:17:18"
+    for e in REC3.EVENTS:
+        assert e[20:].split(" (a power cut")[0] in sec and e[11:16] in sec, e
+    assert sum("boot resume" in e for e in REC3.EVENTS) == 3 and sum(" GAP " in e for e in REC3.EVENTS) == 1
+    assert REC3.MARK == "2026-12-10 01:44:15 MARK SCREENS2 SEEDS DONE"
+    assert REC3.FINISH == "2026-12-10 01:44:15 plan finished: screens2_seeds.txt"
+    wall = (LL.ts(REC3.MARK[5:19]) - LL.ts(REC3.START[5:19])).total_seconds() / 3600
+    assert f"\"2026-12-10 01:44:15 MARK SCREENS2 SEEDS DONE\" and \"2026-12-10 01:44:15 plan finished: " \
+           f"screens2_seeds.txt\", {wall:.3f} h of wall clock from the queue start." in sec
+    for d in ("2,640 files, no checkpoint.", "2,640 OK, and the tar's sha256 "
+              "3f458d70392491e11f97c8a002fcf250e616fd6b58c46f13d0a2861bdc22146d, the PC's.",
+              "Against EXTENSION 1 RESULT's copy (775 files): none missing; 773 byte-equal;",
+              "(their first 457 and 64 lines are the earlier copies byte for byte); 1,865 new (the 155 runs' 1,860 "
+              "files, four code lists, the new mark).", "(sha256 f99de7eca737b3c182768d7120370c35102516073a31d41a5adddf0c103292e9), "
+              "and their 935 sha256s equal the files of N,",
+              "robust_runs.tar sha256 c75d544189a8801e6b994761304bad6a534637f15d299961c7ad6c84a97f316d",
+              "The log's 1,275 new lines (458 to 1,732):", "172 skip lines", "157 \"waiting for gpu.lock\", \"gpu.lock "
+              "held\" and train lines (155 runs, two of them twice); 154 \"done <run> rc 0\" lines and 462 score lines",
+              "status.jsonl: 155 new lines (65 to 219)"):
+        assert sec.count(d) == 1, d
+    assert 457 + 1275 == 1732 and 64 + 155 == 219 and 154 * 3 == 462 and 1860 + 4 + 1 == 1865 and 775 - 2 == 773
+    assert 154 * 12 + 11 + 1 == 1860 and 775 + 1865 == 2640
+    # batch 1's ten runs: seven committed copies equal the recorded readings
+    for rel, name in [(f"experiments/{d}/out/base_s{s}", f"base_s{s}") for d in ("S001_attn_gate", "S007_smeared_key")
+                      for s in (101, 102)] + [(f"experiments/screens/base_out/base_s{s}", f"base_s{s}")
+                                              for s in (103, 104, 105)] + \
+            [(f"experiments/S005_forget_gate/out/s005_base_s{s}", f"s005_base_s{s}") for s in (101, 102)]:
+        got = {}
+        for ln in open(os.path.join(K.ROOT, rel, "bpb.jsonl"), encoding="utf-8"):
+            r = json.loads(ln)
+            if r["ckpt"].startswith("final_") and r["split"] == "all" and r["set"] in LL.SETS:
+                got[r["set"]] = r["bpb"]
+        assert tuple(got[x] for x in LL.SETS) == REC3.VALUES1[name], rel
+    assert sorted(REC3.VALUES1) == sorted([f"base_s{s}" for s in range(101, 106)] +
+                                          [f"s005_base_s{s}" for s in range(101, 106)])
+    # the hours
+    hs, ex = LL.hours(), LL.expected()
+    assert list(ex) == runs and list(hs) == runs
+    body = raw.split("* a run a cut hit):\n", 1)[1].split("\n  Total ", 1)[0].splitlines()
+    assert body == LL.hours_lines(ex)
+    lock, trn = sum(h[0] for h in hs.values()), sum(h[1] for h in hs.values())
+    kind = {x: "base" if x.startswith("base2") else "ind" if ("_g1_" in x and picks[next(
+        k for k in picks if x.startswith(k.split(".")[0].lower() + "_" + k.split(".")[1] + "_g"))] != 1.0) else "arm"
+        for x in runs}
+    tot = {k: (sum(hs[x][0] for x in runs if kind[x] == k), sum(ex[x] for x in runs if kind[x] == k))
+           for k in ("base", "arm", "ind")}
+    s21 = (sum(hs[x][0] for x in runs if x.startswith("s021")), sum(ex[x] for x in runs if x.startswith("s021")))
+    assert [sum(kind[x] == k for x in runs) for k in ("base", "arm", "ind")] == [15, 90, 50]
+    assert (f"Total {lock:.3f} GPU hours held for the 155 runs ({trn:.3f} h training, {lock - trn:.3f} h scoring and "
+            f"gaps; lower bounds for the two runs a cut hit) against {sum(ex.values()):.3f} h expected: BASE runs "
+            f"{tot['base'][0]:.2f} h ({tot['base'][1]:.2f} h expected), arm runs at the picks {tot['arm'][0]:.2f} h "
+            f"({tot['arm'][1]:.2f} h), IND-only runs {tot['ind'][0]:.2f} h ({tot['ind'][1]:.2f} h; the GAP run's "
+            f"{hs['s021_path_g1_s101'][0]:.3f} h against {ex['s021_path_g1_s101']:.3f} h for a whole run); S021's "
+            f"{s21[0]:.2f} h ({s21[1]:.2f} h).") in sec
+    # look 1 through the registered tool on a fixture of the readings it reads
+    root, root1 = LL.fixture(str(tmp_path / "r"), str(tmp_path / "r1"))
+    pk = analyze2.decided(analyze2.picks(XL.fixture(str(tmp_path / "p"))))
+    assert pk == picks
+    read = set(REC3.VALUES)
+    assert read == {x for x in runs if kind[x] != "ind"} and len(read) == 105
+    out = LL.look1(root, root1, pk)
+    assert out["waiting"] == {} and not out.get("flag") and len(out["contrasts"]) == 22
+    assert list(out["contrasts"]) == list(R.CONTRASTS) + list(R.REPORTED)
+    gl = raw.split("= 4.303): inside, no FLAG.\n", 1)[1].splitlines()[:2]
+    assert gl == LL.gate_lines(out["replay_gate"]) and not out["replay_gate"]["flag"]
+    ob = out["own_base_checks"]["S021 H1"]
+    assert ob["applies"] and not ob["flag"] and ob["gate"]["seeds"] == [101, 102, 103, 104, 105]
+    ol = raw.split("no rule (B1).\n", 1)[1].splitlines()[:2]
+    assert ol == LL.gate_lines(ob["gate"])
+    pc = out["pooled_sia_check"]
+    assert pc["left_out"] == [] and pc["bound"]["contrasts"] == R.SIA_POOL and pc["bound"]["df"] == 48
+    ch, pr = pc["outcome"]["CHAT"], pc["outcome"]["PROSE"]
+    assert not ch["ok"] and pr["ok"] and ch["df_eff"] == 26 == int(pc["bound"]["df_eff"])
+    assert (f"(numpy seed {pc['bound']['numpy_seed']}, {pc['bound']['reps']:,} replicates): {pc['bound']['bound']:.4f}; "
+            f"df_eff {pc['bound']['df_eff']:.2f}, used as {ch['df_eff']}. F(CHAT): pooled SD {100 * ch['sd_rel']:.4f}% "
+            f"against the limit {ch['bound']:.4f} x u x SD_d = {100 * ch['limit_rel']:.4f}%: FAILED. F(PROSE): "
+            f"{100 * pr['sd_rel']:.4f}% against {100 * pr['limit_rel']:.4f}%: passed.") in sec
+    body = raw.split("never pooled or extended):\n", 1)[1].split("\n  VERDICTS (B7's family):", 1)[0].splitlines()
+    assert body == LL.contrast_lines(out)
+    fam = {c: r for c, r in out["contrasts"].items() if r["family"]}
+    by = {v: [c for c, r in fam.items() if r["verdict"] == v] for v in ("NOMINATE", "REJECT", "TIE", "INCONCLUSIVE")}
+    assert by == {"NOMINATE": ["S013 dwa", "S013 hc4", "S015", "S018 D2", "S019 E2", "S020 V1", "S021 H1"],
+                  "REJECT": ["S012", "S016", "S018 D1", "S020 V2"], "TIE": ["S011", "S014", "S017", "S020 V3"],
+                  "INCONCLUSIVE": ["S009", "S010", "S018 D3", "S019 E1"]} and sum(map(len, by.values())) == 19
+    assert ("VERDICTS (B7's family): NOMINATE S013 dwa, S013 hc4, S015, S018 D2, S019 E2, S020 V1, S021 H1 (7); REJECT "
+            "S012, S016, S018 D1, S020 V2 (4); TIE S011, S014, S017, S020 V3 (4); INCONCLUSIVE S009, S010, S018 D3, "
+            "S019 E1 (4), each of which extends") in sec and "GUARD-FAIL none." in sec
+    assert out["extends"] == by["INCONCLUSIVE"] and all(not r["gap_seeds"] for r in out["contrasts"].values())
+    rep = {c: r["verdict"] for c, r in out["contrasts"].items() if not r["family"]}
+    assert ("Reported, no rule: S019 replication " + rep["S019 replication"] + ", S020 replication "
+            + rep["S020 replication"] + ", S020 site " + rep["S020 site"] + ".") in sec
+    rr = {c: r["reread_from"] for c, r in fam.items() if r.get("reread_from") not in (None, r["verdict"])}
+    assert rr == {"S009": "TIE", "S010": "TIE", "S018 D3": "GUARD-FAIL", "S019 E1": "NOMINATE"}
+    assert ("Read at the class SD, four of these verdicts were different before the re-read: S009 and S010 TIE, "
+            "S018 D3 GUARD-FAIL and S019 E1 NOMINATE; the registered verdict is the re-read one above.") in sec
+    own_ch = [c for c, r in out["contrasts"].items() if not r["noise_check"]["CHAT"]["ok"]]
+    own_pr = [c for c, r in out["contrasts"].items() if not r["noise_check"]["PROSE"]["ok"]]
+    assert own_ch == ["S009", "S010", "S015", "S018 D1", "S018 D3", "S019 E1", "S020 V2", "S021 H1",
+                      "S019 replication", "S020 replication"] and own_pr == ["S018 D3", "S021 H1"]
+    worse_pr = [c for c, r in out["contrasts"].items() if r["readings"]["PROSE"]["label"] == "WORSE"]
+    assert all(out["contrasts"][c]["readings"]["CHAT"]["label"] == "WORSE" for c in worse_pr)
+    assert all(r["readings"]["PROSE"]["df"] == 4 and abs(r["readings"]["PROSE"]["sd_rel"] - 0.002101849956814214) < 1e-15
+               for c, r in out["contrasts"].items() if r["labels"] and c not in own_pr)
+    osz = {c: r.get("own_size") for c, r in fam.items() if r.get("final")}
+    for c, w in osz.items():
+        if w:
+            assert f"\"{w}\"" in sec, (c, w)
+    # the extension record: what analyze2 --look2-out writes, its entry filled in with this entry's name
+    lk = json.load(open(os.path.join(K.ROOT, LOOK2_REC), encoding="utf-8"))
+    assert lk == {"extends": out["extends"], "picks": out["picks"], "engine2": out["engine2"],
+                  "replay_anchors": out["replay_anchors"], "entry": LL.ENTRY}
+    assert open(os.path.join(K.ROOT, LOOK2_REC), encoding="utf-8").read() == json.dumps(lk, indent=1, sort_keys=True) + "\n"
+    assert LL.ENTRY == LOOK1[:-1] + ")" and R.load_look2() == lk and look2_rec_listed()
+    assert post_mark_ok("A", LOOK2_REC) and not post_mark_ok("M", LOOK2_REC)
+    assert not post_mark_ok("A", "experiments/screens/look2_other.json")
+    assert all(k == v for k, v in lk["replay_anchors"].items())
+    assert (f"sha256 {hashlib.sha256(open(os.path.join(K.ROOT, LOOK2_REC), 'rb').read()).hexdigest()}.") in sec
+    # the plan
+    plan_p = os.path.join(L.HERE, "plans2", LL.LOOK2_PLAN + ".txt")
+    plan = open(plan_p, encoding="utf-8").read().splitlines()
+    pr_ = LL.plan_runs(lk)
+    assert plan == [f"# SCREENS2 look 2 ({LL.ENTRY}): replays, then seeds 106-110 (ORDER 3) (screens2.py). train = "
+                    "screens check, preflight, train, score", "wait_mark SCREENS2 " + REC3.MARK[25:]] + \
+        [f"train {x}" for x in pr_] + [f"mark {LL.LOOK2_MARK}"]
+    assert plan[1] == "wait_mark SCREENS2 SCREENS2 SEEDS DONE" and len(pr_) == len(set(pr_)) == 36
+    reps = [x for x in pr_ if "_rp" in x]
+    assert reps == ["base2_s101_rp1", "s009_qkshare_g1_s101_rp1", "s010_relu2_g2_s101_rp1", "s018_smear7_g2_s101_rp1",
+                    "s019_acd_g1_s101_rp1", "s019_ac_g1_s101_rp1"] and pr_[:6] == reps
+    l2 = pr_[6:]
+    assert [int(x.rsplit("_s", 1)[1]) for x in l2] == sorted(int(x.rsplit("_s", 1)[1]) for x in l2)
+    assert sum(x.startswith(("base2_", "s019_ac_")) for x in l2) == 10 and len(l2) == 30
+    assert (f"sha256 {hashlib.sha256(open(plan_p, 'rb').read()).hexdigest()}, {len(plan)} lines: the header, the wait "
+            f"line, {len(pr_)} train lines and the mark.") in sec
+    body = raw.split("and last 3 lines:\n", 1)[1].split("\n  Its wait line", 1)[0].splitlines()
+    assert [x.strip() for x in body] == [plan[0][:plan[0].index(" (screens2.py)")], "(screens2.py). train = screens "
+                                         "check, preflight, train, score   [one line in the file]"] + plan[1:12] + \
+        ["..."] + plan[-3:]
+    assert "Its wait line's mark is on the PC (2026-12-10 01:44:15)" in sec
+    cur = [x.strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+           if x.strip() and not x.startswith("#")]
+    com = " ".join(x[2:].strip() for x in open(os.path.join(L.HERE, "plans2", "CURRENT2"), encoding="utf-8")
+                   if x.startswith("#"))
+    assert cur == [LL.LOOK2_PLAN] == plans_of(LOOK1) == later_plans()[-1:]
+    assert (f"{LL.LOOK2_PLAN} (ORDER 3's look 2, SCREENS2.txt LOOK 1 RESULT: the replays of LOOK-2 ENVIRONMENT and "
+            "ARM REPLAYS, then seeds 106-110, seed-major, for the four contrasts look 1 extended) waits for "
+            "SCREENS2_SEEDS_DONE and stops at SCREENS2_LOOK2_DONE") in com
+    assert sorted(os.listdir(os.path.join(L.HERE, "plans2"))) == sorted(
+        ["CURRENT2", "screens2_select.txt", "screens2_ext1.txt", XL.SEEDS_PLAN + ".txt", LL.LOOK2_PLAN + ".txt"])
+    # the configs: each plan run has one config, listed here, each by its rule
+    listed = listed_by(LOOK1)
+    rel = {x: os.path.relpath(L2.find2(x)[0], K.ROOT) for x in pr_ if len(L2.find2(x)) == 1}
+    assert len(rel) == len(pr_) and listed == sorted(rel.values()) and len(listed) == 36
+    assert not set(listed) & (set(listed_by(SEL)) | set(listed_by(EXT1)) | set(configs59()))
+    for x in pr_:
+        path = os.path.join(K.ROOT, rel[x])
+        assert L2.check2(path, P) == [], x
+        mine = L.flat(L.resolve(path))
+        assert mine["name"] == x
+        first = open(path).readline()
+        if "_rp" in x:
+            src = x.rsplit("_rp", 1)[0]
+            assert L.diff(mine, L.flat(L.resolve(L2.find2(src)[0]))) == {"name", "out_dir"}, x
+            assert first == open(L2.find2(src)[0]).readline()[:-1] + "; replay 1 (SCREENS2 LOOK-2 ENVIRONMENT)\n"
+            continue
+        seed = int(x.rsplit("_s", 1)[1])
+        assert seed in R.SEEDS_L2 and mine["seed"] == seed
+        g1 = "base2_s101" if x.startswith("base2") else x.rsplit("_s", 1)[0] + "_s1"
+        assert L.diff(mine, L.flat(L.resolve(L2.find2(g1)[0]))) == {"name", "out_dir", "seed"}, x
+    digest = hashlib.sha256("".join(hashlib.sha256(open(os.path.join(K.ROOT, p), "rb").read()).hexdigest()
+                                    for p in listed).encode("ascii")).hexdigest()
+    assert f"by FIXED's recipe (sha256s in path order, joined, sha256): {digest}." in sec
+    assert len(L2.all_configs2()) == 59 + 10 + 150 + 36 == 255
+    assert (f"screens2.py check: {len(pr_)} ok on the plan's runs; {len(L2.all_configs2())} ok over every batch 2 "
+            f"config (FIXED's 59, SELECTION RESULT's 10, EXTENSION 1 RESULT's 150 and these {len(listed)}), rc 0. New "
+            f"files: {len(listed) + 2} (these configs, the plan and the extension record);") in sec
+    # the hours expected
+    h2 = LL.look2_hours(lk)
+    t2, r2 = sum(h2.values()), sum(v for k, v in h2.items() if "_rp" in k)
+    assert list(h2) == pr_ and f"about {t2:.2f} h of lock time, {r2:.2f} h for the 6 replays and {(t2 - r2) / 5:.2f} " \
+                               f"h per seed (s019_acd at {max(h2.values()):.3f} h a run the longest)." in sec
+    assert max(h2, key=h2.get).startswith("s019_acd")
+    # the GAP and the resume, the speed states, the five decisions, the verifier's notes, what is not done
+    for d in ("\"a GAP run ends its seed\", \"a GAP seed leaves the contrast as a diverged BASE seed does\", \"No GAP run "
+              "is rerun\"", "No bpb contrast uses this run, so every contrast below reads its five seeds",
+              "DEVIATION 1 (3): \"the cut is the run's one crash, and the run resumes once\".",
+              "Tokens-per-second differences between a seed run and its seed-1 twin are machine state; tok/s enters "
+              "no reading, and no result below depends on speed.",
+              "Max's word on them: NOT OVERRULED\") and no amendment overruling any of them is in the record, so each "
+              "is in force as recorded.", "round 6's LOW-5 (alternative F, re-read PROSE only after its own check "
+              "fails) is NOT ADOPTED, so decision 5 is the rule read;", "No reading under another rule was computed.",
+              "Note 1 (\"every total above were computed over those 60\" is broader than it should be): agreed, and "
+              "the totals stand.", "Note 2 (the RUNS line records a run on the text before that line was written): "
+              "agreed.", "no Holm reading is recorded here.", "NOT DONE BY THIS ENTRY: no comparison the record does "
+              "not register", "the next launch is the parent session's, after an independent check of this entry."):
+        assert sec.count(d) == 1, d
+    assert "(this file is append-only)" in head
+    assert all(x not in raw for x in ("\u2013", "\u2014"))

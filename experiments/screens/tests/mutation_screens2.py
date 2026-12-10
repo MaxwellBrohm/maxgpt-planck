@@ -27,6 +27,7 @@ from mutants_screens2j import MUTANTS_SCREENS2J  # noqa: E402  (critique round 9
 from mutants_screens2k import MUTANTS_SCREENS2K  # noqa: E402  (FREEZE, FIXED, ORDER 0 MET, 2026-12-05)
 from mutants_screens2l import MUTANTS_SCREENS2L  # noqa: E402  (LAUNCH RECORD, SELECTION RESULT, 2026-12-06)
 from mutants_screens2m import MUTANTS_SCREENS2M  # noqa: E402  (EXTENSION 1 RESULT, 2026-12-06)
+from mutants_screens2n import MUTANTS_SCREENS2N  # noqa: E402  (LOOK 1 RESULT, 2026-12-10)
 
 _copy = MS.copy_tree
 
@@ -45,6 +46,6 @@ if __name__ == "__main__":
     MS.MUTANTS[:] = (MUTANTS_SCREENS2 + MUTANTS_SCREENS2B + MUTANTS_SCREENS2C + MUTANTS_SCREENS2D + MUTANTS_SCREENS2E +
                      MUTANTS_SCREENS2F + MUTANTS_SCREENS2G + MUTANTS_SCREENS2H +
                      MUTANTS_SCREENS2I + MUTANTS_SCREENS2J + MUTANTS_SCREENS2K + MUTANTS_SCREENS2L +
-                     MUTANTS_SCREENS2M)
+                     MUTANTS_SCREENS2M + MUTANTS_SCREENS2N)
     MS.copy_tree = copy_tree2
     sys.exit(MS.main())
