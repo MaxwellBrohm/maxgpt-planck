@@ -3,11 +3,14 @@
 look-2 plan, its configs and CURRENT2); n_t_*, the pins of test_fixed_entry, test_build_wrote_the_s021_g_checks,
 test_selection_result and test_extension1_result that this entry's files extend (every config listed by the entry
 that adds it, the plans2 files by name, the counts each entry held). Read by mutation_screens2.py after
-MUTANTS_SCREENS2M; each must make its test fail. Run against that test alone (the spec's -k)."""
+MUTANTS_SCREENS2M; each must make its test fail. Run against that test alone (the spec's -k). n_x_c3_* and n_x_c4_*:
+LOOK 1 RESULT's two blocks (CORRECTION BEFORE THE PUSH, THE CORRECTION MADE APPEND-ONLY); n_x_ot_* and n_t_ot_*:
+OTHER TRACKS' PATHS ON MAIN (2026-12-10) and other_track_ok's list, pinned by test_other_tracks_paths."""
 S2T = "experiments/SCREENS2.txt"
 TK = "test_screens2_kit3.py::"
 X = TK + "test_look1_result"
 X1 = TK + "test_extension1_result"
+OT = TK + "test_other_tracks_paths"
 SR = TK + "test_selection_result"
 FX = TK + "test_fixed_entry"
 BW = TK + "test_build_wrote_the_s021_g_checks"
@@ -279,26 +282,26 @@ MUTANTS_SCREENS2N = [
     ('n_t_x1_n_then', T,
      '    n_then = len(L2.all_configs2()) - len(listed_by(LOOK1))      # the configs the tree held at this entry',
      '    n_then = len(L2.all_configs2())      # the configs the tree held at this entry', X1),
-    # n_x_c3_*: CORRECTION BEFORE THE PUSH (2026-12-10): EVERY DECISION THE RULE MADE (3), THE FIVE RULE DECISIONS'
-    # decision 5 sentence and the block, each written wrong
+    # n_x_c3_*: CORRECTION BEFORE THE PUSH (2026-12-10): EVERY DECISION THE RULE MADE (3) and THE FIVE RULE
+    # DECISIONS' decision 5 sentence as 4b3b36a wrote them (restored, append-only), the block's quotes and its three
+    # true sentences, each written wrong (retargeted by THE CORRECTION MADE APPEND-ONLY, same intent)
     ('n_x_c3_false_back', S2T,
-     '(3) Decision 5 (below): where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after a failed\n'
-     '      check of another metric:',
-     '(3) Decision 5 (below): F(PROSE) is read at the new-init SD after any failed check, its own or another\n'
-     '      metric\'s:', X),
+     "(3) Decision 5 (below): F(PROSE) is read at the new-init SD after any failed check, its own or another "
+     "metric's:\n      for every SIA",
+     "(3) Decision 5 (below): where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after one:\n"
+     "      for every SIA", X),
     ('n_x_c3_sd_newinit', S2T,
-     '      0.4320% at df 4. Decision 5 set no SD in those two readings.',
-     '      0.2102% at df 4. Decision 5 set no SD in those two readings.', X),
+     'at their observed SDs, 0.4475% and',
+     'at their observed SDs, 0.2102% and', X),
     ('n_x_c3_names', S2T,
-     'The own F(PROSE) checks of S018 D3 and S021 H1 failed',
-     'The own F(PROSE) checks of S018 D3 and S016 failed', X),
+     'Both are false for S018 D3 and S021 H1.',
+     'Both are false for S018 D3 and S016.', X),
     ('n_x_c3_ni_list', S2T,
-     '      replications, and S009, S010, S015 and S018 D1 (new init, own CHAT check failed;',
-     '      replications, and S009, S010, S015 and S018 D3 (new init, own CHAT check failed;', X),
+     'reported replications, and S009, S010, S015 and S018 D1. The F(PROSE)',
+     'reported replications, and S009, S010, S015 and S018 D3. The F(PROSE)', X),
     ('n_x_c3_d5_back', S2T,
-     "    (3) above names for it, where no own F(PROSE) check failed, and in neither S018 D3's nor S021 H1's "
-     "(B4 (3)'s\n    re-reads at their observed SDs); round 6's",
-     "    named in (3) above; round 6's", X),
+     "    named in (3) above; round 6's LOW-5",
+     "    (3) above names; round 6's LOW-5", X),
     ('n_x_c3_corr_sd', S2T,
      '    at their observed SDs, 0.4475% and 0.4320% at df 4. Decision 5 set no SD in those two readings.',
      '    at their observed SDs, 0.4475% and 0.2102% at df 4. Decision 5 set no SD in those two readings.', X),
@@ -315,4 +318,101 @@ MUTANTS_SCREENS2N = [
      "the fixture (list N's n_x_c3_* mutants).",
      "the fixture (list N's n_x_c3_* mutants).\n  CORRECTION BEFORE THE PUSH (2026-12-10 07:00 EST, Claude). "
      "Again.", X),
+    # n_x_c4_*: THE CORRECTION MADE APPEND-ONLY (2026-12-10) and SCREENS2.txt at 4b3b36a as the prefix
+    ('n_x_c4_prefix', S2T,
+     '    (4) No run diverged, so no contrast is UNSTABLE;',
+     '    (4) No run diverged,  so no contrast is UNSTABLE;', X),
+    ('n_t_c4_prefix_len', T,
+     'LOOK1_HEAD_TEXT = (378097, ',
+     'LOOK1_HEAD_TEXT = (378096, ', X),
+    ('n_x_c4_made_time', S2T,
+     'THE CORRECTION MADE APPEND-ONLY (2026-12-10 08:31 EST, Claude).',
+     'THE CORRECTION MADE APPEND-ONLY (2026-12-10 06:31 EST, Claude).', X),
+    ('n_x_c4_made_fix1', S2T,
+     '    e2838fb3d7de1c338218ba987780f1c27fd9d10f, which also corrected',
+     '    e2838fb3d7de1c338218ba987780f1c27fd9d10e, which also corrected', X),
+    ('n_x_c4_made_q1', S2T,
+     'though\n    c30c5ba was not pushed"), so this commit restores',
+     'though\n    c30c5ba was pushed"), so this commit restores', X),
+    ('n_x_c4_made_noless', S2T,
+     'of\n    it, these are no longer so:',
+     'of\n    it, these still hold:', X),
+    ('n_x_c4_made_who', S2T,
+     'stand false as written for S018 D3 and S021 H1.',
+     'stand false as written for S018 D3 and S016.', X),
+    ('n_x_c4_made_nothing', S2T,
+     'No number, verdict, plan, config, CURRENT2 or look2_extends.json changed. This commit',
+     'No number or verdict changed. This commit', X),
+    ('n_x_c4_true_twice', S2T,
+     "    are recorded in OTHER TRACKS' PATHS ON MAIN below.",
+     "    are recorded in OTHER TRACKS' PATHS ON MAIN below. Decision 5 set no SD in those two readings.", X),
+    ('n_x_c4_made_second', S2T,
+     "    are recorded in OTHER TRACKS' PATHS ON MAIN below.",
+     "    are recorded in OTHER TRACKS' PATHS ON MAIN below.\n  THE CORRECTION MADE APPEND-ONLY (2026-12-10 09:00 EST, "
+     "Claude). Again.", X),
+    # n_x_ot_* and n_t_ot_*: OTHER TRACKS' PATHS ON MAIN (2026-12-10), the entry and other_track_ok's list, each
+    # written wrong or widened
+    ('n_x_ot_list_frozen', S2T,
+     'THE LIST: the directory prefixes experiments/K/, rc12/, oodh/ and prereg/,',
+     'THE LIST: the directory prefixes harness/, rc12/, oodh/ and prereg/,', OT),
+    ('n_x_ot_list_drop', S2T,
+     'and the files README.md, LOCK_COMMIT,',
+     'and the files README.md,', OT),
+    ('n_x_ot_time', S2T,
+     "OTHER TRACKS' PATHS ON MAIN (2026-12-10 08:31 EST, decided by",
+     "OTHER TRACKS' PATHS ON MAIN (2026-12-10 08:21 EST, decided by", OT),
+    ('n_x_ot_before', S2T,
+     "No number, verdict, plan, config, CURRENT2 or look2_extends.json changed. This commit's runs",
+     "No number, verdict, plan, config, CURRENT2 or look2_extends.json changed.  This commit's runs", OT),
+    ('n_x_ot_rows', S2T,
+     '--name-status S HEAD" holds 306 rows;',
+     '--name-status S HEAD" holds 305 rows;', OT),
+    ('n_x_ot_merge_sha', S2T,
+     '45968f6732f37c4ec34e40ea47b7671544309828 (Track K',
+     '45968f6732f37c4ec34e40ea47b7671544309829 (Track K', OT),
+    ('n_x_ot_counts', S2T,
+     '61 rows, 23 ADDED, 37 MODIFIED',
+     '61 rows, 24 ADDED, 36 MODIFIED', OT),
+    ('n_x_ot_rename', S2T,
+     '"R061 prereg/RC-12.draft.txt prereg/RC-12.md"',
+     '"R100 prereg/RC-12.draft.txt prereg/RC-12.md"', OT),
+    ('n_x_ot_codelist', S2T,
+     'gives 976 files, 0 under a listed path',
+     'gives 975 files, 0 under a listed path', OT),
+    ('n_x_ot_first_list', S2T,
+     '1839a1e2358b624cd05bf68c13a62146e265320974b154e9dfdefa9b00992a5f, at 4b3b36a)',
+     '1839a1e2358b624cd05bf68c13a62146e265320974b154e9dfdefa9b00992a5e, at 4b3b36a)', OT),
+    ('n_x_ot_qual', S2T,
+     'So (a) holds while oodh/ holds',
+     'So (a) holds while oodh/ has', OT),
+    ('n_x_ot_forbidden', S2T,
+     '(experiments/K2x/a, rc12x/a, README.md.bak and',
+     '(experiments/K2x/a, rc12x/a and', OT),
+    ('n_t_ot_frozen_prefix', T,
+     'OTHER_TRACK_PREFIXES = ("experiments/K/", "rc12/", "oodh/", "prereg/")',
+     'OTHER_TRACK_PREFIXES = ("experiments/K/", "rc12/", "oodh/", "prereg/", "harness/")', OT),
+    ('n_t_ot_noslash', T,
+     'OTHER_TRACK_PREFIXES = ("experiments/K/", "rc12/",',
+     'OTHER_TRACK_PREFIXES = ("experiments/K/", "rc12",', OT),
+    ('n_t_ot_substring', T,
+     'any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths)',
+     'any(q in p for q in OTHER_TRACK_PREFIXES) for p in paths)', OT),
+    ('n_t_ot_rename_first', T,
+     'any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths)',
+     'any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths[:1])', OT),
+    ('n_t_ot_rename_last', T,
+     'any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths)',
+     'any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths[-1:])', OT),
+    ('n_t_ot_file_prefix', T,
+     'return all(p in OTHER_TRACK_FILES or',
+     'return all(any(p.startswith(f) for f in OTHER_TRACK_FILES) or', OT),
+    ('n_t_ot_file_suffix', T,
+     'return all(p in OTHER_TRACK_FILES or',
+     'return all(any(p.endswith(f) for f in OTHER_TRACK_FILES) or', OT),
+    ('n_t_ot_check_removed', T,
+     '    paths = (path,) + rest\n    return all(',
+     '    paths = (path,) + rest\n    return True or all(', OT),
+    ('n_t_ot_after_any', T,
+     '    return post_mark_ok(*row) or other_track_ok(*row)',
+     '    return True', OT),
 ]

@@ -1012,7 +1012,9 @@ def test_launch_amendment_diff_in_git():
     HEAD; every path that differs from 674ea62 at S is this file or under experiments/screens/tests/ (the amendment's
     own commit, then L and S), and this file is among them. After S (SELECTION RESULT (2026-12-06)), committed or
     not, a path may also be a batch 2 config or a plans2/*.txt plan, each only ADDED, or plans2/CURRENT2, only
-    MODIFIED: no executed file of S changes. Skips in an export or a mutation scratch copy."""
+    MODIFIED: no executed file of S changes. By OTHER TRACKS' PATHS ON MAIN (2026-12-10) a row after S may also be
+    one whose every path is another track's listed path (other_track_ok). Skips in an export or a mutation scratch
+    copy."""
     import subprocess
     import pytest
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -1037,7 +1039,7 @@ def test_launch_amendment_diff_in_git():
         r = git(*args)
         assert r.returncode == 0
         rows = [ln.split("\t") for ln in r.stdout.splitlines()]
-        bad = [x for x in rows if not post_mark_ok(*x)]
+        bad = [x for x in rows if not after_mark_ok(*x)]
         assert bad == [], (args, bad)
 
 
@@ -1319,6 +1321,23 @@ def post_mark_ok(status: str, path: str, *rest) -> bool:
     if status == "A":
         return bool(POST_MARK_CONFIG.match(path)) or re.fullmatch(r"experiments/screens/plans2/\w+\.txt", path) is not None
     return status == "M" and path == "experiments/screens/plans2/CURRENT2"
+
+
+OTHER_TRACK_PREFIXES = ("experiments/K/", "rc12/", "oodh/", "prereg/")     # OTHER TRACKS' PATHS ON MAIN (2026-12-10)
+OTHER_TRACK_FILES = ("README.md", "LOCK_COMMIT", "docs/EXPERIMENTS.md", "research/NOVELTY_2026-10.md")
+
+
+def other_track_ok(status: str, path: str, *rest) -> bool:
+    """OTHER TRACKS' PATHS ON MAIN (2026-12-10): a row of other tracks' paths after the mark, every path of it (a
+    rename row has two) one of the listed files or under one of the listed directory prefixes."""
+    paths = (path,) + rest
+    return all(p in OTHER_TRACK_FILES or any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths)
+
+
+def after_mark_ok(*row) -> bool:
+    """A row of "git diff --name-status S HEAD" (or of the worktree against S) the pin allows: post_mark_ok's rule, or
+    a row of other tracks' listed paths."""
+    return post_mark_ok(*row) or other_track_ok(*row)
 
 
 def test_launch_record():
@@ -1836,6 +1855,9 @@ def test_extension1_result(tmp_path):
 PRE_LOOK1_SHA = "6534376fbb5a7ac1e74f46bd1b482fd469ab6840418258cbeccd594276ef790e"     # SCREENS2.txt at dbbd078
 LOOK1_N = "cd660b6401f67af6060ed6afa5b0b5f0de528b19"     # EXTENSION 1 RESULT's commit with its correction, launched
 LOOK1_HEAD = "4b3b36a6ed847e3468fb813c0f041ad9417297be"  # LOOK 1 RESULT's first commit (unpushed), its first text
+LOOK1_FIX1 = "e2838fb3d7de1c338218ba987780f1c27fd9d10f"  # the first pass of its correction (unpushed), in place
+# SCREENS2.txt at LOOK1_HEAD: its length and sha256
+LOOK1_HEAD_TEXT = (378097, "197df339bb6fb5b89428bf4f729f1116379d13003617a50a0ea662e5056590db")
 
 
 def test_look1_result(tmp_path):
@@ -2000,8 +2022,9 @@ def test_look1_result(tmp_path):
     assert all(out["contrasts"][c]["readings"]["CHAT"]["label"] == "WORSE" for c in worse_pr)
     assert all(r["readings"]["PROSE"]["df"] == 4 and abs(r["readings"]["PROSE"]["sd_rel"] - 0.002101849956814214) < 1e-15
                for c, r in out["contrasts"].items() if r["labels"] and c not in own_pr)
-    # (3) and decision 5 as CORRECTION BEFORE THE PUSH (2026-12-10) corrected them: an own F(PROSE) failure reads at
-    # its observed SD (B4 (3)), decision 5 only where no own F(PROSE) check failed
+    # (3) and decision 5 stand as LOOK1_HEAD wrote them (the file is append-only), false for the two contrasts whose own
+    # F(PROSE) check failed (B4 (3) reads those at their observed SDs); CORRECTION BEFORE THE PUSH says so by name and
+    # THE CORRECTION MADE APPEND-ONLY says what of that block is no longer so
     ni = [c for c in own_ch if out["contrasts"][c]["class"] == "new init" and c not in own_pr]
     assert ni == [c for c in own_ch if out["contrasts"][c]["family"] and out["contrasts"][c]["class"] != "SIA"
                   and out["contrasts"][c]["noise_check"]["PROSE"]["ok"]] and len(ni) == 4
@@ -2012,20 +2035,17 @@ def test_look1_result(tmp_path):
     body3 = raw.split("\n  CORRECTION BEFORE THE PUSH (", 1)[0]
     t3 = body3.split("EVERY DECISION THE RULE MADE", 1)[1].split("\n    (3) ", 1)[1].split("\n    (4) ", 1)[0]
     assert " ".join(t3.split()) == (
-        "Decision 5 (below): where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after a failed "
-        "check of another metric: every SIA family contrast (the pooled F(CHAT) check failed), the two reported "
-        f"replications, and {nis} (new init, own CHAT check failed; there the class SD is the new-init SD already). "
-        f"The own F(PROSE) checks of {own_pr[0]} and {own_pr[1]} failed, so their F(PROSE) is B4 (3)'s re-read at the "
-        f"LARGER of the new-init SD and the observed SD, as (1) says: at their observed SDs, {sdp[0]} and {sdp[1]} at "
-        "df 4. Decision 5 set no SD in those two readings.")
+        "Decision 5 (below): F(PROSE) is read at the new-init SD after any failed check, its own or another metric's: "
+        "for every SIA family contrast and the two reported replications, and for the new-init contrasts whose CHAT "
+        "check failed (there the class SD is the new-init SD already).")
     sec3 = " ".join(body3.split())
-    assert sec3.count("decision 5 (the PROSE guard keeps the re-read at the new-init SD after any failed check) "
-                      "set F(PROSE)'s SD in the readings (3) above names for it, where no own F(PROSE) check failed, "
-                      f"and in neither {own_pr[0]}'s nor {own_pr[1]}'s (B4 (3)'s re-reads at their observed "
-                      "SDs);") == 1
-    assert "its own or another metric's" not in sec3 and "named in (3) above" not in sec3
-    corr = raw.split("\n  CORRECTION BEFORE THE PUSH (", 1)[1]
-    assert raw.count("\n  CORRECTION BEFORE THE PUSH (") == 1 and "\n  " not in corr.replace("\n    ", "")
+    assert sec3.count("decision 5 (the PROSE guard keeps the re-read at the new-init SD after any failed check) set "
+                      "F(PROSE)'s SD in the readings named in (3) above; round 6's LOW-5") == 1
+    corr, sep, made = raw.split("\n  CORRECTION BEFORE THE PUSH (", 1)[1].partition(
+        "\n  THE CORRECTION MADE APPEND-ONLY (")
+    assert raw.count("\n  CORRECTION BEFORE THE PUSH (") == 1
+    assert raw.count("\n  THE CORRECTION MADE APPEND-ONLY (") == 1
+    assert sep and "\n  " not in corr.replace("\n    ", "") and "\n  " not in made.replace("\n    ", "")
     cm = re.match(r"2026-12-10 (\d\d:\d\d) EST, Claude\)\. ", corr)
     assert cm and "05:27" < cm[1] <= "23:59" and "FINAL 2026-12-10 04:46 to 05:27 EST," in sec3
     corr = " ".join(corr.split())
@@ -2043,6 +2063,30 @@ def test_look1_result(tmp_path):
               "config, CURRENT2 or look2_extends.json changed:", "the test already left S018 D3 and S021 H1 out of "
               "its new-init PROSE assertion."):
         assert corr.count(d) == 1, d
+    for d in (f"(3) applies where no own F(PROSE) check failed: every SIA family contrast, the two reported "
+              f"replications, and {nis}.", f"The F(PROSE) of {own_pr[0]} and {own_pr[1]} is B4 (3)'s re-read at their "
+              f"observed SDs, {sdp[0]} and {sdp[1]} at df 4.", "Decision 5 set no SD in those two readings."):
+        assert sec.count(d) == 1, d
+    mm = re.match(r"2026-12-10 (\d\d:\d\d) EST, Claude\)\. ", made)
+    made = " ".join(made.split())
+    ext1 = " ".join(entry_at(EXT1).split())
+    q1 = "so that line stays as written and is corrected here, though c30c5ba was not pushed"
+    assert mm and cm[1] < mm[1] <= "23:59" and ext1.count(q1) == 1
+    for d in (f"The block above was written for commit {LOOK1_FIX1}, which also corrected EVERY DECISION THE RULE MADE "
+              "(3) and THE FIVE RULE DECISIONS' decision 5 sentence in place.", "This file is append-only even for a "
+              f"commit that was not pushed (EXTENSION 1 RESULT's CORRECTION BEFORE THE PUSH: \"{q1}\"), so this "
+              f"commit restores both passages byte for byte to their text at {LOOK1_HEAD}: SCREENS2.txt at "
+              f"{LOOK1_HEAD[:7]} is a byte prefix of this file, and the two passages above stand false as written for "
+              f"{own_pr[0]} and {own_pr[1]}.", f"{LOOK1_FIX1[:7]} and {LOOK1_HEAD[:7]} keep both texts in git "
+              "history.", "The block above says what the two passages say, why that is false and what is true, and "
+              "that stands; of it, these are no longer so: \"the two passages are corrected in place above\" (they "
+              "are not; the block is the correction), \"where EXTENSION 1 RESULT's correction left its line as "
+              "written\" (this entry now does as that one did), and \"test_look1_result now asserts the corrected "
+              "(3), the decision 5 sentence and this block\" (it now asserts", "Its RUNS line records runs on "
+              f"{LOOK1_FIX1[:7]}'s text, with the passages corrected in place.", "No number, verdict, plan, config, "
+              "CURRENT2 or look2_extends.json changed.", "This commit's runs are recorded in OTHER TRACKS' PATHS ON "
+              "MAIN below."):
+        assert made.count(d) == 1, d
     osz = {c: r.get("own_size") for c, r in fam.items() if r.get("final")}
     for c, w in osz.items():
         if w:
@@ -2136,4 +2180,100 @@ def test_look1_result(tmp_path):
               "not register", "the next launch is the parent session's, after an independent check of this entry."):
         assert sec.count(d) == 1, d
     assert "(this file is append-only)" in head
+    assert all(x not in raw for x in ("\u2013", "\u2014"))
+    # SCREENS2.txt at LOOK1_HEAD, (3) and the decision 5 sentence as written, is this file's prefix byte for byte
+    first = txt.encode().split(b"\n  CORRECTION BEFORE THE PUSH (2026-12-10 ", 1)[0] + b"\n"
+    assert (len(first), hashlib.sha256(first).hexdigest()) == LOOK1_HEAD_TEXT
+
+
+# ---------------------------------------------------------------- OTHER TRACKS' PATHS ON MAIN (2026-12-10)
+OTHER = "OTHER TRACKS' PATHS ON MAIN (2026-12-10 "
+# SCREENS2.txt before this entry: LOOK 1 RESULT with its two blocks
+PRE_OTHER_SHA = "bc05e2de6cbbe3ed1c0bf9306b3ff267b86b61e37681ee05754db3ef1a920609"
+OT_MERGES = ("45968f6732f37c4ec34e40ea47b7671544309828", "dbbd0785445104d92c88b0db0683d32965b69dce")
+
+
+def test_other_tracks_paths():
+    """OTHER TRACKS' PATHS ON MAIN (2026-12-10), the parent session's decision: the file before it is LOOK 1 RESULT
+    with its two blocks (append-only); the list it records is the list other_track_ok reads; each listed path is
+    allowed after the mark, and a path under each frozen tree, an existing config or plan, a .py under
+    experiments/screens outside tests/, a rename between a listed and an unlisted path and look-alike paths are still
+    refused; the recipe's directories lie apart from the list; oodh/ holds no __init__.py (fact (a)); the facts, the
+    merges, the rows and what stays forbidden. Runs without git (test_launch_amendment_diff_in_git reads the rows)."""
+    import fnmatch
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + OTHER)
+    assert sep and hashlib.sha256(head.encode()).hexdigest() == PRE_OTHER_SHA
+    raw = entry_at(OTHER)
+    sec = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(OTHER) + r"(\d\d:\d\d) EST, decided by Claude, the parent session; recorded by Claude in "
+                 r"the correction step after LOOK 1 RESULT's independent check, before the look-2 launch;", sec)
+    made = re.match(r"2026-12-10 (\d\d:\d\d) EST",
+                    entry_at(LOOK1).split("\n  THE CORRECTION MADE APPEND-ONLY (", 1)[1])
+    assert m and made and made[1] <= m[1] <= "23:59" and "nothing launched, queued, marked or pushed)" in sec
+    # each listed path is allowed, as the merges' rows show it (the rename's two paths both listed)
+    for row in (("A", "experiments/K/code/k1read.py"), ("M", "experiments/K/K1.txt"), ("M", "rc12/LOCK_FOR_MAX.md"),
+                ("A", "rc12/lock/x.md"), ("M", "oodh/gate.py"), ("D", "prereg/x.txt"),
+                ("R061", "prereg/RC-12.draft.txt", "prereg/RC-12.md"), ("M", "README.md"), ("A", "LOCK_COMMIT"),
+                ("M", "docs/EXPERIMENTS.md"), ("A", "research/NOVELTY_2026-10.md")):
+        assert other_track_ok(*row) and after_mark_ok(*row) and not post_mark_ok(*row), row
+    # still refused: the frozen trees, an existing config and plan, executed code, a half-listed rename, look-alikes
+    cfg = "experiments/S009_qk_share8/configs/s009_qkshare_g1_s101.yaml"
+    plan = "experiments/screens/plans2/screens2_select.txt"
+    assert os.path.isfile(os.path.join(K.ROOT, cfg)) and os.path.isfile(os.path.join(K.ROOT, plan))
+    for row in (("M", "harness/train.py"), ("A", "harness/rc12/x.py"), ("M", "data_prep/prep_common.py"),
+                ("A", "data_prep/oodh/x.py"), ("M", "tokenizer/spec.py"), ("M", "corpus/oodh.py"),
+                ("A", "corpus/prereg/x.py"), ("M", cfg), ("D", cfg), ("M", plan), ("D", plan),
+                ("M", "experiments/screens/analyze2.py"), ("A", "experiments/screens/rc12/x.py"),
+                ("R100", "rc12/x.py", "harness/x.py"), ("R100", "harness/x.py", "rc12/x.py"),
+                ("R090", "experiments/K/a.py", "experiments/screens/a.py"), ("C100", "README.md", "corpus/README.md"),
+                ("A", "experiments/K2x/a"), ("A", "rc12x/a"), ("A", "README.md.bak"), ("A", "docs/EXPERIMENTS.md.x"),
+                ("A", "experiments/screens/README.md"), ("A", "experiments/K"), ("A", "prereg")):
+        assert not other_track_ok(*row) and not after_mark_ok(*row), row
+    # the list this entry records is the list other_track_ok reads
+    lst = re.search(r"THE LIST: the directory prefixes (.+?), and the files (.+?)\. test_launch", sec)
+    assert lst and tuple(re.split(r", | and ", lst[1])) == OTHER_TRACK_PREFIXES
+    assert tuple(re.split(r", | and ", lst[2])) == OTHER_TRACK_FILES and sec.count("THE LIST: ") == 1
+    # the recipe's directories lie apart from the list; fact (a)'s namespace directory
+    q = open(os.path.join(L.HERE, "qlib_screens2.sh"), encoding="utf-8").read()
+    dirs = q.split("code_hashes_screens2() {", 1)[1].split('find ', 1)[1].split(" \\(", 1)[0].replace("\\\n", " ")
+    dirs = dirs.split()
+    assert dirs == ["harness", "data_prep", "experiments/E2_lr_transfer", "experiments/screens", "experiments/S009_*",
+                    "experiments/S01?_*", "experiments/S02?_*", "tokenizer", "corpus"]
+    for p in OTHER_TRACK_PREFIXES + OTHER_TRACK_FILES:
+        assert not any(fnmatch.fnmatch(p.rstrip("/"), d) or fnmatch.fnmatch(p, d + "/*") or (d + "/").startswith(p)
+                       for d in dirs), p
+    assert not os.path.exists(os.path.join(K.ROOT, "oodh", "__init__.py"))
+    # the facts, the merges, the rows, the parent's first statement and what stays forbidden
+    for d in ("THE DECISION (the parent session's, 2026-12-10, in its words). Main is shared by every track of the "
+              "project.", "The pin is NOT loosened to \"anything outside the frozen trees\": it is extended by an "
+              "explicit list, recorded here and held by the test, of the other-track paths present in the tree "
+              "today.", "a later track's merge of a path not on the list needs its own dated entry.",
+              "a rename row names two paths, and both must be listed.",
+              f"The test has failed in every clone since {OT_MERGES[1]}:", f"(S = {mark_commit()}) holds 92 rows the "
+              f"old rule refuses, all merged into main after {LOOK1_N} by two merges of other tracks, whose "
+              f"first-parent diffs are exactly those rows: {OT_MERGES[0]} (Track K's K1 build, committed 2026-12-07 "
+              "23:31; 31 rows, 15 ADDED and 16 MODIFIED, all under experiments/K/) and "
+              f"{OT_MERGES[1]} (the RC-12 lock, committed 2026-12-09 17:00; 61 rows, 23 ADDED, 37 MODIFIED and one "
+              "rename: 53 under rc12/, 3 under oodh/, the rename under prereg/, and one each for README.md, "
+              "LOCK_COMMIT, docs/EXPERIMENTS.md and research/NOVELTY_2026-10.md).",
+              "\"R061 prereg/RC-12.draft.txt prereg/RC-12.md\"", f"The seeds stage ran from a clone of {LOOK1_N[:7]} "
+              f"made at its launch (qcode/{LOOK1_N[:12]}, 2026-12-06 19:44:48 EST), before either merge,",
+              "FACT (a): no executed file of batch 2 reads a listed path.", "holds 976 files, 0 of them a listed file "
+              "or under a listed prefix.", "Its .py and .sh files outside tests/ hold 134 lines naming",
+              "the top-level oodh/ holds no __init__.py, so it is a namespace directory and loses to the module;",
+              "(2) The qualification: harness/rc12_eval.py reads rc12/, and harness/train.py imports it only when a "
+              "config sets eval.rc12", "So (a) holds while oodh/ holds no __init__.py and no batch 2 config sets "
+              "eval.rc12;", "FACT (b), as the parent restated it:", "gives 976 files, 0 under a listed path, against "
+              "the seeds stage's 935", "the 45 paths that differ are 41 ADDED", "\"git diff --name-status S HEAD\" "
+              "holds 306 rows; post_mark_ok allows 214 and refuses 92; the 92, sorted, equal the first-parent diffs "
+              f"of {OT_MERGES[0][:7]} and {OT_MERGES[1][:7]} together, and other_track_ok allows all 92.",
+              "THE PARENT'S FIRST STATEMENT OF (b) WAS WRONG.", "1839a1e2358b624cd05bf68c13a62146e265320974b154e9dfdefa"
+              "9b00992a5f, at 4b3b36a)", "because the fingerprint holds the commit", "WHAT STAYS FORBIDDEN. Every path "
+              "not on the list stays under post_mark_ok exactly as before:", "A row with a path off the list is "
+              "refused even if its other path is listed", "(experiments/K2x/a, rc12x/a, README.md.bak and "
+              "docs/EXPERIMENTS.md.x are not on it)", "Nothing here changes a rule of batch 2, a number or a "
+              "verdict."):
+        assert sec.count(d) == 1, d
     assert all(x not in raw for x in ("\u2013", "\u2014"))
