@@ -272,7 +272,8 @@ def test_the_committed_configs_and_plans_are_kconfigs_output(tmp_path, monkeypat
 def test_a_tree_at_k0x_or_k1_passes_and_a_hand_edit_does_not(tmp_path, monkeypatch):
     """2026-11-23 (K review finding 2): K OPEN step 6's edge branch (kconfig.py k0x 4, plans/CURRENT k0x) and K1's
     (kconfig.py k1 from a final K0-g pick, CURRENT k1a, later k1b), done on a copy of the committed tree as the plan
-    says, pass the committed-tree check. A hand-edited plan or config, an extra config, CURRENT naming no plan or two,
+    says, pass the committed-tree check. [2026-12-10: the copy is put back at the k0 stage first, so the walk holds
+    whatever stage the committed tree is at.] A hand-edited plan or config, an extra config, CURRENT naming no plan or two,
     k0x configs without their plan, and k1 plans without the readings they came from do not."""
     src = os.path.join(K.ROOT, "experiments", "K")
     ex = tmp_path / "copy" / "experiments"
@@ -301,6 +302,16 @@ def test_a_tree_at_k0x_or_k1_passes_and_a_hand_edit_does_not(tmp_path, monkeypat
         path.unlink() if keep is None else path.write_text(keep)
 
     cur = t / "plans" / "CURRENT"
+    # 2026-12-10 (K1 launch commit): the committed tree moves through k0x, k1a and k1b, so the copy is first put
+    # back at the k0 stage (k0.txt the only plan, CURRENT k0) and every later stage is built here
+    for f in os.listdir(t / "configs"):
+        m = KC.NAME_RE.match(f[:-5])
+        if m and (m["cap"] or m["arm"] or (m["g"] and KC.g_of(m["g"]) in KC.G_EXT)):
+            os.unlink(t / "configs" / f)
+    for f in set(os.listdir(t / "plans")) - {"k0.txt", "CURRENT"}:
+        os.unlink(t / "plans" / f)
+    cur.write_text("".join(x for x in cur.read_text().splitlines(True) if x.startswith("#")) + "k0\n")
+    assert sorted(os.listdir(t / "plans")) == ["CURRENT", "k0.txt"] and ok() == []
     on_copy("k0x", "4")
     cur.write_text(cur.read_text().replace("\nk0\n", "\nk0x\n"))
     assert cur.read_text().splitlines()[-1] == "k0x" and ok() == []

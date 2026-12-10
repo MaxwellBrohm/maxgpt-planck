@@ -6475,3 +6475,49 @@ registered number changed).
      --evals on the new root; the dated notes (the patch prepared beside this build, applied before K0-cap); the
      FIXED block from k1read.py fixed; on the PC gen.py evals to scratch, the two files installed, gen.py check;
      k1read.py registry for K0's 11 runs and registry.py add --json, validate.
+
+K1 LAUNCH COMMIT, 2026-12-10 (part D step 0's commit C1: the K1 run configs, plans k1a and k1b, plans/CURRENT k1a;
+Mac only, no K run, no PC access):
+  WRITTEN: kconfig.py k1 --evals on the Mac's full-size eval root (its manifest.json sha256 6344ca04..., the one the
+     PC installed on 2026-12-10 with fb_probe_cap.jsonl; K-PROBE pin a16f4a39..., FB-PROBE-CAP 600ec084...) wrote
+     k0cap_s200, k1_{f0,fl,fh}_s{201,202,203} and plans k1a.txt and k1b.txt. g_K 4 is read by kconfig.py from the
+     last K0-g line of results/readings.jsonl (final true, g 4.0; the file's sha256 ed0038e8..., unchanged), never
+     typed in: every config's LRs are LR5 x 4 = 0.012 (eta_5 3e-3, r_5 1.0), the K-PROBE pin above, probe every
+     153, 7,630 steps from k_base.yaml. k0cap_s200: seed 200, the CAP data block (fact_bio 0.842105, fact_qa
+     0.157895: FACT share 1.0). K1: seeds 201 to 203, each arm's own FACT paths (data/k/F0, FL, FH) at 0.5, SKILL
+     0.25, LANG 0.25. k1a: train k0cap_s200, gate cap, stop. k1b: train k1_fh_s201, gate k1b, then the other eight
+     seed-major (F0, FL, FH) with gate floor after each F0 run, then the mark (WP10; E24 (a), E25 (b), E33 (b)). A
+     second kconfig.py k1 on a scratch export of dbbd078 wrote the same 12 files byte for byte; kconfig.py check:
+     ok, 21 configs. plans/CURRENT names k1a.
+  STAGE-BOUND TEST FIXED: tests/test_kconfig.py::test_a_tree_at_k0x_or_k1_passes_and_a_hand_edit_does_not copied
+     the committed configs and plans and walked them to k0x by replacing "k0" with "k0x" in CURRENT, so it held only
+     while the committed tree sat at k0 or k0x: at k1a the replace found nothing and the copy's own k1 plans had no
+     readings beside them (1 failed). The nine review rounds never ran the suite on a tree at k1a, which this commit
+     is the first to be. The walk now first puts its copy back at the k0 stage (the k1, K0-cap and extension configs
+     and every plan but k0.txt removed, CURRENT k0, and that k0 copy checked to pass) and builds k0x, k1a and k1b
+     itself: the same claims, no assertion loosened, green with the committed tree at k0x, k1a and k1b. Watched
+     failing on three hand breaks (PLAN_NAMES without k1b; the strip leaving the later plans; the strip leaving the
+     K1 configs). No other test failed at either stage (RESULTS below).
+  REHEARSAL (Mac; a bare repository whose main was this tree, bundled and cloned as launch_k.sh does): CURRENT gave
+     k1a and plans/k1a.txt existed; 0 status lines under experiments/K; every line of k1a and k1b is a verb of the
+     plan loop, every train and floor run has its config, every gate kind is k1read's; kconfig.py check ok on the 10
+     new configs (and on all 21). queue_k.sh with the real python on tests/test_kpreflight.py's small root (the
+     checkout's starter shard manifest planted beside it) stopped before the GPU lock at kpreflight, on the
+     fixture's refusals only (no CAP stream and no LANG shard files in the small root, no E2 eval manifest, the
+     fixture's K-PROBE file is not the pin); with an untracked file under experiments/K it refused as uncommitted.
+     k1read.py fixed refused on that root (its evals manifest has no fb_probe_cap); on tests/test_k1record.py's
+     build() root it printed the whole block (rc 0).
+  RESULTS (the Mac slept under the builder's own whole runs, lid closed on battery, so none of those is counted; the
+     parent session ran the builder's script on an export of this tree the same day, every window below free of
+     any sleep by the sleep check): the 34 mutants that name tests/test_kconfig.py, with their why lines: 28 of
+     mutation_k16.py "killed 28, SURVIVED 0, INVALID 0, not run 0 of 28" and 6 of mutation_k1c.py "killed 6,
+     SURVIVED 0, INVALID 0, not run 0 of 6", each on test_kconfig.py's own assertion (12:02 to 12:04);
+     mutation_k1c.py --baseline exit 0 (76 s). mutation_k16.py --baseline did NOT finish: the runner's 1,200 s
+     limit ended it twice (exit -9 at 12:01 and at 13:55) while other builds loaded the machine; that is a timeout,
+     not a failed test, and the list's files are covered by the whole suite instead: the whole K suite on that
+     export with plans/CURRENT at k1a: "528 passed, 4 skipped" (12:04 to 12:39); with CURRENT at k1b: "528 passed,
+     4 skipped" (12:39 to 13:35). The suite ran on dbbd078 plus this commit's files; the commit itself sits on
+     6f5480a, which added only another track's record, tests and configs outside experiments/K.
+  No rule, threshold, seed, budget or number of SPEC.txt or K1_capacity/notes.txt changed; no executed code file
+     changed (the only code change is the one test above). Next: commit C2, the FIXED block from k1read.py fixed on
+     the PC at this commit with partD/mutants_all.txt.

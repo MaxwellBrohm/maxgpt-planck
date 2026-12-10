@@ -1,0 +1,12 @@
+# K0-cap, FACT share 1.0, g_K 4 (kconfig.py)
+extends: k_base.yaml
+name: k0cap_s200
+out_dir: ../../../planck_root/runs/K/k0cap_s200
+seed: 200
+optim: {"lr": 0.012, "embed_lr": 0.012, "scalar_lr": 0.012}
+data:
+  sources:
+    - {"name": "fact_bio", "kind": "tokens", "eot_id": 1, "share": 0.842105, "shuffle": false, "paths": ["../../../planck_root/data/k/CAP/fact_bio/fact_bio-*.bin"]}
+    - {"name": "fact_qa", "kind": "chat", "share": 0.157895, "shuffle": false, "paths": ["../../../planck_root/data/k/CAP/fact_qa/fact_qa-*.jsonl"]}
+k:
+  probe: {"every": 153, "files": [{"file": "../../../planck_root/data/k/evals/k_probe.jsonl", "sha256": "a16f4a39e284804eb737c6939bf5c0fb338c4c9965ed7b3e6841953de5f7b467"}]}
