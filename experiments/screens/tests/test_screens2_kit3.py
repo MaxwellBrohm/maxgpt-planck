@@ -1835,6 +1835,7 @@ def test_extension1_result(tmp_path):
 
 PRE_LOOK1_SHA = "6534376fbb5a7ac1e74f46bd1b482fd469ab6840418258cbeccd594276ef790e"     # SCREENS2.txt at dbbd078
 LOOK1_N = "cd660b6401f67af6060ed6afa5b0b5f0de528b19"     # EXTENSION 1 RESULT's commit with its correction, launched
+LOOK1_HEAD = "4b3b36a6ed847e3468fb813c0f041ad9417297be"  # LOOK 1 RESULT's first commit (unpushed), its first text
 
 
 def test_look1_result(tmp_path):
@@ -1999,6 +2000,49 @@ def test_look1_result(tmp_path):
     assert all(out["contrasts"][c]["readings"]["CHAT"]["label"] == "WORSE" for c in worse_pr)
     assert all(r["readings"]["PROSE"]["df"] == 4 and abs(r["readings"]["PROSE"]["sd_rel"] - 0.002101849956814214) < 1e-15
                for c, r in out["contrasts"].items() if r["labels"] and c not in own_pr)
+    # (3) and decision 5 as CORRECTION BEFORE THE PUSH (2026-12-10) corrected them: an own F(PROSE) failure reads at
+    # its observed SD (B4 (3)), decision 5 only where no own F(PROSE) check failed
+    ni = [c for c in own_ch if out["contrasts"][c]["class"] == "new init" and c not in own_pr]
+    assert ni == [c for c in own_ch if out["contrasts"][c]["family"] and out["contrasts"][c]["class"] != "SIA"
+                  and out["contrasts"][c]["noise_check"]["PROSE"]["ok"]] and len(ni) == 4
+    assert all(r["readings"]["PROSE"]["df"] == 4 and r["readings"]["PROSE"]["sd_rel"] == r["noise_check"]["PROSE"][
+        "sd_rel"] > 0.002101849956814214 for c, r in out["contrasts"].items() if c in own_pr) and len(own_pr) == 2
+    sdp = [f"{100 * out['contrasts'][c]['readings']['PROSE']['sd_rel']:.4f}%" for c in own_pr]
+    nis = ", ".join(ni[:-1]) + " and " + ni[-1]
+    body3 = raw.split("\n  CORRECTION BEFORE THE PUSH (", 1)[0]
+    t3 = body3.split("EVERY DECISION THE RULE MADE", 1)[1].split("\n    (3) ", 1)[1].split("\n    (4) ", 1)[0]
+    assert " ".join(t3.split()) == (
+        "Decision 5 (below): where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after a failed "
+        "check of another metric: every SIA family contrast (the pooled F(CHAT) check failed), the two reported "
+        f"replications, and {nis} (new init, own CHAT check failed; there the class SD is the new-init SD already). "
+        f"The own F(PROSE) checks of {own_pr[0]} and {own_pr[1]} failed, so their F(PROSE) is B4 (3)'s re-read at the "
+        f"LARGER of the new-init SD and the observed SD, as (1) says: at their observed SDs, {sdp[0]} and {sdp[1]} at "
+        "df 4. Decision 5 set no SD in those two readings.")
+    sec3 = " ".join(body3.split())
+    assert sec3.count("decision 5 (the PROSE guard keeps the re-read at the new-init SD after any failed check) "
+                      "set F(PROSE)'s SD in the readings (3) above names for it, where no own F(PROSE) check failed, "
+                      f"and in neither {own_pr[0]}'s nor {own_pr[1]}'s (B4 (3)'s re-reads at their observed "
+                      "SDs);") == 1
+    assert "its own or another metric's" not in sec3 and "named in (3) above" not in sec3
+    corr = raw.split("\n  CORRECTION BEFORE THE PUSH (", 1)[1]
+    assert raw.count("\n  CORRECTION BEFORE THE PUSH (") == 1 and "\n  " not in corr.replace("\n    ", "")
+    cm = re.match(r"2026-12-10 (\d\d:\d\d) EST, Claude\)\. ", corr)
+    assert cm and "05:27" < cm[1] <= "23:59" and "FINAL 2026-12-10 04:46 to 05:27 EST," in sec3
+    corr = " ".join(corr.split())
+    for d in ("EVERY DECISION THE RULE MADE (3) said \"Decision 5 (below): F(PROSE) is read at the new-init SD after "
+              "any failed check, its own or another metric's: ... and for the new-init contrasts whose CHAT check "
+              "failed\", and THE FIVE RULE DECISIONS said that decision 5 \"set F(PROSE)'s SD in the readings named "
+              f"in (3) above\". Both are false for {own_pr[0]} and {own_pr[1]}. The independent check of {LOOK1_HEAD} "
+              "found it,", "an own F(PROSE) failure re-reads at the LARGER of the new-init SD and the observed SD, "
+              "never at the new-init SD.", "What is true: (3) applies where no own F(PROSE) check failed: every SIA "
+              f"family contrast, the two reported replications, and {nis}. The F(PROSE) of {own_pr[0]} and "
+              f"{own_pr[1]} is B4 (3)'s re-read at their observed SDs, {sdp[0]} and {sdp[1]} at df 4. Decision 5 set "
+              "no SD in those two readings.", f"{LOOK1_HEAD[:7]} was not pushed, so the two passages are corrected in "
+              f"place above, and {LOOK1_HEAD[:7]} keeps the first text in git history; the append-only check holds "
+              "against the pushed file (dbbd078's text is a byte prefix of this one)", "No number, verdict, plan, "
+              "config, CURRENT2 or look2_extends.json changed:", "the test already left S018 D3 and S021 H1 out of "
+              "its new-init PROSE assertion."):
+        assert corr.count(d) == 1, d
     osz = {c: r.get("own_size") for c, r in fam.items() if r.get("final")}
     for c, w in osz.items():
         if w:

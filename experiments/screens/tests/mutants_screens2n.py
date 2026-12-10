@@ -279,4 +279,40 @@ MUTANTS_SCREENS2N = [
     ('n_t_x1_n_then', T,
      '    n_then = len(L2.all_configs2()) - len(listed_by(LOOK1))      # the configs the tree held at this entry',
      '    n_then = len(L2.all_configs2())      # the configs the tree held at this entry', X1),
+    # n_x_c3_*: CORRECTION BEFORE THE PUSH (2026-12-10): EVERY DECISION THE RULE MADE (3), THE FIVE RULE DECISIONS'
+    # decision 5 sentence and the block, each written wrong
+    ('n_x_c3_false_back', S2T,
+     '(3) Decision 5 (below): where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after a failed\n'
+     '      check of another metric:',
+     '(3) Decision 5 (below): F(PROSE) is read at the new-init SD after any failed check, its own or another\n'
+     '      metric\'s:', X),
+    ('n_x_c3_sd_newinit', S2T,
+     '      0.4320% at df 4. Decision 5 set no SD in those two readings.',
+     '      0.2102% at df 4. Decision 5 set no SD in those two readings.', X),
+    ('n_x_c3_names', S2T,
+     'The own F(PROSE) checks of S018 D3 and S021 H1 failed',
+     'The own F(PROSE) checks of S018 D3 and S016 failed', X),
+    ('n_x_c3_ni_list', S2T,
+     '      replications, and S009, S010, S015 and S018 D1 (new init, own CHAT check failed;',
+     '      replications, and S009, S010, S015 and S018 D3 (new init, own CHAT check failed;', X),
+    ('n_x_c3_d5_back', S2T,
+     "    (3) above names for it, where no own F(PROSE) check failed, and in neither S018 D3's nor S021 H1's "
+     "(B4 (3)'s\n    re-reads at their observed SDs); round 6's",
+     "    named in (3) above; round 6's", X),
+    ('n_x_c3_corr_sd', S2T,
+     '    at their observed SDs, 0.4475% and 0.4320% at df 4. Decision 5 set no SD in those two readings.',
+     '    at their observed SDs, 0.4475% and 0.2102% at df 4. Decision 5 set no SD in those two readings.', X),
+    ('n_x_c3_corr_time', S2T,
+     'CORRECTION BEFORE THE PUSH (2026-12-10 06:40 EST, Claude).',
+     'CORRECTION BEFORE THE PUSH (2026-12-10 05:20 EST, Claude).', X),
+    ('n_x_c3_corr_sha', S2T,
+     '    4b3b36a6ed847e3468fb813c0f041ad9417297be found it,',
+     '    4b3b36a6ed847e3468fb813c0f041ad9417296be found it,', X),
+    ('n_x_c3_corr_nothing', S2T,
+     'No number, verdict, plan, config, CURRENT2 or look2_extends.json\n    changed:',
+     'No number, verdict or plan\n    changed:', X),
+    ('n_x_c3_corr_second', S2T,
+     "the fixture (list N's n_x_c3_* mutants).",
+     "the fixture (list N's n_x_c3_* mutants).\n  CORRECTION BEFORE THE PUSH (2026-12-10 07:00 EST, Claude). "
+     "Again.", X),
 ]

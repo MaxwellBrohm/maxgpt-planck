@@ -3617,9 +3617,12 @@ model; the PC read by the parent session only, its copies re-checked here; nothi
     (2) After the pooled F(CHAT) failure, every SIA family contrast's F(CHAT) at the largest SD (the pooled 0.4170%
       at df 26 for 10 of them, its own observed SD for S019 E1 and S020 V2) and its F(PROSE) at the new-init 0.2102%
       at df 4.
-    (3) Decision 5 (below): F(PROSE) is read at the new-init SD after any failed check, its own or another metric's:
-      for every SIA family contrast and the two reported replications, and for the new-init contrasts whose CHAT
-      check failed (there the class SD is the new-init SD already).
+    (3) Decision 5 (below): where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after a failed
+      check of another metric: every SIA family contrast (the pooled F(CHAT) check failed), the two reported
+      replications, and S009, S010, S015 and S018 D1 (new init, own CHAT check failed; there the class SD is the
+      new-init SD already). The own F(PROSE) checks of S018 D3 and S021 H1 failed, so their F(PROSE) is B4 (3)'s
+      re-read at the LARGER of the new-init SD and the observed SD, as (1) says: at their observed SDs, 0.4475% and
+      0.4320% at df 4. Decision 5 set no SD in those two readings.
     (4) No run diverged, so no contrast is UNSTABLE; no BASE seed dropped; no GAP seed in any contrast; every contrast
       at k 5. No F(PROSE) WORSE comes with a BETTER or EQUAL F(CHAT), so no CCCC-ONLY reading and no GUARD-FAIL.
     (5) The S018 D2 reference is s018_base7 at g 2 (its pick) and S020 V2's s020_raw at g 2, S019 E1's s019_ac at g 1:
@@ -3647,7 +3650,9 @@ model; the PC read by the parent session only, its copies re-checked here; nothi
     OVERRULED") and no amendment overruling any of them is in the record, so each is in force as recorded. Here:
     decision 4 (the pooled check keeps its registered bound) decided the pooled F(CHAT) FAILURE above; decision 5
     (the PROSE guard keeps the re-read at the new-init SD after any failed check) set F(PROSE)'s SD in the readings
-    named in (3) above; round 6's LOW-5 (alternative F, re-read PROSE only after its own check fails) is NOT ADOPTED,
+    (3) above names for it, where no own F(PROSE) check failed, and in neither S018 D3's nor S021 H1's (B4 (3)'s
+    re-reads at their observed SDs); round 6's LOW-5 (alternative F, re-read PROSE only after its own check fails)
+    is NOT ADOPTED,
     so decision 5 is the rule read; decision 6 (an UNSTABLE contrast still extends and keeps its place in Holm) and the
     CCCC-ONLY LOW (after F(PROSE)'s own pooled check fails a reading can be CCCC-ONLY) did not arise: no run diverged,
     and F(PROSE)'s pooled check passed. No reading under another rule was computed.
@@ -3792,3 +3797,27 @@ model; the PC read by the parent session only, its copies re-checked here; nothi
     (the git test above) in the clone, 26 passed and 3 skipped on the export; batch 1's anchors 1,074, 0 bad; batch
     2's 731 + seq 22, 0 bad; list N 85 of 85 killed; n_x_reread and n_x_rec_value1 applied alone each failed on its
     own assertion; the earlier lists' 443 of 443 killed; no sleep in any run's window.
+  CORRECTION BEFORE THE PUSH (2026-12-10 06:40 EST, Claude). EVERY DECISION THE RULE MADE (3) said "Decision 5
+    (below): F(PROSE) is read at the new-init SD after any failed check, its own or another metric's: ... and for the
+    new-init contrasts whose CHAT check failed", and THE FIVE RULE DECISIONS said that decision 5 "set F(PROSE)'s SD
+    in the readings named in (3) above". Both are false for S018 D3 and S021 H1. The independent check of
+    4b3b36a6ed847e3468fb813c0f041ad9417297be found it, and this step checked it against analyze2's readings above
+    and B4 (3): an own F(PROSE) failure re-reads at the LARGER of the new-init SD and the observed SD, never at the
+    new-init SD. What is true: (3) applies where no own F(PROSE) check failed: every SIA family contrast, the two
+    reported replications, and S009, S010, S015 and S018 D1. The F(PROSE) of S018 D3 and S021 H1 is B4 (3)'s re-read
+    at their observed SDs, 0.4475% and 0.4320% at df 4. Decision 5 set no SD in those two readings. 4b3b36a was not
+    pushed, so the two passages are corrected in place above, and 4b3b36a keeps the first text in git history; the
+    append-only check holds against the pushed file (dbbd078's text is a byte prefix of this one), where EXTENSION 1
+    RESULT's correction left its line as written. No number, verdict, plan, config, CURRENT2 or look2_extends.json
+    changed: the readings and verdicts above were right, and the test already left S018 D3 and S021 H1 out of its
+    new-init PROSE assertion. test_look1_result now asserts the corrected (3), the decision 5 sentence and this
+    block, with the contrasts and their SDs taken from analyze2's output on the fixture (list N's n_x_c3_* mutants).
+    RUNS (07:34 EST) Each run alone under its lock, 2026-12-10 06:42 to 07:33 EST, on an export of 4b3b36a and a
+    scratch clone of it, each with this step's 3 changed paths copied in, on the text before this RUNS line: the 10
+    n_x_c3_* mutants applied alone each failed on its own assertion (n_x_c3_ni_list first met the line width and now
+    keeps it); test_screens2_kit3.py 28 passed and 1 failed in the clone (test_launch_amendment_diff_in_git, red
+    since dbbd078 for the 92 paths main gained after cd660b6, as RUNS above says; not changed here), 26 passed and 3
+    skipped on the export; batch 1's anchors 1,074 mutants, 0 bad; batch 2's 741 + seq 22, 0 bad; list N 95 of 95
+    killed; the earlier lists' mutants that target SCREENS2.txt or a changed file or name test_screens2_kit3.py 443
+    of 443 killed; the 17 batch 2 files on the export 217 passed, 7 skipped; no sleep in any run's window. Not run:
+    the whole mutation_screens2.py sweep, the screens suite and the harness suite (no executed file changed).
