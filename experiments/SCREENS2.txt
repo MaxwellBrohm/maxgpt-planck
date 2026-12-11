@@ -3923,3 +3923,347 @@ nothing launched, queued, marked or pushed)
     (stopped at its start, 09:34, on battery); the 17 batch 2 files; test_screens2_kit3.py in a clone from a bare
     repository whose main is this commit, and its red run with one frozen file changed. Not run: the whole
     mutation_screens2.py sweep, the screens suite and the harness suite (no executed file changed).
+LOOK 2 RESULT (2026-12-11 04:56 EST, Claude; ORDER 3's look-2 runs read by B4 (5)'s SEQUENTIAL RULE at look 2 (k 10),
+after LOOK-2 ENVIRONMENT's and the ARM REPLAYS' replays, with B4 (3)'s checks and B7's Holm over the 19; Mac CPU, no
+GPU, no model; the PC read by the parent session only, its copies re-checked here; nothing launched, queued, marked or
+pushed)
+  THE LAUNCH OF LOOK 2, as the parent session's checks file gives it (2026-12-10 13:27:12 to 13:27:57 EST; N =
+    6f5480a8f99e59712ee4df4ca972b043ad2395f2, LOOK 1 RESULT's commit with its correction; S = the mark commit):
+    (i) S is an ancestor of N. Origin's main read dbbd0785445104d92c88b0db0683d32965b69dce before the push, an
+      ancestor of N; the push at 13:27:20 EST was a fast-forward, and origin's main read N after it.
+    (ii) git diff --name-status S N printed 306 paths, 247 ADDED, 58 MODIFIED and 1 RENAMED; the pin's rule
+      (after_mark_ok) allowed all 306, 214 by the old rule and 92 by OTHER TRACKS' PATHS ON MAIN's list, and refused
+      none. No .py or .sh under experiments/screens outside tests/ changed since S. The harness, data_prep, tokenizer
+      and corpus tree ids at N are FIXED's. CURRENT2 at N: screens2_look2 (36 train lines).
+    (iii) The bundle. git bundle list-heads printed N and refs/heads/main on the Mac and again on the PC; its sha256
+      b1648bb77c075a98b066ae7286dd93080fe5295c666c094a7e44fd85b8aed9ea, equal on both machines.
+    (iv) The PC before the launch (13:27:25 EST): no qcode clone named by N's first 12 hex digits; the marks
+      SCREENS2_EXTENSION_1_DONE, SCREENS2_PRECONDITIONS_OK, SCREENS2_SEEDS_DONE and SCREENS2_SELECTION_DONE and no
+      other; the queue log's last line "2026-12-10 01:44:15 plan finished: screens2_seeds.txt"; no stop file and no
+      queue process; the GPU at 362 MiB and 0 %. "ALL PRE-LAUNCH CHECKS PASSED".
+    (v) The launch at 13:27:29 EST. After it (13:27:57): the launch log read "code N in qcode/6f5480a8f99e, plan
+      screens2_look2" with N written out in full; the clone's HEAD was N; the queue's start line is the one quoted
+      under QUEUE below; the first train line came at 13:27:37, and base2_s101_rp1 was training (step 130).
+  ON WHAT. The parent session copied runs/SCREENS2 from the PC at 04:41 EST on 2026-12-11 (one tar and the PC's
+    per-file sha256 list): queue_screens2.txt (2,026 lines), status.jsonl (255 lines), marks/, the eight code lists
+    and, for each of the 255 run directories of the batch, the file kinds of LOOK 1 RESULT's copy: 3,076 files, no
+    checkpoint. Re-checked here: the tar's sha256 be5fae19d9f4f6a8ae2e7e7fb8456eff59bb6aa7c82da6748b77dd62a331a576,
+    the PC's, and every file's sha256 against the PC's list, 3,076 OK. The PC's line "files 3076 runs 255" counts
+    the 255 run directories; the copy's top level holds 266 entries: those 255, marks/ (five marks), the eight code
+    lists, queue_screens2.txt and status.jsonl. Against LOOK 1 RESULT's copy (2,640 files): none missing; 2,638
+    byte-equal (every file of the 219 earlier runs, the six earlier code lists, the four earlier marks);
+    queue_screens2.txt and status.jsonl differ only by appended lines (their first 1,732 and 219 lines are the earlier
+    copies byte for byte); 436 new (the 36 look-2 runs' 433 files, two code lists, the new mark). queue_screens2.txt
+    sha256 0ae99a8b139eb1de167c370db14fb391bc3f731ed07341c33a609d5b7634c7f4, status.jsonl
+    a6ea6a3cf1c8238cf1324434d0224ea2058488f9b6c50e65746cab1dad6db884. The two new code lists, one per queue start of
+    the stage, are byte-equal (976 lines, sha256 091077c1f7219dea04c4263ac5438965070b5932032be265724595df48084bc0),
+    and their 976 sha256s equal the files of N, each by git show N:<path>.
+  MARKS. marks/SCREENS2_PRECONDITIONS_OK, SCREENS2_SELECTION_DONE, SCREENS2_EXTENSION_1_DONE, SCREENS2_SEEDS_DONE and
+    SCREENS2_LOOK2_DONE are on the PC (all five in the copy).
+  QUEUE. "2026-12-10 13:27:34 queue start: exp SCREENS2, plan screens2_look2.txt (sha256 1ec29af6e70f054d), code commit
+    6f5480a8f99e59712ee4df4ca972b043ad2395f2" (N); "seen SCREENS2: SCREENS2 SEEDS DONE" at 13:27:34; the first run,
+    base2_s101_rp1, trained from 13:27:37; "2026-12-11 04:39:54 MARK SCREENS2 LOOK2 DONE" and "2026-12-11 04:39:54 plan
+    finished: screens2_look2.txt", 15.206 h of wall clock from the queue start. The log's 294 new lines (1,733 to
+    2,026): 2 queue starts, each with its seen line (the launch, then one boot resume by boot.d/45_screens2.sh, "same
+    plan and clone", at 2026-12-11 01:33:02, after a run with no end line); 31 skip lines ("already SCORED" for every
+    run that had ended); 37 "waiting for gpu.lock", "gpu.lock held" and train lines (36 runs, one of them twice); 36
+    "done <run> rc 0" lines and 108 score lines (3 per run); the cut line, the mark and the finish. No run ended rc
+    other than 0; no DIVERGED, GAP, heat, stop or refusal line. The 36 runs are the plan's 36 train lines in its order.
+  STATUS. status.jsonl: 36 new lines (220 to 255), one per run in the plan's order, every one "done and scored".
+  THE LOCK SHARED WITH TRACK K (the parent session's account: Track K's K0-cap ran on the evening of 2026-12-10 and
+    plan k1b's runs from 01:35 on 2026-12-11, each under the same gpu.lock, in turns). The copies show it as waits: of
+    the 37 holds, 31 "gpu.lock held" lines came in the same second as their "waiting for gpu.lock" and one a second
+    after; five waited 1,543 s (s019_acd_g1_s109, 23:51:54 to 00:17:37) and 1,415, 1,395, 1,401 and 1,392 s (the four
+    seed-110 arm runs, from 01:36:29 to 04:06:45), 1.985 h of the 15.206 h. In every one of the 36 runs
+    gpu_others.jsonl saw nothing on the card but the queue's own run and nvidia-smi calls, so no two trainings ran at
+    once in any run's window.
+  THE RESTART AND THE RESUMED RUN, s019_ac_g1_s110 (S019's reference s019_ac at g 1, seed 110: the reference of S019
+    E1's tenth pair). Windows Update restarted the PC: the System log copy the parent session made (host name replaced)
+    reads event 1074 at 2026-12-11 01:29:05 (the update service initiated the restart, "Service pack (Planned)"), the
+    shutdown at 01:29:18, the event log started again at 01:29:57, and the 2026-12 security update it installed
+    reported successful at 01:32:08. From the copied files: the run trained from 2026-12-11 01:09:31, its
+    log.jsonl's last record before the restart at 01:29:09 (step 7,240); "2026-12-11 01:33:02 boot resume: the run
+    started at line 1733 has no end line (a power cut or a kill leaves none; WSL up 161.57 s)" (WSL up at 01:30:20)
+    and "s019_ac_g1_s110: the queue was cut while it trained: counted as its one crash; resuming once"; crashes.txt
+    holds that one cut (QRUN 01:09:30); train.out's second start reads "steps 7191->7630", and it trained again from
+    01:33:06 to "done s019_ac_g1_s110 rc 0" at 01:34:37, scored, status "done and scored" (01:36:27). log.jsonl holds
+    768 records, 763 steps (steps 7,200 to 7,240 twice, the last reading of a step being the one on the path it
+    trained after its resume, ONSET RULE CODE (b)), to step 7,630; every check below passed. The rule's words
+    (DEVIATION 1 (3), as C9): "the cut is the run's one crash, and the run resumes once"; a resumed run that is scored
+    is read as any scored run, so S019 E1 reads its ten pairs. Its fingerprint.json (written at its first start,
+    01:09:29) equals its arm s019_acd_g1_s110's, and the four fingerprints written after the restart (the seed-110 arm
+    runs, from 01:36:29) equal those written before it, so the resumed part ran at the one fingerprint of the stage.
+  THE PC'S STATE FILES. The PC-side list names s021_path_g1_s101/GAP and crashes.txt, s016_mos_g1_s104/crashes.txt and
+    s019_ac_g1_s110/crashes.txt. The first three are LOOK 1 RESULT's GAP run and resumed run, byte-equal to its copy;
+    neither is in any look-2 contrast (the GAP run is S021's g 1 IND-only run and the resumed run S016's; no GAP run
+    is rerun, CHANGES AFTER CRITIQUE (ROUND 5), FINDING 1). The fourth is the run above. analyze2's gap_seeds is empty
+    for all four extended contrasts.
+  FINGERPRINTS. All 36 runs' fingerprint.json read commit N, code list sha256 091077c1..., torch 2.13.0+cu130, CUDA
+    13.0, cuDNN 92000, driver 610.88 and the RTX 5070 (only their times differ): one fingerprint for the whole of
+    look 2, the replays' included, so no reference rerun (<ref>_rr<n>) was needed and every pair shares it.
+  THE SPEED STATE. Each look-2 run's median tok/s is 0.996 to 1.008 of the median of its stem's five look-1 runs
+    (the figure HOURS EXPECTED used). Tokens-per-second differences are machine state; tok/s enters no reading, and
+    no result below depends on speed.
+  RUN DIRECTORIES. In all 36 runs: SCORED; an empty score.err, fingerprint.err and sampler.err; a train.out with no
+    Traceback, nan or Error whose last line begins "[train] finished at step 7630"; log.jsonl 763 steps, the last at
+    step 7,630 (763 records but for the resumed run's 768), every logged loss and gnorm finite; bpb.jsonl the final
+    checkpoint (7,630) and the 2 rolling ones (7,344 and 7,497), every value finite; diag.jsonl 50 IND readings, every
+    one finite (reported only: B6 reads seeds 101 to 105). No DIVERGED, GAP, HEAT, STOP, QRUN or rc12_eval.jsonl in
+    any of them, and analyze2's RC-12 guard read every run directory again. Every item was clean, the resume read as
+    the rule says above, so look 2 was computed.
+  HOURS PER RUN (as LOOK 1 RESULT: lock = "gpu.lock held" to the run's status line, train = "train" to "done"; for
+    the hold the restart ended, both run to the run's last log.jsonl record before it, a lower bound; summed over
+    a run's holds; median log.jsonl tok/s from the third step, the last record of a step; exp = LOOK 1 RESULT's
+    HOURS EXPECTED for screens2_look2; * the run a cut hit):
+    run                      lock  train tok/s  exp   | run                      lock  train tok/s  exp
+    base2_s101_rp1           0.309 0.280  251k 0.307 | s009_qkshare_g1_s101_rp1 0.313 0.283  247k 0.314
+    s010_relu2_g2_s101_rp1   0.347 0.316  221k 0.348 | s018_smear7_g2_s101_rp1  0.289 0.260  270k 0.288
+    s019_acd_g1_s101_rp1     0.553 0.512  136k 0.555 | s019_ac_g1_s101_rp1      0.375 0.344  203k 0.373
+    base2_s106               0.310 0.280  251k 0.307 | s019_ac_g1_s106          0.375 0.344  203k 0.373
+    s009_qkshare_g1_s106     0.316 0.286  246k 0.314 | s010_relu2_g2_s106       0.347 0.316  220k 0.348
+    s018_smear7_g2_s106      0.288 0.260  270k 0.288 | s019_acd_g1_s106         0.556 0.515  135k 0.555
+    base2_s107               0.309 0.280  251k 0.307 | s019_ac_g1_s107          0.375 0.344  203k 0.373
+    s009_qkshare_g1_s107     0.316 0.286  247k 0.314 | s010_relu2_g2_s107       0.347 0.316  220k 0.348
+    s018_smear7_g2_s107      0.288 0.260  270k 0.288 | s019_acd_g1_s107         0.553 0.512  136k 0.555
+    base2_s108               0.310 0.280  251k 0.307 | s019_ac_g1_s108          0.378 0.347  203k 0.373
+    s009_qkshare_g1_s108     0.314 0.282  247k 0.314 | s010_relu2_g2_s108       0.347 0.316  220k 0.348
+    s018_smear7_g2_s108      0.288 0.260  269k 0.288 | s019_acd_g1_s108         0.553 0.512  135k 0.555
+    base2_s109               0.310 0.280  251k 0.307 | s019_ac_g1_s109          0.375 0.344  203k 0.373
+    s009_qkshare_g1_s109     0.313 0.283  247k 0.314 | s010_relu2_g2_s109       0.347 0.316  220k 0.348
+    s018_smear7_g2_s109      0.288 0.261  270k 0.288 | s019_acd_g1_s109         0.554 0.513  135k 0.555
+    base2_s110               0.310 0.280  251k 0.307 | s019_ac_g1_s110*         0.384 0.352  202k 0.373
+    s009_qkshare_g1_s110     0.313 0.282  248k 0.314 | s010_relu2_g2_s110       0.346 0.316  221k 0.348
+    s018_smear7_g2_s110      0.288 0.260  271k 0.288 | s019_acd_g1_s110         0.552 0.512  136k 0.555
+  Total 13.136 GPU hours held for the 36 runs (11.995 h training, 1.141 h scoring and gaps; a lower
+    bound for the run the restart hit) against 13.111 h expected; 15.206 h of wall clock from the queue start,
+    1.985 h of it waiting on gpu.lock while Track K's runs held it. A run past its estimate is reported, never a
+    reason to cut (ORDER).
+  LOOK 2 (analyze2.py look2 --runs <the copies> --look1 <analyze2.py look1's output on the copies> --out <scratch>, on
+    an export of fa6dc090fd00b604bf6d6af46fb2586179e60bf8, whose executed tree is N's (its commits after N touch only
+    experiments/K/); rc 0, nothing unread). First, on the same export: analyze2.py picks on the copies and analyze2.py
+    look1 --runs <the copies> --runs1 <batch 1's runs, LOOK 1 RESULT's copy, its 365 files re-checked here, 365 OK>
+    --picks <those picks>, as LOOK 1 RESULT invoked it; both outputs are byte-equal to LOOK 1 RESULT's own (rc 0), so
+    the fifteen look-1 finals and the four extensions are read here exactly as recorded there. The rule's text: B4 (5),
+    SEQUENTIAL RULE (LOOKS, WHO RUNS 106-110, BOUNDARIES, READING, PER-ARM CHECK AT EACH LOOK, PROSE GUARD, POOLED SIA
+    CHECK ACROSS LOOKS, HOLM), B4 (3), LOOK-2 ENVIRONMENT, ARM REPLAYS, the REPLAY ANCHOR and B7. d_s = arm minus
+    reference at seed s, 101 to 110 (bpb, final checkpoint, split all); SD_ref is a share of the reference's mean over
+    the ten seeds; thr = c x SD x mean / sqrt(10); F(CHAT) at c2 = bounds(df, 5, 10) (3.1912 at df 4, 2.6912 at df 7,
+    2.5670 at df 9), F(PROSE)'s guard at t(0.975, df) (2.7764 at df 4, 2.2622 at df 9); BETTER needs -dbar > thr and
+    at least 9 of the 10 d_s < 0 (sign_min(10)), WORSE dbar > thr and at least 9 of 10 > 0, EQUAL |dbar| + thr < 1% of
+    the reference's mean, else UNRESOLVED; the verdicts as C7, and a look-2 INCONCLUSIVE is final, "not resolved at 5M,
+    k 10". B4 (3)'s per-arm check runs afresh on the ten d_s (df 9, bound 1.371): it fails when the arm's own SD of
+    d_s is above its class SD x 1.371. The pooled SIA outcome is look 1's, held at look 2.
+  LOOK-2 ENVIRONMENT AND THE ARM REPLAYS. Each replay read against its REPLAY ANCHOR (its s101: no GAP or divergence
+    ended an s101 run a replay needs) by B1's bar at k 1: t = D / (sqrt(2) SD_rep), SD_rep = E3's sigma_rep_rel x the
+    anchor's reading, outside when |t| > t(0.975, 2) = 4.303. E3's sigma_rep was measured on BASE; its use for the
+    four arms' replays and s019_ac's is an assumption (ARM REPLAYS), stated here beside them. Every replay is inside
+    the bar, no FLAG, and all six ran at the one fingerprint every look-2 run recorded:
+      base2_s101_rp1            against base2_s101            CHAT t -0.485 PROSE t +2.637: inside
+      s009_qkshare_g1_s101_rp1  against s009_qkshare_g1_s101  CHAT t +2.237 PROSE t +0.051: inside
+      s010_relu2_g2_s101_rp1    against s010_relu2_g2_s101    CHAT t -0.205 PROSE t -0.778: inside
+      s018_smear7_g2_s101_rp1   against s018_smear7_g2_s101   CHAT t -0.010 PROSE t +1.430: inside
+      s019_acd_g1_s101_rp1      against s019_acd_g1_s101      CHAT t -0.111 PROSE t +0.908: inside
+      s019_ac_g1_s101_rp1       against s019_ac_g1_s101       CHAT t +0.920 PROSE t +2.394: inside
+  THE READINGS (analyze2.look2's output; the four extended contrasts in B7's order):
+    S009: s009_qkshare_g1 - base2, new init, k 10: TIE (final)
+      labels: own noise check failed, underpowered
+      CHAT  EQUAL dbar -0.00364 thr 0.00614 (SD 0.6569% df 9, c2 2.5670, 9 of 10); own SD 0.6569% > 0.3928%
+      PROSE EQUAL dbar -0.00100 thr 0.00342 (SD 0.3455% df 9, t 2.2622, 9 of 10); own SD 0.3455% > 0.2882%
+      d_s CHAT  -0.00655 -0.00947 -0.01249 +0.00262 -0.00546 +0.00445 -0.00492 +0.01042 -0.01279 -0.00216
+      d_s PROSE -0.00233 -0.00677 -0.00669 +0.00335 -0.00633 +0.00398 -0.00297 +0.00639 +0.00169 -0.00034
+      read at the class SDs: TIE; p (stagewise, CHAT) 0.17052
+    S010: s010_relu2_g2 - base2, new init, k 10: TIE (final)
+      labels: own noise check failed, underpowered
+      CHAT  EQUAL dbar -0.00409 thr 0.00581 (SD 0.6217% df 9, c2 2.5670, 9 of 10); own SD 0.6217% > 0.3928%
+      PROSE EQUAL dbar -0.00234 thr 0.00255 (SD 0.2102% df 4, t 2.7764, 9 of 10); own SD 0.2340% <= 0.2882%
+      d_s CHAT  -0.00253 -0.00672 -0.01355 -0.00086 +0.00361 +0.00267 -0.00425 +0.00533 -0.01565 -0.00899
+      d_s PROSE -0.00527 -0.00627 -0.00751 -0.00097 +0.00072 +0.00201 -0.00173 +0.00091 -0.00158 -0.00371
+      read at the class SDs: TIE; p (stagewise, CHAT) 0.11482
+    S018 D3: s018_smear7_g2 - base2, new init, k 10: INCONCLUSIVE (final)
+      labels: own noise check failed, underpowered, not resolved at 5M, k 10
+      CHAT  UNRESOLVED dbar +0.00459 thr 0.00740 (SD 0.7918% df 9, c2 2.5670, 9 of 10); own SD 0.7918% > 0.3928%
+      PROSE WORSE dbar +0.00814 thr 0.00370 (SD 0.3741% df 9, t 2.2622, 9 of 10); own SD 0.3741% > 0.2882%
+      d_s CHAT  +0.00642 +0.00239 -0.00857 +0.01766 +0.00833 +0.01419 +0.00900 +0.00945 -0.00661 -0.00637
+      d_s PROSE +0.00749 +0.00497 +0.00061 +0.01749 +0.00770 +0.01450 +0.00773 +0.01210 +0.00538 +0.00342
+      read at the class SDs: GUARD-FAIL; p (stagewise, CHAT) 0.15443
+    S019 E1: s019_acd_g1 - s019_ac_g1, SIA, k 10: TIE (final)
+      labels: own noise check failed, noise check failed (pooled SIA), underpowered
+      CHAT  EQUAL dbar -0.00452 thr 0.00673 (SD 0.7265% df 9, c2 2.5670, 9 of 10); own SD 0.7265% > 0.4493%
+      PROSE BETTER dbar -0.00431 thr 0.00254 (SD 0.2102% df 4, t 2.7764, 9 of 10); own SD 0.1517% <= 0.2710%
+      d_s CHAT  -0.00735 -0.02229 -0.00507 -0.00636 -0.00036 -0.01324 +0.00344 +0.00209 +0.00366 +0.00029
+      d_s PROSE -0.00350 -0.00834 -0.00272 -0.00347 -0.00744 -0.00476 -0.00465 -0.00327 -0.00174 -0.00319
+      read at the class SDs: TIE; p (stagewise, CHAT) 0.12874
+  VERDICTS AT LOOK 2, in the rule's words. S009 TIE: F(CHAT) EQUAL (|dbar| + thr = 0.00977 < 0.01151, 1% of base2's
+    mean over the ten seeds) with F(PROSE) EQUAL. S010 TIE: F(CHAT) EQUAL (0.00990 < 0.01151) with F(PROSE) EQUAL.
+    S018 D3 INCONCLUSIVE, "not resolved at 5M, k 10": F(CHAT) UNRESOLVED (dbar +0.00459 is below thr 0.00740, and
+    0.01199 is not below 0.01151) with F(PROSE) WORSE (dbar +0.00814 > thr 0.00370 and all ten d_s > 0); C7's
+    GUARD-FAIL needs a BETTER or EQUAL F(CHAT), so this is INCONCLUSIVE. S019 E1 TIE: F(CHAT) EQUAL (0.01125 < 0.01141,
+    1% of s019_ac's mean over the ten seeds) with F(PROSE) BETTER. Each is final (B4 (5): look 2 "is final").
+  EVERY DECISION THE RULE MADE AT LOOK 2, in its own words where a choice could be suspected:
+    (1) The re-reads after a failed per-arm check (B4 (3): "A failed check (per metric) re-reads at the LARGER of the
+      new-init SD and the observed SD of the failed check ... labelled "underpowered""). On the ten d_s the own CHAT
+      check failed in all four: S009 0.6569%, S010 0.6217% and S018 D3 0.7918% against 0.3928% (new init), S019 E1
+      0.7265% against 0.4493% (SIA). The own PROSE check failed in S009 (0.3455%) and S018 D3 (0.3741%) against
+      0.2882%, and passed in S010 (0.2340% against 0.2882%) and S019 E1 (0.1517% against 0.2710%). So F(CHAT) of each
+      of the four was read at its own observed SD at df 9 (for S019 E1, the largest of the class reference 0.3277%,
+      the new-init 0.2865%, the pooled 0.4170% and its own 0.7265%, POOLED SIA CHECK ACROSS LOOKS, RE-READ); F(PROSE)
+      of S009 and S018 D3 at their own observed SDs at df 9, and of S010 and S019 E1 at the new-init 0.2102% at df 4,
+      by (3) below. Read at the class SDs, one verdict was different before the re-read: S018 D3 GUARD-FAIL; the
+      registered verdict is the re-read one above. No re-read SD was below its class reference (the FLOOR), and no
+      threshold was below the class reference's at look 2.
+    (2) BOUNDARIES: an observed-SD re-read at look 2 reads c2 at df 9, "APPROXIMATE ... such a re-read is labelled
+      underpowered (B4 (3)) and its boundaries are reported as approximate; not simulated". That is the F(CHAT)
+      reading of all four contrasts (c2 2.5670 at df 9, k1 5, k2 10); each carries the label "underpowered".
+    (3) Decision 5: where no own F(PROSE) check failed, F(PROSE) is read at the new-init SD after a failed check of
+      another metric: S010 (new init: there the new-init SD is its class SD, 0.2102% at df 4) and S019 E1 (SIA: the
+      larger of its class 0.1976% at df 7 and the new-init 0.2102% at df 4). Decision 5 set no SD in the F(PROSE)
+      readings of S009 and S018 D3: their own F(PROSE) checks failed, so B4 (3)'s re-read at their observed SDs
+      (0.3455% and 0.3741% at df 9) is the one used.
+    (4) The pooled SIA outcome: S019 E1, the one SIA family contrast that extended, is read with look 1's outcome
+      (F(CHAT) failed, F(PROSE) passed), "decided once, before any SIA family verdict, and holds at both looks"; seeds
+      106 to 110 never enter the pool, and no pooled check was run here. It carries "noise check failed (pooled
+      SIA)".
+    (5) No run diverged, so no contrast is UNSTABLE; no GAP and no dropped reference seed in any of the four; each at
+      k1 5 and k2 10. One F(PROSE) WORSE came, in S018 D3, with an UNRESOLVED F(CHAT), which C7 reads INCONCLUSIVE;
+      the CCCC-ONLY reading only keeps a BETTER F(CHAT) from being blocked (C5), so it changes no verdict here.
+    (6) The pairs: at each seed the arm at its pick and its reference at that seed (R.runs_of): base2_s106 to
+      base2_s110 for S009, S010 and S018 D3, s019_ac_g1_s106 to s019_ac_g1_s110 for S019 E1, the resumed
+      s019_ac_g1_s110 among them (DEVIATION 1 (3), above). One fingerprint, so no reference rerun.
+  OWN RECOMPUTATION. A script of this step's own, written from the record's text (B4 (3) and (5), the SEQUENTIAL
+    RULE, LOOK-2 ENVIRONMENT, B7, C7) and importing no analyzer module (mpmath for t and chi-square, its own
+    integrals: a trapezoid over the chi-square law of W on a log scale and Simpson over Z1, not screens2_seq's
+    Gauss-Legendre), read every run's bpb.jsonl and E3's JSON and gives c1 and c2 of 3.2626 and 3.1913 at df 4,
+    2.6918 and 2.6912 at df 7, 2.5537 and 2.5671 at df 9; for the four extended contrasts the same d_s, dbar, SDs,
+    df, checks, labels and verdicts, thresholds within 1.5e-5 of analyze2's (relative) and stagewise p within 2.2e-6;
+    every replay's t to 1e-15; for the fifteen look-1 contrasts C7's p from the raw files within 1e-13 and the same
+    verdicts; and the same Holm step-down, the same four holding. The test below builds a runs root holding only the
+    five final readings of the 105 runs look 1 reads, batch 1's ten and the 36 look-2 runs (each with its
+    fingerprint.json), and gets analyze2's look 1 and look 2 output above exactly.
+  THE 19 FINAL VERDICTS (B7's family, in its order; each at the look it became final at):
+    S009     TIE          look 2 (k 10)   | S010     TIE          look 2 (k 10)
+    S011     TIE          look 1 (k 5)    | S012     REJECT       look 1 (k 5)
+    S013 dwa NOMINATE     look 1 (k 5)    | S013 hc4 NOMINATE     look 1 (k 5)
+    S014     TIE          look 1 (k 5)    | S015     NOMINATE     look 1 (k 5)
+    S016     REJECT       look 1 (k 5)    | S017     TIE          look 1 (k 5)
+    S018 D1  REJECT       look 1 (k 5)    | S018 D2  NOMINATE     look 1 (k 5)
+    S018 D3  INCONCLUSIVE look 2 (k 10)   | S019 E1  TIE          look 2 (k 10)
+    S019 E2  NOMINATE     look 1 (k 5)    | S020 V1  NOMINATE     look 1 (k 5)
+    S020 V2  REJECT       look 1 (k 5)    | S020 V3  TIE          look 1 (k 5)
+    S021 H1  NOMINATE     look 1 (k 5)
+    The fifteen look-1 verdicts are LOOK 1 RESULT's, unchanged (its CORRECTION BEFORE THE PUSH and THE CORRECTION
+    MADE APPEND-ONLY changed no number or verdict). By verdict: 7 NOMINATE (S013 dwa, S013 hc4, S015, S018 D2, S019
+    E2, S020 V1, S021 H1); 4 REJECT (S012, S016, S018 D1, S020 V2); 7 TIE (S009, S010, S011, S014, S017, S019 E1, S020
+    V3); 1 INCONCLUSIVE (S018 D3); no GUARD-FAIL. Every contrast of the family is now final.
+  HOLM (B7), as analyze2.look2 computes it once all 19 are final (holm19): a look-1 contrast enters with C7's p at
+    look 1 (at the SD and df in use, LOOK 1 RESULT's readings), a look-2 contrast with its stagewise-ordering p
+    (SEQUENTIAL RULE, HOLM: "P0(|T1| >= c1) + P0(|T1| < c1, |T2| >= |t2|)", at the df in use, 9 for the four);
+    step-down at 0.05 / (20 - rank); raw verdicts decide and Holm is reported beside each:
+     1 S019 E2  NOMINATE     look 1 p 0.0000001 threshold 0.00263: holds
+     2 S013 hc4 NOMINATE     look 1 p 0.0000008 threshold 0.00278: holds
+     3 S018 D2  NOMINATE     look 1 p 0.0001855 threshold 0.00294: holds
+     4 S012     REJECT       look 1 p 0.0024889 threshold 0.00313: holds
+     5 S020 V1  NOMINATE     look 1 p 0.0033919 threshold 0.00333: does not hold
+     6 S018 D1  REJECT       look 1 p 0.0036750 threshold 0.00357: does not hold
+     7 S016     REJECT       look 1 p 0.0111915 threshold 0.00385: does not hold
+     8 S015     NOMINATE     look 1 p 0.0163258 threshold 0.00417: does not hold
+     9 S020 V2  REJECT       look 1 p 0.0191385 threshold 0.00455: does not hold
+    10 S021 H1  NOMINATE     look 1 p 0.0193951 threshold 0.00500: does not hold
+    11 S013 dwa NOMINATE     look 1 p 0.0231788 threshold 0.00556: does not hold
+    12 S010     TIE          look 2 p 0.1148169 threshold 0.00625: does not hold
+    13 S019 E1  TIE          look 2 p 0.1287370 threshold 0.00714: does not hold
+    14 S018 D3  INCONCLUSIVE look 2 p 0.1544283 threshold 0.00833: does not hold
+    15 S009     TIE          look 2 p 0.1705170 threshold 0.01000: does not hold
+    16 S014     TIE          look 1 p 0.2622280 threshold 0.01250: does not hold
+    17 S020 V3  TIE          look 1 p 0.3107780 threshold 0.01667: does not hold
+    18 S017     TIE          look 1 p 0.3896613 threshold 0.02500: does not hold
+    19 S011     TIE          look 1 p 0.5359481 threshold 0.05000: does not hold
+    So four hold under Holm: S019 E2, S013 hc4 and S018 D2 (NOMINATE) and S012 (REJECT); every other contrast does
+    not. Four NOMINATEs do not hold under Holm, S020 V1, S015, S021 H1 and S013 dwa, and B7 says what follows: "a
+    NOMINATE that does not hold under Holm says so in its ledger row"; their raw NOMINATE decides. No look-2 contrast
+    is a NOMINATE (S009, S010 and S019 E1 TIE, S018 D3 INCONCLUSIVE), so the structural sentence B7 and HOLM give a
+    look-2 NOMINATE's ledger row applies to none of them. analyze2's holm19 writes its note "does not hold under Holm
+    (structural: a look-2 p is at least 0.031)" on each look-2 contrast that does not hold, so on these four, as its
+    code does; their stagewise p, 0.115 to 0.171, are above the 0.0310 floor. B7's family also takes "each
+    contrast's Tier 0 margin test after the lock (B8)" (38 in all, HOLM); no Tier 0 test is scored (below), so the
+    reading here is analyze2's over the 19 bpb contrasts, and none over 38 is computed or claimed.
+  THE RULE DECISIONS IN FORCE. The five that LOOK 1 RESULT lists (FREEZE's decisions 4, 5 and 6, round 6's LOW-5,
+    the Monte Carlo entry's CCCC-ONLY LOW) stay in force as recorded there: no amendment since overrules any. At look
+    2, decision 4's outcome (look 1's pooled F(CHAT) failure) is held for S019 E1, decision 5 set F(PROSE)'s SD in
+    S010 and S019 E1 as (3) says, LOW-5 stays NOT ADOPTED, and decision 6 and the CCCC-ONLY LOW did not arise.
+  THE LOOK 1 VERIFIERS' NOTES (the second correction verifier's report on 6f5480a, CONFIRMED with 3 notes):
+    Note 1 (the git test cannot see an edit to a file added after the mark, whose row against S reads ADDED): agreed;
+    it predates LOOK 1 RESULT, and the dated entries' own pins hold those files (test_look1_result the look-2 plan
+    line by line, its 36 configs and look2_extends.json; test_selection_result and test_extension1_result theirs).
+    This entry adds or changes none of them; test_look2_result also holds the look-2 plan's and the extension
+    record's sha256 to LOOK 1 RESULT's.
+    Note 2 (a later merge could add oodh/__init__.py through the listed prefix oodh/): agreed; test_other_tracks_paths
+    holds it and is unchanged. Track K's three commits since N (b9e8d46, 398b646, fa6dc09) add or modify only paths
+    under experiments/K/ (17 rows), which OTHER TRACKS' PATHS ON MAIN lists.
+    Note 3 (wording): agreed. "no run" in that entry's header means no batch run (it records test runs); and the git
+    test would already have failed at 45968f6, which no clone checked out, as well as in every clone since dbbd078.
+  WHAT FOLLOWS, by the record's rules (each screen's notes.txt METRIC AND DECISION RULE and OWN-SIZE lines, B7, B8,
+    the SEQUENTIAL RULE's TIER 0 UNDER TWO LOOKS); nothing here decides it. The look-2 contrasts:
+    S009 TIE: "the baseline keeps unshared W_q/W_k (nothing is adopted on a tie); Tier 0 after the lock (B8) decides
+      whether a 20M confirmation runs"; OWN-SIZE row "Tier 0 decides; if not run, listed to Max".
+    S010 TIE: "SwiGLU stays (nothing adopted on a tie); P-172's question reads "no loss difference resolved at 5M"";
+      "the 30M half runs"; OWN-SIZE row "runs".
+    S019 E1 TIE: "AC stays the 30M form (fewer parameters and less time), unless E1's Tier 0 margin after the lock
+      reads ACD BETTER (B8's NOMINATE-MARGIN), which is then put to PLAN 3d"; with E2 NOMINATE, COMBINATIONS: "E1
+      REJECT or TIE with E2 NOMINATE keeps AC by E1's line (TIE's Tier 0 exception included)"; OWN-SIZE row "PLAN 3d's
+      must-run rule decides; this screen only proposes the form (AC or ACD)".
+    S018 D3 INCONCLUSIVE (k 10): final, "not resolved at 5M, k 10". S018's depth reading takes D1 to D3's final
+      verdicts (now REJECT, NOMINATE and INCONCLUSIVE), and its notes' NOT RESOLVED line covers "INCONCLUSIVE or
+      GUARD-FAIL in D1 or D3", so by its own text the reading is NOT RESOLVED whatever D3's onset and final IND read
+      (analyze2_b6's depth reading, which also takes those two, is not run here: no c6 file exists). S018's OWN-SIZE:
+      "The 20M check runs only on HOLDS; on any other reading it is recorded "not run" and listed to Max (B7)".
+      Tier 0: "a final INCONCLUSIVE (k 10) with Tier 0 BETTER is NOMINATE-MARGIN, as C8" (TIER 0 UNDER TWO LOOKS).
+    The fifteen look-1 finals follow LOOK 1 RESULT's OWN-SIZE rows and each notes.txt line, unchanged. The NOMINATEs:
+      S013 dwa and S013 hc4 "that form's 10-20M test runs, with Tier 0 after the lock"; S015 "P-175's 30M A/B runs,
+      with this 5M loss gain beside it"; S018 D2 "the smear helps at 7 layers"; S019 E2 a 5M loss candidate whose
+      behaviour test is PLAN 3d's 30M binding test; S020 V1 "a 20M candidate, as S007's NOMINATE"; S021 H1 "PaTH is
+      PROPOSED to PLAN 3d's P-020 pre-registration beside stick-breaking (T001 R2's pick), which decides", its own
+      test recorded "own-size test not run (5M NOMINATE)" and listed to Max, and its FOLLOW-UP (PaTH-FoX, "a
+      proposal, not registered") goes to Max. The ledger rows of S013 dwa, S015, S020 V1 and S021 H1 say they do not
+      hold under Holm (above). The REJECTs: S012 "costs loss at 5M in this form (W 2,048, weight 1, copied init)",
+      its 30M A/B "not run" and listed to Max; S016 "MoS with tanh contexts on a tied head costs loss at 5M (K 2)",
+      its 10M half "not run" and listed to Max; S018 D1 enters S018's depth reading; S020 V2 "the value smear costs
+      loss beside the key smear at 5M" (V3 decides the KV form). The TIEs: S011 "the 30M A/B runs ... with this 5M
+      TIE beside it"; S014 "PLAN 3d's 30M test runs as planned"; S017 reads Q2's training hours (P-108's default win
+      only if they are lower on every seed), not read here; S020 V3 goes to 20M "if Q2 reads EARLIER or, after the
+      lock, its Tier 0 margin reads BETTER"; otherwise "not run" and listed to Max.
+    STILL OWED, none of it this step's (each loads a model or scores one): B6's readings on every final checkpoint
+      (diag_runner2.py's c6 files: onsets at matched LR, final IND, HD_asst, HD_user), which S020's Q2 and S018's onset
+      need; S016's repetition reading; and Tier 0 (B8): "Tier 0 margins are then scored on every batch 2 final
+      checkpoint by a post-lock addendum per screen, written before that screen's scoring", read once on seeds 101 to
+      105 at C7's single-look threshold and combined (CONFLICT, NOMINATE-MARGIN) with each contrast's FINAL verdict
+      above; look-2 runs are scored on Tier 0 and reported, never read by a rule. The RC-12 lock is in main
+      (LOCK_COMMIT, 2026-12-09), so B8's post-lock path is the one that applies. B9's outputs (per screen out/,
+      results.json and tables.txt) and the registry lines for the 36 final checkpoints ("Every final checkpoint is kept
+      and registered in models/registry.jsonl") are written by no registered tool of this step. The list for Max (B7
+      OWN-SIZE, each with its test's cost and what it would decide) holds S012's 30M A/B, S016's 10M half, S018's 20M
+      check and S021's toy reading now, and S009's 20M confirmation and S020 V3's 20M test unless Tier 0 (and for V3
+      Q2) sends them on. No registered tool writes a file for a next stage at this step, so none is written.
+  NOT DONE BY THIS ENTRY: it makes no comparison the record does not register (no ranking of screens, no pooled number,
+    no Holm over 38, no reading under another rule, no reading of S017's Q2); no B6 reading, no Tier 0, no RC-12, no
+    model loaded; no ledger row, notes.txt RESULT block or registry line written. Nothing is launched, bundled, pushed
+    or marked; the next step that loads a model is the parent session's.
+  TESTS  test_screens2_kit3.py's test_look2_result pins this entry (the recorded facts in tests/s2look2_record.py;
+    the hours table, the readings' lines, the replays, the 19 final verdicts and the Holm lines recomputed by
+    tests/s2look2_lib.py, look 1 and look 2 through analyze2 on a fixture of the readings they read; the launch facts,
+    the copies' counts, the queue's lines, waits, events, status and marks; the look-2 plan's and the extension
+    record's sha256; the rule decisions in force; what follows and what the entry does not do); no earlier pin is
+    changed. New mutants in tests/mutants_screens2o.py (list O), read by mutation_screens2.py after list N.
+  RUNS  Each run alone under its lock, 2026-12-11 05:07 to 07:36 EST, on the Mac on AC power, on an export of fa6dc09
+    and a scratch clone of it, each with this step's 6 changed and new paths copied in, on the text before this RUNS
+    line. df read 85Gi before the screens suite. The screens suite in the clone: 1,317 passed, 5 skipped (batch 1 tests
+    that need a PC copy or name a plan that is not current), none failed (test_launch_amendment_diff_in_git and
+    test_diag_queue.py's real-runner test among the passed). The 17 batch 2 files on the export: 219 passed, 7 skipped
+    (the three git tests, test_s2cuda_kit.py's four). test_screens2_kit3.py: 31 passed in the clone; 28 passed and 3
+    skipped (the git tests) on the export. Batch 1's anchors: 1,074 mutants, 0 bad. Batch 2's anchors with list O: 818
+    + seq 22, 0 bad. List O by the registered runner: 46 of 46 killed; each list O mutant applied alone failed on its
+    own assertion but o_x_not_done and o_x_note2, which met the line width first; they now keep the width, and each,
+    applied alone again, failed on its own assertion. The earlier lists' mutants that target a file this step changed
+    (SCREENS2.txt, test_screens2_kit3.py) or name test_screens2_kit3.py: 569 of 569 killed (lists a to n). No sleep in
+    the runs' window (05:07:15 to 07:36:11). Not run: the whole mutation_screens2.py sweep (no file the analyzer,
+    planner, check2, queue, gate or harness executes changed), the harness suite and its mutation_check.py (harness/
+    unchanged).

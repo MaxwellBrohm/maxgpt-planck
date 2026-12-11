@@ -2277,3 +2277,272 @@ def test_other_tracks_paths():
               "verdict."):
         assert sec.count(d) == 1, d
     assert all(x not in raw for x in ("\u2013", "\u2014"))
+
+
+LOOK2 = "LOOK 2 RESULT (2026-12-11 "
+# SCREENS2.txt at fa6dc09 (the file before this entry, OTHER TRACKS' PATHS ON MAIN its last entry): sha256 of its bytes
+PRE_LOOK2_SHA = "de61294f374a1a3b85c1b43c32a4ef2573160cca333f8b549dae987ae20dca78"
+LOOK2_N = "6f5480a8f99e59712ee4df4ca972b043ad2395f2"     # LOOK 1 RESULT's commit with its correction, launched
+LOOK2_HEAD0 = "fa6dc090fd00b604bf6d6af46fb2586179e60bf8"  # the export the look-2 reading ran on
+LOOK2_PLAN_SHA = "1ec29af6e70f054d62169665422e6c33432eadd6deee7a7eafa5cc5b27ec8250"   # LOOK 1 RESULT's plan
+LOOK2_REC_SHA = "ffeb438052032c3a6f32fb43ecb530e88d895868a2c5c044645770d8f7ada51e"    # and its extension record
+
+
+def notes_flat(sdir: str) -> str:
+    return " ".join(open(os.path.join(K.ROOT, "experiments", sdir, "notes.txt"), encoding="utf-8").read().split())
+
+
+def test_look2_result(tmp_path):
+    """LOOK 2 RESULT (2026-12-11): the file before it is the file at fa6dc09 (append-only); the launch facts of the
+    parent's checks; the copies' counts; the queue's lines, waits, events, status and marks and the resumed run from
+    the recorded facts (s2look2_record.py); the hours table beside LOOK 1 RESULT's expected hours; look 1 and look 2
+    through analyze2 on a fixture of the five final readings of the runs they read (and the look-2 runs'
+    fingerprint.json): the replays, each extended contrast's lines, every per-contrast statement of which SD, df and
+    threshold a reading used, the verdicts in the rule's words, the 19 final verdicts with their looks, and the Holm
+    lines; the plan's and the extension record's sha256; the rule decisions in force; the answer to the verifier's
+    notes; what follows, each quote found in the record or the screen's notes.txt; what the entry does not do."""
+    import analyze2
+    import analyze2_lib as A2L
+    import s2ext1_lib as XL
+    import s2look1_lib as LL
+    import s2look2_lib as L4
+    import s2look2_record as REC4
+    import screens2_reg as R
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + LOOK2)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_LOOK2_SHA
+    raw = entry_at(LOOK2)
+    sec = " ".join(raw.split())
+    flat = " ".join(txt.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    assert all(x not in raw for x in ("\u2013", "\u2014"))
+    m = re.match(re.escape(LOOK2) + r"(\d\d:\d\d) EST, Claude; ORDER 3's look-2 runs read by B4 \(5\)'s SEQUENTIAL "
+                 r"RULE at look 2 \(k 10\), after LOOK-2 ENVIRONMENT's and the ARM REPLAYS' replays, with B4 \(3\)'s "
+                 r"checks and B7's Holm over the 19; Mac CPU, no GPU, no model;", sec)
+    assert m and REC4.MARK[11:16] < m[1] <= "23:59" and m[1] == raw.split(" EST", 1)[0][-5:]
+    assert sec.count("nothing launched, queued, marked or pushed)") == 1
+    # the launch, as the parent's checks file gives it
+    lk = R.load_look2()
+    plan_p = os.path.join(L.HERE, "plans2", LL.LOOK2_PLAN + ".txt")
+    assert hashlib.sha256(open(plan_p, "rb").read()).hexdigest() == LOOK2_PLAN_SHA
+    assert hashlib.sha256(open(os.path.join(K.ROOT, LOOK2_REC), "rb").read()).hexdigest() == LOOK2_REC_SHA
+    assert LOOK2_PLAN_SHA in flat and LOOK2_REC_SHA in flat
+    n = re.search(r"N = ([0-9a-f]{40}), LOOK 1 RESULT's commit with its correction; S = the mark commit\):", sec)
+    assert n and n[1] == LOOK2_N and sec.count(LOOK2_N) == 2 and LOOK2_HEAD0 in sec
+    assert REC4.START == (f"2026-12-10 13:27:34 queue start: exp SCREENS2, plan {LL.LOOK2_PLAN}.txt (sha256 "
+                          f"{LOOK2_PLAN_SHA[:16]}), code commit {LOOK2_N}")
+    assert REC4.SEEN == "2026-12-10 13:27:34 seen SCREENS2: SCREENS2 SEEDS DONE" and f'"{REC4.START}" (N);' in sec
+    for d in ("Origin's main read dbbd0785445104d92c88b0db0683d32965b69dce before the push, an ancestor of N; the push "
+              "at 13:27:20 EST was a fast-forward, and origin's main read N after it.",
+              "git diff --name-status S N printed 306 paths, 247 ADDED, 58 MODIFIED and 1 RENAMED; the pin's rule "
+              "(after_mark_ok) allowed all 306, 214 by the old rule and 92 by OTHER TRACKS' PATHS ON MAIN's list, and "
+              "refused none.", "No .py or .sh under experiments/screens outside tests/ changed since S.",
+              f"CURRENT2 at N: {LL.LOOK2_PLAN} (36 train lines).",
+              "its sha256 b1648bb77c075a98b066ae7286dd93080fe5295c666c094a7e44fd85b8aed9ea, equal on both machines.",
+              "(iv) The PC before the launch (13:27:25 EST): no qcode clone named by N's first 12 hex digits;",
+              "the queue log's last line \"2026-12-10 01:44:15 plan finished: screens2_seeds.txt\"",
+              "the GPU at 362 MiB and 0 %. \"ALL PRE-LAUNCH CHECKS PASSED\".", "(v) The launch at 13:27:29 EST.",
+              f"\"code N in qcode/{LOOK2_N[:12]}, plan screens2_look2\"",
+              "the first train line came at 13:27:37, and base2_s101_rp1 was training (step 130)."):
+        assert sec.count(d) == 1, d
+    # the copies
+    for d in ("3,076 files, no checkpoint.", "be5fae19d9f4f6a8ae2e7e7fb8456eff59bb6aa7c82da6748b77dd62a331a576, the "
+              "PC's, and every file's sha256 against the PC's list, 3,076 OK.", "The PC's line \"files 3076 runs 255\" "
+              "counts the 255 run directories; the copy's top level holds 266 entries: those 255, marks/ (five marks), "
+              "the eight code lists, queue_screens2.txt and status.jsonl.", "Against LOOK 1 RESULT's copy (2,640 "
+              "files): none missing; 2,638 byte-equal", "(their first 1,732 and 219 lines are the earlier copies byte "
+              "for byte); 436 new (the 36 look-2 runs' 433 files, two code lists, the new mark).",
+              "(976 lines, sha256 091077c1f7219dea04c4263ac5438965070b5932032be265724595df48084bc0), and their 976 "
+              "sha256s equal the files of N,"):
+        assert sec.count(d) == 1, d
+    assert 255 + 1 + 8 + 2 == 266 and 2640 - 2 == 2638 and 35 * 12 + 13 == 433 and 433 + 2 + 1 == 436
+    assert 2640 + 436 == 3076 and 219 + 36 == 255 and 1732 + 294 == 2026
+    # the queue, from the recorded facts
+    runs = [x for x, _ in REC4.RUNS]
+    holds = [h for _, hs in REC4.RUNS for h in hs]
+    assert runs == LL.plan_runs(lk) and len(runs) == len(set(runs)) == 36 and len(holds) == 37
+    assert [x for x, hs in REC4.RUNS if len(hs) > 1] == ["s019_ac_g1_s110"]
+    ws = L4.waits()
+    long_ = [w for w in ws if w > 1]
+    assert (ws.count(0.0), ws.count(1.0), long_) == (31, 1, [1543.0, 1415.0, 1395.0, 1401.0, 1392.0])
+    assert (f"of the 37 holds, 31 \"gpu.lock held\" lines came in the same second as their \"waiting for gpu.lock\" "
+            f"and one a second after; five waited {long_[0]:,.0f} s (s019_acd_g1_s109, 23:51:54 to 00:17:37) and "
+            f"{long_[1]:,.0f}, {long_[2]:,.0f}, {long_[3]:,.0f} and {long_[4]:,.0f} s (the four seed-110 arm runs, "
+            f"from 01:36:29 to 04:06:45), {sum(ws) / 3600:.3f} h of the") in sec
+    assert [x for x, hs in REC4.RUNS if any(h[1] != h[0] for h in hs) and max(
+        (LL.ts(h[1]) - LL.ts(h[0])).total_seconds() for h in hs) > 1] == \
+        ["s019_acd_g1_s109", "s009_qkshare_g1_s110", "s010_relu2_g2_s110", "s018_smear7_g2_s110", "s019_acd_g1_s110"]
+    assert all(o == "done and scored" for t, o in REC4.STATUS.values()) and list(REC4.STATUS) == runs
+    assert "status.jsonl: 36 new lines (220 to 255), one per run in the plan's order, every one \"done and scored\"." in sec
+    assert REC4.STATUS["s019_ac_g1_s110"][0] == "2026-12-11T01:36:27" and "(01:36:27)" in sec
+    for e in REC4.EVENTS:
+        assert e[20:].split(" (a power cut")[0] in sec and e[11:16] in sec, e
+    assert sum("boot resume" in e for e in REC4.EVENTS) == 1 and sum(" queue start:" in e for e in REC4.EVENTS) == 1
+    assert REC4.MARK == "2026-12-11 04:39:54 MARK SCREENS2 LOOK2 DONE"
+    assert REC4.FINISH == "2026-12-11 04:39:54 plan finished: screens2_look2.txt"
+    wall = (LL.ts(REC4.MARK[5:19]) - LL.ts(REC4.START[5:19])).total_seconds() / 3600
+    assert f"\"{REC4.MARK}\" and \"{REC4.MARK[:20]}plan finished: screens2_look2.txt\", {wall:.3f} h of wall clock " \
+           f"from the queue start." in sec
+    for d in ("The log's 294 new lines (1,733 to 2,026): 2 queue starts,", "31 skip lines", "37 \"waiting for "
+              "gpu.lock\", \"gpu.lock held\" and train lines (36 runs, one of them twice); 36 \"done <run> rc 0\" lines "
+              "and 108 score lines (3 per run)", "MARKS. marks/SCREENS2_PRECONDITIONS_OK, SCREENS2_SELECTION_DONE, "
+              "SCREENS2_EXTENSION_1_DONE, SCREENS2_SEEDS_DONE and SCREENS2_LOOK2_DONE are on the PC"):
+        assert sec.count(d) == 1, d
+    assert 2 + 2 + 1 + 1 + 31 + 37 * 3 + 36 + 108 + 2 == 294
+    # the resumed run and the fingerprint
+    assert REC4.CRASH.startswith("2026-12-11 01:33:02 cut (") and "QRUN: 2026-12-11 01:09:30" in REC4.CRASH
+    assert REC4.RESUMED_STARTS == ["steps 0->7630", "steps 7191->7630"]
+    h110 = dict(REC4.RUNS)["s019_ac_g1_s110"]
+    assert (h110[0][2], h110[0][4], h110[1][2], h110[1][3]) == ("12-11 01:09:31", "12-11 01:29:09", "12-11 01:33:06",
+                                                              "12-11 01:34:37")
+    for d in ("the run trained from 2026-12-11 01:09:31, its log.jsonl's last record before the restart at 01:29:09 "
+              "(step 7,240);", "crashes.txt holds that one cut (QRUN 01:09:30); train.out's second start reads "
+              "\"steps 7191->7630\", and it trained again from 01:33:06 to \"done s019_ac_g1_s110 rc 0\" at 01:34:37,",
+              "(DEVIATION 1 (3), as C9): \"the cut is the run's one crash, and the run resumes once\";",
+              "so S019 E1 reads its ten pairs."):
+        assert sec.count(d) == 1, d
+    assert "the cut is the run's one crash, and the run resumes once" in " ".join(
+        open(os.path.join(K.ROOT, "experiments", "SCREENS.txt"), encoding="utf-8").read().split())
+    fp = REC4.FINGERPRINT
+    assert fp["commit"] == LOOK2_N and (fp["torch"], fp["cuda"], fp["cudnn"], fp["driver"]) == \
+        ("2.13.0+cu130", "13.0", 92000, "610.88")
+    assert f"All 36 runs' fingerprint.json read commit N, code list sha256 {fp['code_list_sha256'][:8]}..., torch " \
+           f"{fp['torch']}, CUDA {fp['cuda']}, cuDNN {fp['cudnn']}, driver {fp['driver']} and the RTX 5070" in sec
+    # the hours
+    hs, ex = L4.hours(), LL.look2_hours(lk)
+    assert list(ex) == runs and list(hs) == runs
+    body = raw.split("* the run a cut hit):\n", 1)[1].split("\n  Total ", 1)[0].splitlines()
+    assert body == L4.hours_lines(ex)
+    lock, trn, exp = (sum(h[0] for h in hs.values()), sum(h[1] for h in hs.values()), sum(ex.values()))
+    assert (f"Total {lock:.3f} GPU hours held for the 36 runs ({trn:.3f} h training, {lock - trn:.3f} h scoring and "
+            f"gaps; a lower bound for the run the restart hit) against {exp:.3f} h expected; {wall:.3f} h of wall "
+            f"clock from the queue start, {sum(ws) / 3600:.3f} h of it waiting on gpu.lock") in sec
+    # look 1 and look 2 through analyze2 on the fixture
+    root, root1 = L4.fixture(str(tmp_path / "r"), str(tmp_path / "r1"))
+    pk = analyze2.decided(analyze2.picks(XL.fixture(str(tmp_path / "p"))))
+    l1, l2 = L4.looks(root, root1, pk)
+    ext = ["S009", "S010", "S018 D3", "S019 E1"]
+    assert l1["extends"] == ext and list(l2["contrasts"]) == ext and l2["unread"] == {}
+    assert {c: r["verdict"] for c, r in l2["contrasts"].items()} == {"S009": "TIE", "S010": "TIE",
+                                                                     "S018 D3": "INCONCLUSIVE", "S019 E1": "TIE"}
+    assert all(r["seeds"] == list(range(101, 111)) and r["gap_seeds"] == [] for r in l2["contrasts"].values())
+    rp = raw.split("every look-2 run recorded:\n", 1)[1].split("\n  THE READINGS ", 1)[0].splitlines()
+    assert rp == L4.replay_lines(l2) and len(rp) == 6 and all(ln.endswith(": inside") for ln in rp)
+    body = raw.split("the four extended contrasts in B7's order):\n", 1)[1].split("\n  VERDICTS AT LOOK 2", 1)[0]
+    assert body.splitlines() == L4.contrast_lines(l2)
+    fin = raw.split("each at the look it became final at):\n", 1)[1].split("\n    The fifteen look-1 verdicts", 1)[0]
+    assert fin.splitlines() == L4.final_lines(l1, l2)
+    hl = raw.split("raw verdicts decide and Holm is reported beside each:\n", 1)[1].split("\n    So four hold", 1)[0]
+    assert hl.splitlines() == L4.holm_lines(l1, l2)
+    f = L4.finals(l1, l2)
+    by = {v: [c for c, (x, _) in f.items() if x == v] for v in ("NOMINATE", "REJECT", "TIE", "INCONCLUSIVE")}
+    assert (f"By verdict: 7 NOMINATE ({', '.join(by['NOMINATE'])}); 4 REJECT ({', '.join(by['REJECT'])}); 7 TIE "
+            f"({', '.join(by['TIE'])}); 1 INCONCLUSIVE ({', '.join(by['INCONCLUSIVE'])}); no GUARD-FAIL.") in sec
+    assert sum(map(len, by.values())) == 19 and len(f) == 19
+    assert all(f[c] == (l1["contrasts"][c]["verdict"], 1) for c in R.CONTRASTS if c not in ext)
+    # every statement of which SD, df and threshold a reading used, from analyze2's output on the fixture
+    rd = {c: r["readings"] for c, r in l2["contrasts"].items()}
+    nc = {c: r["noise_check"] for c, r in l2["contrasts"].items()}
+    ni = {k: A2L.ref_sd("new init", k, *LL.e3()[0:1], LL.e3()[1], 1.0)[0] for k in ("CHAT", "PROSE")}
+    p = LL.pct
+    assert all(not nc[c]["CHAT"]["ok"] and rd[c]["CHAT"]["df"] == 9 and rd[c]["CHAT"]["sd_rel"] == nc[c]["CHAT"]["sd_rel"]
+               for c in ext)
+    own_p = [c for c in ext if not nc[c]["PROSE"]["ok"]]
+    assert own_p == ["S009", "S018 D3"]
+    assert all(rd[c]["PROSE"]["df"] == 9 and rd[c]["PROSE"]["sd_rel"] == nc[c]["PROSE"]["sd_rel"] for c in own_p)
+    assert all(rd[c]["PROSE"]["df"] == 4 and rd[c]["PROSE"]["sd_rel"] == ni["PROSE"] for c in ("S010", "S019 E1"))
+    for d in (f"On the ten d_s the own CHAT check failed in all four: S009 {p(nc['S009']['CHAT']['sd_rel'])}, S010 "
+              f"{p(nc['S010']['CHAT']['sd_rel'])} and S018 D3 {p(nc['S018 D3']['CHAT']['sd_rel'])} against "
+              f"{p(nc['S009']['CHAT']['limit_rel'])} (new init), S019 E1 {p(nc['S019 E1']['CHAT']['sd_rel'])} against "
+              f"{p(nc['S019 E1']['CHAT']['limit_rel'])} (SIA).",
+              f"The own PROSE check failed in S009 ({p(nc['S009']['PROSE']['sd_rel'])}) and S018 D3 "
+              f"({p(nc['S018 D3']['PROSE']['sd_rel'])}) against {p(nc['S009']['PROSE']['limit_rel'])}, and passed in "
+              f"S010 ({p(nc['S010']['PROSE']['sd_rel'])} against {p(nc['S010']['PROSE']['limit_rel'])}) and S019 E1 "
+              f"({p(nc['S019 E1']['PROSE']['sd_rel'])} against {p(nc['S019 E1']['PROSE']['limit_rel'])}).",
+              "So F(CHAT) of each of the four was read at its own observed SD at df 9",
+              f"F(PROSE) of S009 and S018 D3 at their own observed SDs at df 9, and of S010 and S019 E1 at the new-init "
+              f"{p(ni['PROSE'])} at df 4, by (3) below.",
+              "Read at the class SDs, one verdict was different before the re-read: S018 D3 GUARD-FAIL;",
+              f"Decision 5 set no SD in the F(PROSE) readings of S009 and S018 D3: their own F(PROSE) checks failed, "
+              f"so B4 (3)'s re-read at their observed SDs ({p(rd['S009']['PROSE']['sd_rel'])} and "
+              f"{p(rd['S018 D3']['PROSE']['sd_rel'])} at df 9) is the one used."):
+        assert sec.count(d) == 1, d
+    assert [c for c in ext if l2["contrasts"][c]["reread_from"] != l2["contrasts"][c]["verdict"]] == ["S018 D3"]
+    assert l2["contrasts"]["S018 D3"]["reread_from"] == "GUARD-FAIL"
+    assert sum(" ".join(x.split()) in sec for x in (
+        "S010 (new init: there the new-init SD is its class SD, 0.2102% at df 4)",
+        "S019 E1 (SIA: the larger of its class 0.1976% at df 7 and the new-init 0.2102% at df 4)")) == 2
+    for c, v in (("S009", "TIE"), ("S010", "TIE"), ("S019 E1", "TIE")):
+        x = rd[c]["CHAT"]
+        assert f"{abs(x['dbar']) + x['thr']:.5f} < {x['delta']:.5f}" in sec and x["label"] == "EQUAL", c
+    x, y = rd["S018 D3"]["CHAT"], rd["S018 D3"]["PROSE"]
+    assert x["label"] == "UNRESOLVED" and y["label"] == "WORSE" and all(v > 0 for v in y["d"])
+    assert (f"F(CHAT) UNRESOLVED (dbar {x['dbar']:+.5f} is below thr {x['thr']:.5f}, and {abs(x['dbar']) + x['thr']:.5f} "
+            f"is not below {x['delta']:.5f}) with F(PROSE) WORSE (dbar {y['dbar']:+.5f} > thr {y['thr']:.5f} and all "
+            f"ten d_s > 0)") in sec
+    # Holm (B7) as analyze2 computes it
+    hm = l2["holm"]
+    hold = sorted(c for c, r in hm.items() if r["holds"])
+    assert hold == ["S012", "S013 hc4", "S018 D2", "S019 E2"]
+    nom_not = sorted((c for c in by["NOMINATE"] if not hm[c]["holds"]), key=lambda c: hm[c]["p"])
+    assert nom_not == ["S020 V1", "S015", "S021 H1", "S013 dwa"]
+    assert (f"Four NOMINATEs do not hold under Holm, {', '.join(nom_not[:-1])} and {nom_not[-1]}, and B7 says what "
+            "follows: \"a NOMINATE that does not hold under Holm says so in its ledger row\"") in sec
+    assert all(hm[c].get("note") == A2L.HOLM_LOOK2 for c in ext) and not any(f[c][0] == "NOMINATE" for c in ext)
+    lo, hi = min(hm[c]["p"] for c in ext), max(hm[c]["p"] for c in ext)
+    assert lo >= 0.0310 and f"their stagewise p, {lo:.3f} to {hi:.3f}, are above the 0.0310 floor." in sec
+    assert "a NOMINATE that does not hold under Holm says so in its ledger row" in " ".join(head.split())
+    # the rule decisions in force, the notes, what follows (each quote is the record's or the notes' own)
+    for d in ("The five that LOOK 1 RESULT lists (FREEZE's decisions 4, 5 and 6, round 6's LOW-5, the Monte Carlo "
+              "entry's CCCC-ONLY LOW) stay in force as recorded there: no amendment since overrules any.",
+              "LOW-5 stays NOT ADOPTED", "Note 1 (the git test cannot see an edit to a file added after the mark",
+              "Note 2 (a later merge could add oodh/__init__.py through the listed prefix oodh/): agreed;",
+              "Note 3 (wording): agreed.", "Track K's three commits since N (b9e8d46, 398b646, fa6dc09) add or modify "
+              "only paths under experiments/K/ (17 rows)"):
+        assert sec.count(d) == 1, d
+    assert l2["contrasts"]["S009"]["own_size"] == "Tier 0 decides; if not run, listed to Max"
+    assert l2["contrasts"]["S010"]["own_size"] == "runs" and "S018 D3" not in [c for c in l2["contrasts"]
+                                                                              if "own_size" in l2["contrasts"][c]]
+    assert l2["contrasts"]["S019 E1"]["own_size"] == A2L.PROPOSES
+    for o in (l2["contrasts"]["S009"]["own_size"], A2L.PROPOSES):
+        assert f"OWN-SIZE row \"{o}\"" in sec
+    assert all(A2L.depth("REJECT", "NOMINATE", "INCONCLUSIVE", o, i) == "NOT RESOLVED"
+               for o in ("EARLIER", "LATER", "UNRESOLVED") for i in ("HIGHER", "LOWER", "EQUAL", "UNRESOLVED"))
+    quotes = {"S009_qk_share8": ["the baseline keeps unshared W_q/W_k (nothing is adopted on a tie); Tier 0 after the "
+                                 "lock (B8) decides whether a 20M confirmation runs"],
+              "S010_relu2": ["SwiGLU stays (nothing adopted on a tie); P-172's question reads \"no loss difference "
+                             "resolved at 5M\"", "the 30M half runs"],
+              "S019_canon_acd": ["AC stays the 30M form (fewer parameters and less time), unless E1's Tier 0 margin "
+                                 "after the lock reads ACD BETTER (B8's NOMINATE-MARGIN), which is then put to PLAN 3d",
+                                 "E1 REJECT or TIE with E2 NOMINATE keeps AC by E1's line (TIE's Tier 0 exception "
+                                 "included)"],
+              "S018_smear_depth": ["INCONCLUSIVE or GUARD-FAIL in D1 or D3", "The 20M check runs only on HOLDS; on any "
+                                   "other reading it is recorded \"not run\" and listed to Max (B7)",
+                                   "the smear helps at 7 layers"],
+              "S013_hyperconn": ["that form's 10-20M test runs, with Tier 0 after the lock"],
+              "S015_meta_tokens": ["P-175's 30M A/B runs, with this 5M loss gain beside it"],
+              "S020_smear_forms": ["a 20M candidate, as S007's NOMINATE", "the value smear costs loss beside the key "
+                                   "smear at 5M", "if Q2 reads EARLIER or, after the lock, its Tier 0 margin reads "
+                                   "BETTER"],
+              "S021_path_attn": ["PaTH is PROPOSED to PLAN 3d's P-020 pre-registration beside stick-breaking (T001 R2's "
+                                 "pick), which decides", "a proposal, not registered"],
+              "S012_top_aux": ["costs loss at 5M in this form (W 2,048, weight 1, copied init)"],
+              "S016_mos_head": ["MoS with tanh contexts on a tied head costs loss at 5M (K 2)"],
+              "S014_role_emb": ["PLAN 3d's 30M test runs as planned"]}
+    for sdir, qs in quotes.items():
+        nf = notes_flat(sdir)
+        for q in qs:
+            assert q in nf and q in sec, (sdir, q)
+    for q in ("a final INCONCLUSIVE (k 10) with Tier 0 BETTER is NOMINATE-MARGIN, as C8", "Tier 0 margins are then "
+              "scored on every batch 2 final checkpoint by a post-lock addendum per screen, written before that "
+              "screen's scoring", "Every final checkpoint is kept and registered in models/registry.jsonl",
+              "the cut is the run's one crash", "decided once, before any SIA family verdict, and holds at both looks",
+              "such a re-read is labelled underpowered (B4 (3)) and its boundaries are reported as approximate; not "
+              "simulated", "each contrast's Tier 0 margin test after the lock (B8)"):
+        assert q in sec and q in " ".join((head + open(os.path.join(K.ROOT, "experiments", "SCREENS.txt"),
+                                                         encoding="utf-8").read()).split()), q
+    for d in ("No registered tool writes a file for a next stage at this step, so none is written.",
+              "NOT DONE BY THIS ENTRY: it makes no comparison the record does not register (no ranking of screens, no "
+              "pooled number, no Holm over 38,", "Nothing is launched, bundled, pushed or marked; the next step that "
+              "loads a model is the parent session's."):
+        assert sec.count(d) == 1, d
