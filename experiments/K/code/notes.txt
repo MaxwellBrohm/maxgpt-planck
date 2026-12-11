@@ -6521,3 +6521,10 @@ Mac only, no K run, no PC access):
   No rule, threshold, seed, budget or number of SPEC.txt or K1_capacity/notes.txt changed; no executed code file
      changed (the only code change is the one test above). Next: commit C2, the FIXED block from k1read.py fixed on
      the PC at this commit with partD/mutants_all.txt.
+
+K1 BETWEEN PLANS k1a AND k1b, 2026-12-11 (part D step 5; E33 (b); the parent session):
+  results/readings.jsonl is the PC's runs/K/readings.jsonl byte for byte (4 lines, sha256
+  54c1931246eef5be79bf58c88f85b9d5563e8c7f9fb4139e36c539c849be8559); the file it replaces (3 lines, sha256
+  ed0038e898e310179b1e543eb272a4ea82c4e83149f3bc1c09537b1bec08a47b) equals its first 3 lines.
+  K1 notes gained the FIXED block's K0-cap label line, the output of "k1read.py fixed --cap-line" on that file.
+  plans/CURRENT names k1b. No .py or .sh file changed.
