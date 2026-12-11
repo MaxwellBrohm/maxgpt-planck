@@ -182,6 +182,7 @@ once it is chosen (README: "to be chosen before the first model release"). Excep
 | E006 | SmolLM2-135M-I arms C/P/G x 5 seeds + 2 TF32 twins | yes (`--save 1`), saved and hashed before scoring, `weights_sha256` in each guard record | `pc:~/planck/e006_run/weights` + archive | dry runs (outputs deleted by design) | done 2026-09-28 14:56, audited 2026-10-02; registered 2026-10-03: 17 trained models, C2's power-cut attempt (weights byte-identical to C2's) and the 5 dry runs | none: archive_loop.sh copies new `e<NNN>_run/weights` dirs |
 | E2, E3 | harness, from scratch, 5M and 20M | yes: `final_*.pt` and `stable_*.pt` never pruned; rolling `keep_last 2` (pre-registered) | `pc:~/planck/runs/E2`, `.../E3` + archive (scored rolling checkpoints in `data_offload/`) | rolling checkpoints beyond 2 | E2 5M and 20M done (2026-10-02 23:43; 20m_e6_r1_trunk crash-resumed once after the 09-29 power cut), E3 Part 1 done (18 runs); registered 2026-10-03 (E2 84 lines, E3 18) | none: runs need committed code and checked config sha256, and saving already meets section 1; archive_loop.sh copies finished runs |
 | S001-S007 | harness, 5M | as E2 (SCREENS.txt: keep_last 2 plus final; C8 keeps finals until post-lock scoring) | `pc:~/planck/runs/SCREENS` (archive not checked: D: unmounted 2026-10-10) | rolling checkpoints beyond 2; the C1-a and eager smokes' checkpoints (deleted by design) | 96 queue runs done 2026-10-04 to 10-07 03:03; registered 2026-10-10 (section 10) | none: C8's "kept until then" becomes "kept" |
+| S009-S021 (SCREENS2) | harness, 5M | as S001-S007 (keep_last 2 plus final; SCREENS2.txt B9: every final kept and registered, selection runs included) | `pc:~/planck/runs/SCREENS2` (archive not checked) | rolling checkpoints beyond 2; the ORDER 0 eager smokes (not registered, section 16) | 255 queue runs done 2026-12-05 to 12-11 (one GAP); registered 2026-12-11 (section 16) | none |
 | RC-12 baselines | no (13 public models, inference) | nothing to save | n/a | n/a | PC queue | proposal: record each model's HF snapshot revision in the run records; not implemented (PC-side code, outside experiments/) |
 
 No hook was implemented on 2026-09-26: every experiment either already saves final weights (E002
@@ -278,3 +279,42 @@ final's size or mtime. `registry.py verify --where pc --fill` on the PC fills a 
 the file hashes equal to it (regtools.verify, 2026-12-02), and never changes a hash. Results say "read 2026-11-30 in
 the robustness reading" and copy no value. Location: the run folder only; add `pc:/mnt/d/planck-archive/SCREENS/<run>`
 once a copy is hashed equal there. `experiments/screens/tests/test_registry_robust.py` checks the lines.
+
+## 16. SCREENS2 registration (2026-12-11)
+
+255 lines, `SCREENS2/...`, one per `train` line of the four batch 2 plans (`experiments/screens/plans2/`):
+screens2_select 54 (the g-checks at seed 1), screens2_ext1 10 (B3's extensions at seed 1), screens2_seeds 155 (seeds
+101 to 105: BASE and its two own BASEs, every arm at its pick, and the g 1 IND-only runs) and screens2_look2 36 (six
+replays, then seeds 106 to 110), as experiments/SCREENS2.txt B9 asks ("Every final checkpoint is kept and registered
+in models/registry.jsonl ... selection runs included").
+- **Ids** follow section 10's: `SCREENS2/<Sxxx>_<arm>/g<g>_s<seed>/final` for an arm run
+  (`SCREENS2/S009_qkshare/g0.5_s1/final`, `SCREENS2/S018_smear7/g2_s106/final`), `SCREENS2/BASE/s<seed>/final` for
+  batch 2's BASE and `SCREENS2/BASE_<setting>/s<seed>/final` for an own BASE at an engine setting (`BASE_m8`,
+  `BASE_v8`); a replay keeps its run's tag with `_rp<n>` (`SCREENS2/BASE/s101_rp1/final`,
+  `SCREENS2/S019_acd/g1_s101_rp1/final`). `arm` is the id's second part.
+- **Roles**: `lr_search` (select and ext1, 64), `scored` (BASEs, arms at their pick, look-2 seeds; 135),
+  `ind_matched_lr` (the g 1 IND-only runs, B6 MATCHED LR; 50, the GAP run among them), `replay` (6).
+- **The GAP run** `s021_path_g1_s101` (cut twice while it trained on 2026-12-07; the second cut is its second crash,
+  so the queue wrote GAP and no GAP run is rerun) is registered as section 1 asks for a crashed run: its last rolling
+  checkpoint `ckpt_00006273.pt` (latest.json), status `failure`, `run.state` killed, id
+  `SCREENS2/S021_path/g1_s101/killed-20261207T121319` (section 3; the suffix is its last log event's time, as the cut
+  left no record of its own). Every other line is a saved final, `final_00007630.pt`, status `success`.
+- **Built on the Mac** by `experiments/screens/tests/reg2_lines.py` (deterministic; tests
+  `test_reg2_lines.py`) from the plan files, each run's committed config, and the copies of the PC's small run files
+  made with look 2's copy-back (status markers, latest.json, log.jsonl, train.out, fingerprint.json, the queue log
+  `queue_screens2.txt` and its code lists; never a checkpoint). A run missing from the copies is refused, not guessed.
+  code is the commit each queue start cloned (538e598 select, 0483e13 ext1, cd660b6 seeds, 6f5480a look2; each run's
+  fingerprint.json agrees), code.digest the sha256 of that start's code list. config_sha256 is train.py's hash of the
+  resolved config, computed on the Mac from the committed config (byte-identical at the run's commit, `reg2_lines.py
+  --check-commits`); the PC's runs.jsonl start events were not copied, so the two are compared on the PC.
+  params_total is train.out's line; hparams adds the arm's registered keys, `final_step` and `tokens_seen`.
+- **Nulls**: `files[].sha256`, `files[].bytes` and `created` (the weights are on the PC only). `registry.py verify
+  --where pc --fill` on the PC fills the hash and size and never changes a recorded hash; created stays null.
+- **Results** name the registered entry that reads the run (SELECTION RESULT, EXTENSION 1 RESULT, LOOK 1 RESULT, LOOK 2
+  RESULT) and copy no value; the IND-only runs' B6 readings wait for the c6 pass.
+- `release`: never (section 7: starter-corpus screen runs).
+- Not registered here: batch 2's ORDER 0 eager smokes (one per flag, labelled smoke, never read). Section 10
+  registered batch 1's as not_saved; whether batch 2's get lines is open (its notes list them).
+- Location: the run folder only; add `pc:/mnt/d/planck-archive/SCREENS2/<run>` once a copy is hashed equal there.
+  `experiments/screens/tests/test_registry_c6_inputs2.py` checks that every checkpoint batch 2's c6 pass scores is a
+  registered final (the run list is an input, REG2_C6_LIST).
