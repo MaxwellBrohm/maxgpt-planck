@@ -4267,3 +4267,44 @@ pushed)
     the runs' window (05:07:15 to 07:36:11). Not run: the whole mutation_screens2.py sweep (no file the analyzer,
     planner, check2, queue, gate or harness executes changed), the harness suite and its mutation_check.py (harness/
     unchanged).
+  CORRECTION BEFORE THE PUSH (2026-12-11 13:03 EST, Claude). The independent check of the commit that wrote this
+    entry, 35eaaad513ad3634b458c0aa236b67cba1ee7c6f, found no false sentence, number or verdict in it and one gap in
+    its pin: test_look2_result's docstring says it checks "every per-contrast statement of which SD, df and threshold
+    a reading used, the verdicts in the rule's words", and ten edits to such sentences above left it green. They
+    were, in (1), the four SDs whose largest S019 E1's F(CHAT) was read at; in (2), the c2, df, k1 and k2 of the four
+    F(CHAT) readings; in (4), the pooled outcome held for S019 E1 and that no other SIA family contrast extended; in
+    VERDICTS AT LOOK 2, S009's F(PROSE) label and whose mean EQUAL's delta is a share of; in LOOK 2, the c2 values at
+    df 4, 7 and 9, the guard's t(0.975) at df 4 and 9, and the per-arm check's bound at df 9. What is true: each of
+    those sentences is true as written (this step checked each against analyze2's output on the fixture, the class
+    SDs it reads and screens2_seq.bounds), so no line above changes; the pin held less than it said. It now builds
+    each of them from that output and asserts it once, and with them every other statement above of what a reading
+    used that it held only as fixed text or not at all: (1)'s FLOOR sentence, (3)'s class and new-init SDs, (5)'s
+    seeds and k, (6)'s reference runs, the HOLM paragraph's df, LOOK 2's sign count, delta and replay bar, the
+    VERDICTS AT LOOK 2 sentences from each contrast's labels and reference, and the decision 4 and 5 sentence of THE
+    RULE DECISIONS IN FORCE. New mutants o_c_* in list O, each watched failing alone on its own assertion. No number,
+    verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    The verifier's notes. Its note 1 (screens2_seq's Gauss-Legendre against its own integration at df 9, a few
+    millionths in c2 and the stagewise p): no change; the record registers that quadrature and calls df 9
+    APPROXIMATE (BOUNDARIES), and the values above are the tool's. Its note 2: agreed. The four that hold under Holm
+    above are held over the 19 bpb contrasts only; B7's family after the lock is 38, with each contrast's Tier 0
+    test, and Holm over a larger family never lets a contrast hold that does not hold over a part of it, so the
+    fifteen that do not hold, the four NOMINATEs among them, stand, and the four that hold wait on the Tier 0 tests
+    (B8). Raw verdicts decide either way. Its note 3: agreed. WHAT FOLLOWS says the ledger rows of S013 dwa, S015,
+    S020 V1 and S021 H1 "say they do not hold under Holm", as if they existed; no batch 2 ledger row is written yet
+    (NOT DONE BY THIS ENTRY), and what is true is that B7 has each of them say so when it is written. Its note 4:
+    agreed; the exp column is LOOK 1 RESULT's HOURS EXPECTED method run by run (s2look1_lib.look2_hours), whose total
+    LOOK 1 RESULT gives as about 13.11 h.
+    RUNS  Each run alone under its lock, 2026-12-11 13:01 to 14:31 EST, on the Mac on AC power in a full wake, on
+    an export of 35eaaad and a scratch clone of it, each with this step's 3 changed paths copied in, on the text
+    before this RUNS line. Each o_c_* mutant applied alone failed on its own assertion, but o_c_s010_ni and
+    o_c_e1_cls_prose, which met the recorder's literal pin of (3) first; with that literal made to follow them (a
+    scratch check, not a mutant) each failed on the new built one. o_c_eq_pct first hit a line of an earlier entry
+    and now targets this entry's. The new assertions on analyze2's output (c2 and t at each df, the check limits,
+    the FLOOR, the replay bar, k1 and k, sign_min, the pairs, the SIA extension, decision 5's contrasts) were each
+    broken in a scratch copy of the test, and each failed on its own line. The 17 batch 2 files on the export: 219
+    passed, 7 skipped. test_screens2_kit3.py: 31 passed in the clone; 28 passed and 3 skipped (the git tests) on the
+    export. Batch 1's anchors: 1,074 mutants, 0 bad. Batch 2's anchors with list O: 855 + seq 22, 0 bad. List O by
+    the registered runner: 83 of 83 killed. The earlier lists' mutants that target a file this step changed or name
+    test_screens2_kit3.py: 569 of 569 killed. df read 81Gi. No sleep in the runs' windows. Not run: the screens
+    suite, the whole mutation_screens2.py sweep, the harness suite and its mutation_check.py (no file the analyzer,
+    planner, check2, queue, gate or harness executes changed).
