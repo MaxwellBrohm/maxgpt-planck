@@ -4450,3 +4450,58 @@ nothing launched, queued, marked or pushed)
   NOT DONE BY THIS ENTRY  No number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
     Nothing is merged or pushed by this entry: the merge with main and the push follow one independent read of this
     entry under THE CLOSING RULE.
+LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12 01:51 EST, recorded by Claude, the parent session;
+the one independent read of the commit that wrote the closing note above, which that note's last line asks for; Mac
+CPU, no GPU, no model; nothing launched, queued, marked or pushed)
+  THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran 2026-12-12 01:14 to 01:40 EST on its own clone. Its report
+    says: SCREENS2.txt at 5702a9c is a byte prefix of the file; the note's numbers, times, counts and quotes agree with
+    their sources except the count under (2); 14 single-character edits over the note, a swapped line pair, a trailing
+    space, an appended indented line and an appended blank line each turned test_look2_closing_note red; three edits
+    before the note each failed at its first pin; an honest later top-level entry left both tests green; each of the
+    ten o_f_* mutants failed alone on its own assertion, and the fourth check's three docstring edits are red now;
+    test_screens2_kit3.py 32 passed in its clone; both anchor checks 0 bad; no sleep in its window. It found one pin
+    that stayed green, and wrote six notes, the first of them on the count under (2).
+  (1) THE PIN (it stops the push by THE CLOSING RULE). With the file's last newline removed, which was the note's last
+    byte, every test passed: the note's "the entry's bytes, each by its sha256" was not true of that byte. No recorded
+    line changes for it. test_look2_closing_note now also asserts that the note's lines with their last newline are in
+    the file, and list O's o_f_lastnl (that newline removed), applied alone while the note was still the file's last
+    entry, failed on that new line (RUNS).
+  (2) THE COUNT. The note's RUNS paragraph gives "Batch 2's anchors with list O: 889 + seq 22, 0 bad" among the runs of
+    its window (00:53:30 to 01:07:45). The run in that window (01:04:05) read 888 + seq 22, 0 bad: o_f_header was not
+    yet in list O. The count 889 is of a run on the final text at 01:08, after that window and after the paragraph was
+    written, made in the parent's session without the lock and with no log file. The note's line stays as recorded;
+    this is its correction. On the committed text the read's own run and the final pass below both give 889 + seq 22, 0
+    bad.
+  ITS OTHER NOTES, none stopping anything: the fourth check's "five more paragraphs" are five items, and one of them,
+    the Windows Update restart events, is not a paragraph; "one test function gained two assertions" leaves out a
+    comment, one more line in that function, three module constants, and in the mutant list one docstring line and one
+    constant; one docstring line of the test file is 126 characters long (no width rule covers test files); the
+    placeholder-pin red run and the 01:07:45 end of the window rest on the parent's session only (the read reran
+    o_f_header: it failed alone on the header's assertion); the new test checks ASCII and has no dash check of its own
+    beyond that.
+  THE NOTE'S FINAL PASS, which its RUNS paragraph leaves for this entry. On the final text before the commit: the first
+    run of both tests (01:08) failed at the note's first pin, because the parent's edit had put the note's hash in the
+    constant of the file before it; with the two constants right both tests passed (01:12, twice), and both anchor
+    checks read 0 bad (the 01:08 run of (2); batch 1's 1,074 mutants). On an export of 3bb1414, 01:13 to 01:17 EST:
+    test_screens2_kit3.py 29 passed, 3 skipped; batch 1's anchors 1,074 mutants, 0 bad; batch 2's with list O 889 + seq
+    22, 0 bad. In a clone at 3bb1414, 01:17 to 01:24 EST: 32 passed. Mac on AC power, full wake, no sleep in 01:13:25
+    to 01:24:16.
+  RUNS  Each run alone under its lock but one, 2026-12-12 01:46 to 01:49 EST, on the Mac on AC power in a full wake, in
+    the worktree's tree or on a scratch copy of it. Before this entry was written, with the new assertion in
+    test_look2_closing_note: o_f_lastnl, applied alone, failed on that assertion (01:46). With this entry in and its
+    pin a placeholder, test_look2_close_read_entry failed at that pin only (the one run not under the lock); with the
+    pin of the entry as it then stood (this RUNS paragraph a one-line placeholder) it passed, and test_look2_result and
+    test_look2_closing_note with it (3 passed). Then each of the six o_g_* mutants, applied alone, failed on its own
+    assertion: o_g_prefix on the pin of the file before the entry, o_g_header, o_g_commit and o_g_quote each on its
+    line, o_g_lastnl on the last-newline assertion, o_g_entry on the entry's pin. o_f_lastnl, applied alone again with
+    this entry after the note, failed on the note's line-width assertion and not on the new one: the note's last line
+    then runs into this entry's header. Batch 1's anchors: 1,074 mutants, 0 bad. Batch 2's anchors with list O: 896 +
+    seq 22, 0 bad. No sleep in the runs' window (01:46:43 to 01:49:16). After this paragraph was written, and for the
+    next entry to record: the three tests and both anchor checks on the final text, and test_screens2_kit3.py whole on
+    the committed text. Not run by this step: list O's earlier mutants and the earlier lists' mutants (this step added
+    assertions and changed none, and the anchor checks see a repeated anchor), the screens suite, the 17 batch 2 files,
+    the mutation_screens2.py sweep, the harness suite and its mutation_check.py; no file the analyzer, planner, check2,
+    queue, gate or harness executes changed.
+  NOT DONE BY THIS ENTRY  No number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    Nothing is merged or pushed by this entry. The next entry's independent read covers this one, and nothing of the
+    look-2 result is pushed before that read.

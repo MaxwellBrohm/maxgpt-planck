@@ -2889,4 +2889,33 @@ def test_look2_closing_note():
                for x in of)
     assert note.count(f"list O's {of[0][0]}, {of[1][0]} and {of[2][0]}, each applied alone, failed") == 1
     body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the note's last newline too (o_f_lastnl): the hash below is of body + a newline
     assert hashlib.sha256((body + "\n").encode()).hexdigest() == CLOSE2_SHA
+
+
+# --------------------------------------- LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12)
+CLOSE2R = "LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12 "
+PRE_CLOSE2R_SHA = "9e66ad8bbecffbd5842744ad4f9ff461af999ad21658233ce6c8c7c66cd91981"  # SCREENS2.txt at 3bb1414
+CLOSE2R_SHA = "de3a5147b1fc293aed889b6b214df67ee704113119a52f49ccb2035daa61f966"      # the entry's own bytes
+
+
+def test_look2_close_read_entry():
+    """LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12). Held byte for byte: the file before the
+    entry (its sha256 at 3bb1414, o_g_prefix) and the entry's own lines with their last newline (o_g_entry,
+    o_g_lastnl). Asserted before those: its header (o_g_header), the commit the read was of (o_g_commit) and the
+    count it corrects, found once in the closing note and once quoted here (o_g_quote)."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + CLOSE2R)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_CLOSE2R_SHA
+    raw = entry_at(CLOSE2R)
+    ent = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines()) and "--" not in raw
+    m = re.match(re.escape(CLOSE2R) + r"(\d\d:\d\d) EST, recorded by Claude, the parent session; the one independent "
+                 r"read of the commit that wrote the closing note above, which that note's last line asks for;", ent)
+    assert m and "01:40" < m[1] <= "23:59"
+    assert ent.count("THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran 2026-12-12 01:14 to 01:40 EST") == 1
+    q = "Batch 2's anchors with list O: 889 + seq 22, 0 bad"
+    assert " ".join(entry_at(CLOSE2).split()).count(q) == 1 and ent.count(f"\"{q}\"") == 1
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the entry's last newline too (o_g_lastnl)
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == CLOSE2R_SHA

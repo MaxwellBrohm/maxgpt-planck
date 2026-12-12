@@ -7,12 +7,14 @@ first correction's pins; o_d_*, the second correction's: the nine statements reb
 record) and note 2's exact count words (on the test); o_e_*, the third correction's: its header, the two sentences
 it quotes, the docstring's phrases it states (on the record) and the docstring's narrowed phrases (on the test);
 o_b_*, one character in each block of the entry, which its sha256 pin holds; o_f_*, the closing note's
-(2026-12-12): o_f_doc_*, the first and last phrases of test_look2_result's docstring (on the test), and the seven on
-the record that test_look2_closing_note must fail on. Read by mutation_screens2.py after
+(2026-12-12): o_f_doc_*, the first and last phrases of test_look2_result's docstring (on the test), and the eight on
+the record that test_look2_closing_note must fail on; o_g_*, the six on the record that
+test_look2_close_read_entry must fail on. Read by mutation_screens2.py after
 MUTANTS_SCREENS2N; each must make its test fail. Run against that test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
 X = "test_screens2_kit3.py::test_look2_result"
 X2 = "test_screens2_kit3.py::test_look2_closing_note"
+X3 = "test_screens2_kit3.py::test_look2_close_read_entry"
 REC = "experiments/screens/tests/s2look2_record.py"
 LIB = "experiments/screens/tests/s2look2_lib.py"
 KT = "experiments/screens/tests/test_screens2_kit3.py"
@@ -185,4 +187,14 @@ MUTANTS_SCREENS2O = [
     ('o_f_q_phrases', S2T, 'each failed alone)". At 5702a9c', 'each killed alone)". At 5702a9c', X2),
     ('o_f_names', S2T, "list O's o_f_doc_count, o_f_doc_second and", "list O's o_f_doc_second, o_f_doc_count and", X2),
     ('o_f_note', S2T, 'next entry and stops nothing.', 'next entry and stops nothin.', X2),
+    ('o_f_lastnl', S2T, 'under THE CLOSING RULE.\n', 'under THE CLOSING RULE.', X2),
+    # o_g_*: the read entry's own test (test_look2_close_read_entry): the file before it, its header, its commit, the
+    # count it quotes, one character elsewhere in it and its last newline (its sha256 pin and the line before it)
+    ('o_g_prefix', S2T, 'Max can overrule it). In', 'Max can overrule it); In', X3),
+    ('o_g_header', S2T, 'the one independent read of the commit', 'the one independent check of the commit', X3),
+    ('o_g_commit', S2T, 'THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran',
+     'THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec2, ran', X3),
+    ('o_g_quote', S2T, 'with list O: 889 + seq 22, 0 bad" among', 'with list O: 888 + seq 22, 0 bad" among', X3),
+    ('o_g_entry', S2T, 'none stopping anything', 'none stoping anything', X3),
+    ('o_g_lastnl', S2T, 'is pushed before that read.\n', 'is pushed before that read.', X3),
 ]
