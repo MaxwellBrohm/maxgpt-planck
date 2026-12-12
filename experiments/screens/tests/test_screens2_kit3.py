@@ -2277,3 +2277,645 @@ def test_other_tracks_paths():
               "verdict."):
         assert sec.count(d) == 1, d
     assert all(x not in raw for x in ("\u2013", "\u2014"))
+
+
+LOOK2 = "LOOK 2 RESULT (2026-12-11 "
+# SCREENS2.txt at fa6dc09 (the file before this entry, OTHER TRACKS' PATHS ON MAIN its last entry): sha256 of its bytes
+PRE_LOOK2_SHA = "de61294f374a1a3b85c1b43c32a4ef2573160cca333f8b549dae987ae20dca78"
+LOOK2_N = "6f5480a8f99e59712ee4df4ca972b043ad2395f2"     # LOOK 1 RESULT's commit with its correction, launched
+LOOK2_HEAD0 = "fa6dc090fd00b604bf6d6af46fb2586179e60bf8"  # the export the look-2 reading ran on
+LOOK2_PLAN_SHA = "1ec29af6e70f054d62169665422e6c33432eadd6deee7a7eafa5cc5b27ec8250"   # LOOK 1 RESULT's plan
+LOOK2_REC_SHA = "ffeb438052032c3a6f32fb43ecb530e88d895868a2c5c044645770d8f7ada51e"    # and its extension record
+
+
+def notes_flat(sdir: str) -> str:
+    return " ".join(open(os.path.join(K.ROOT, "experiments", sdir, "notes.txt"), encoding="utf-8").read().split())
+
+
+def test_look2_result(tmp_path):
+    """LOOK 2 RESULT (2026-12-11) and its three corrections. Held byte for byte: the file before the entry (its sha256
+    at fa6dc09), and every line of the entry and of each correction block, by the sha256 of each block's bytes (list
+    O's o_b_*). Rebuilt from analyze2's output on a fixture of the five final readings of the runs look 1 and look 2
+    read (and the look-2 runs' fingerprint.json) and asserted once: the replay lines (o_x_replay), each extended
+    contrast's lines (o_x_reading, o_x_verdict_d3), the 19 final verdicts with their looks (o_x_final_look) and the
+    Holm lines (o_x_holm_row); and the nine statements of the second correction (o_d_* on the record: the checkpoint
+    and split a d_s reads, the ten seeds of the reference's mean, the k of thr, the replay anchor's seed, the replay
+    bar's sqrt(2) and its SD, the SD and df of a look-1 p in Holm, Holm's divisor, the look the pooled outcome is
+    from). Asserted besides, built or as fixed text (o_x_*, o_c_*): the launch facts, the copies' counts, the queue's
+    lines, waits, events, status and marks and the resumed run from the recorded facts (s2look2_record.py); the hours
+    table beside LOOK 1 RESULT's expected hours; of the first correction, its header, the docstring it quotes, its
+    what-is-true and new-mutants sentences and its answers to notes 1 to 4 (its other lines by its pin only); the
+    plan's and the extension record's sha256; what follows, each quote found in the record or the screen's notes.txt;
+    the count words of the first correction's note 2, exactly (o_d_n*); of the second correction, its header and the
+    sentence it quotes; of the third, its header and the two sentences it quotes (o_e_*)."""
+    import analyze2
+    import analyze2_lib as A2L
+    import s2ext1_lib as XL
+    import s2look1_lib as LL
+    import s2look2_lib as L4
+    import s2look2_record as REC4
+    import screens2_reg as R
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + LOOK2)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_LOOK2_SHA
+    raw = entry_at(LOOK2)
+    sec = " ".join(raw.split())
+    flat = " ".join(txt.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    assert all(x not in raw for x in ("\u2013", "\u2014"))
+    m = re.match(re.escape(LOOK2) + r"(\d\d:\d\d) EST, Claude; ORDER 3's look-2 runs read by B4 \(5\)'s SEQUENTIAL "
+                 r"RULE at look 2 \(k 10\), after LOOK-2 ENVIRONMENT's and the ARM REPLAYS' replays, with B4 \(3\)'s "
+                 r"checks and B7's Holm over the 19; Mac CPU, no GPU, no model;", sec)
+    assert m and REC4.MARK[11:16] < m[1] <= "23:59" and m[1] == raw.split(" EST", 1)[0][-5:]
+    assert sec.count("nothing launched, queued, marked or pushed)") == 1
+    # the launch, as the parent's checks file gives it
+    lk = R.load_look2()
+    plan_p = os.path.join(L.HERE, "plans2", LL.LOOK2_PLAN + ".txt")
+    assert hashlib.sha256(open(plan_p, "rb").read()).hexdigest() == LOOK2_PLAN_SHA
+    assert hashlib.sha256(open(os.path.join(K.ROOT, LOOK2_REC), "rb").read()).hexdigest() == LOOK2_REC_SHA
+    assert LOOK2_PLAN_SHA in flat and LOOK2_REC_SHA in flat
+    n = re.search(r"N = ([0-9a-f]{40}), LOOK 1 RESULT's commit with its correction; S = the mark commit\):", sec)
+    assert n and n[1] == LOOK2_N and sec.count(LOOK2_N) == 2 and LOOK2_HEAD0 in sec
+    assert REC4.START == (f"2026-12-10 13:27:34 queue start: exp SCREENS2, plan {LL.LOOK2_PLAN}.txt (sha256 "
+                          f"{LOOK2_PLAN_SHA[:16]}), code commit {LOOK2_N}")
+    assert REC4.SEEN == "2026-12-10 13:27:34 seen SCREENS2: SCREENS2 SEEDS DONE" and f'"{REC4.START}" (N);' in sec
+    for d in ("Origin's main read dbbd0785445104d92c88b0db0683d32965b69dce before the push, an ancestor of N; the push "
+              "at 13:27:20 EST was a fast-forward, and origin's main read N after it.",
+              "git diff --name-status S N printed 306 paths, 247 ADDED, 58 MODIFIED and 1 RENAMED; the pin's rule "
+              "(after_mark_ok) allowed all 306, 214 by the old rule and 92 by OTHER TRACKS' PATHS ON MAIN's list, and "
+              "refused none.", "No .py or .sh under experiments/screens outside tests/ changed since S.",
+              f"CURRENT2 at N: {LL.LOOK2_PLAN} (36 train lines).",
+              "its sha256 b1648bb77c075a98b066ae7286dd93080fe5295c666c094a7e44fd85b8aed9ea, equal on both machines.",
+              "(iv) The PC before the launch (13:27:25 EST): no qcode clone named by N's first 12 hex digits;",
+              "the queue log's last line \"2026-12-10 01:44:15 plan finished: screens2_seeds.txt\"",
+              "the GPU at 362 MiB and 0 %. \"ALL PRE-LAUNCH CHECKS PASSED\".", "(v) The launch at 13:27:29 EST.",
+              f"\"code N in qcode/{LOOK2_N[:12]}, plan screens2_look2\"",
+              "the first train line came at 13:27:37, and base2_s101_rp1 was training (step 130)."):
+        assert sec.count(d) == 1, d
+    # the copies
+    for d in ("3,076 files, no checkpoint.", "be5fae19d9f4f6a8ae2e7e7fb8456eff59bb6aa7c82da6748b77dd62a331a576, the "
+              "PC's, and every file's sha256 against the PC's list, 3,076 OK.", "The PC's line \"files 3076 runs 255\" "
+              "counts the 255 run directories; the copy's top level holds 266 entries: those 255, marks/ (five marks), "
+              "the eight code lists, queue_screens2.txt and status.jsonl.", "Against LOOK 1 RESULT's copy (2,640 "
+              "files): none missing; 2,638 byte-equal", "(their first 1,732 and 219 lines are the earlier copies byte "
+              "for byte); 436 new (the 36 look-2 runs' 433 files, two code lists, the new mark).",
+              "(976 lines, sha256 091077c1f7219dea04c4263ac5438965070b5932032be265724595df48084bc0), and their 976 "
+              "sha256s equal the files of N,"):
+        assert sec.count(d) == 1, d
+    assert 255 + 1 + 8 + 2 == 266 and 2640 - 2 == 2638 and 35 * 12 + 13 == 433 and 433 + 2 + 1 == 436
+    assert 2640 + 436 == 3076 and 219 + 36 == 255 and 1732 + 294 == 2026
+    # the queue, from the recorded facts
+    runs = [x for x, _ in REC4.RUNS]
+    holds = [h for _, hs in REC4.RUNS for h in hs]
+    assert runs == LL.plan_runs(lk) and len(runs) == len(set(runs)) == 36 and len(holds) == 37
+    assert [x for x, hs in REC4.RUNS if len(hs) > 1] == ["s019_ac_g1_s110"]
+    ws = L4.waits()
+    long_ = [w for w in ws if w > 1]
+    assert (ws.count(0.0), ws.count(1.0), long_) == (31, 1, [1543.0, 1415.0, 1395.0, 1401.0, 1392.0])
+    assert (f"of the 37 holds, 31 \"gpu.lock held\" lines came in the same second as their \"waiting for gpu.lock\" "
+            f"and one a second after; five waited {long_[0]:,.0f} s (s019_acd_g1_s109, 23:51:54 to 00:17:37) and "
+            f"{long_[1]:,.0f}, {long_[2]:,.0f}, {long_[3]:,.0f} and {long_[4]:,.0f} s (the four seed-110 arm runs, "
+            f"from 01:36:29 to 04:06:45), {sum(ws) / 3600:.3f} h of the") in sec
+    assert [x for x, hs in REC4.RUNS if any(h[1] != h[0] for h in hs) and max(
+        (LL.ts(h[1]) - LL.ts(h[0])).total_seconds() for h in hs) > 1] == \
+        ["s019_acd_g1_s109", "s009_qkshare_g1_s110", "s010_relu2_g2_s110", "s018_smear7_g2_s110", "s019_acd_g1_s110"]
+    assert all(o == "done and scored" for t, o in REC4.STATUS.values()) and list(REC4.STATUS) == runs
+    assert "status.jsonl: 36 new lines (220 to 255), one per run in the plan's order, every one \"done and scored\"." in sec
+    assert REC4.STATUS["s019_ac_g1_s110"][0] == "2026-12-11T01:36:27" and "(01:36:27)" in sec
+    for e in REC4.EVENTS:
+        assert e[20:].split(" (a power cut")[0] in sec and e[11:16] in sec, e
+    assert sum("boot resume" in e for e in REC4.EVENTS) == 1 and sum(" queue start:" in e for e in REC4.EVENTS) == 1
+    assert REC4.MARK == "2026-12-11 04:39:54 MARK SCREENS2 LOOK2 DONE"
+    assert REC4.FINISH == "2026-12-11 04:39:54 plan finished: screens2_look2.txt"
+    wall = (LL.ts(REC4.MARK[5:19]) - LL.ts(REC4.START[5:19])).total_seconds() / 3600
+    assert f"\"{REC4.MARK}\" and \"{REC4.MARK[:20]}plan finished: screens2_look2.txt\", {wall:.3f} h of wall clock " \
+           f"from the queue start." in sec
+    for d in ("The log's 294 new lines (1,733 to 2,026): 2 queue starts,", "31 skip lines", "37 \"waiting for "
+              "gpu.lock\", \"gpu.lock held\" and train lines (36 runs, one of them twice); 36 \"done <run> rc 0\" lines "
+              "and 108 score lines (3 per run)", "MARKS. marks/SCREENS2_PRECONDITIONS_OK, SCREENS2_SELECTION_DONE, "
+              "SCREENS2_EXTENSION_1_DONE, SCREENS2_SEEDS_DONE and SCREENS2_LOOK2_DONE are on the PC"):
+        assert sec.count(d) == 1, d
+    assert 2 + 2 + 1 + 1 + 31 + 37 * 3 + 36 + 108 + 2 == 294
+    # the resumed run and the fingerprint
+    assert REC4.CRASH.startswith("2026-12-11 01:33:02 cut (") and "QRUN: 2026-12-11 01:09:30" in REC4.CRASH
+    assert REC4.RESUMED_STARTS == ["steps 0->7630", "steps 7191->7630"]
+    h110 = dict(REC4.RUNS)["s019_ac_g1_s110"]
+    assert (h110[0][2], h110[0][4], h110[1][2], h110[1][3]) == ("12-11 01:09:31", "12-11 01:29:09", "12-11 01:33:06",
+                                                              "12-11 01:34:37")
+    for d in ("the run trained from 2026-12-11 01:09:31, its log.jsonl's last record before the restart at 01:29:09 "
+              "(step 7,240);", "crashes.txt holds that one cut (QRUN 01:09:30); train.out's second start reads "
+              "\"steps 7191->7630\", and it trained again from 01:33:06 to \"done s019_ac_g1_s110 rc 0\" at 01:34:37,",
+              "(DEVIATION 1 (3), as C9): \"the cut is the run's one crash, and the run resumes once\";",
+              "so S019 E1 reads its ten pairs."):
+        assert sec.count(d) == 1, d
+    assert "the cut is the run's one crash, and the run resumes once" in " ".join(
+        open(os.path.join(K.ROOT, "experiments", "SCREENS.txt"), encoding="utf-8").read().split())
+    fp = REC4.FINGERPRINT
+    assert fp["commit"] == LOOK2_N and (fp["torch"], fp["cuda"], fp["cudnn"], fp["driver"]) == \
+        ("2.13.0+cu130", "13.0", 92000, "610.88")
+    assert f"All 36 runs' fingerprint.json read commit N, code list sha256 {fp['code_list_sha256'][:8]}..., torch " \
+           f"{fp['torch']}, CUDA {fp['cuda']}, cuDNN {fp['cudnn']}, driver {fp['driver']} and the RTX 5070" in sec
+    # the hours
+    hs, ex = L4.hours(), LL.look2_hours(lk)
+    assert list(ex) == runs and list(hs) == runs
+    body = raw.split("* the run a cut hit):\n", 1)[1].split("\n  Total ", 1)[0].splitlines()
+    assert body == L4.hours_lines(ex)
+    lock, trn, exp = (sum(h[0] for h in hs.values()), sum(h[1] for h in hs.values()), sum(ex.values()))
+    assert (f"Total {lock:.3f} GPU hours held for the 36 runs ({trn:.3f} h training, {lock - trn:.3f} h scoring and "
+            f"gaps; a lower bound for the run the restart hit) against {exp:.3f} h expected; {wall:.3f} h of wall "
+            f"clock from the queue start, {sum(ws) / 3600:.3f} h of it waiting on gpu.lock") in sec
+    # look 1 and look 2 through analyze2 on the fixture
+    root, root1 = L4.fixture(str(tmp_path / "r"), str(tmp_path / "r1"))
+    pk = analyze2.decided(analyze2.picks(XL.fixture(str(tmp_path / "p"))))
+    l1, l2 = L4.looks(root, root1, pk)
+    ext = ["S009", "S010", "S018 D3", "S019 E1"]
+    assert l1["extends"] == ext and list(l2["contrasts"]) == ext and l2["unread"] == {}
+    assert {c: r["verdict"] for c, r in l2["contrasts"].items()} == {"S009": "TIE", "S010": "TIE",
+                                                                     "S018 D3": "INCONCLUSIVE", "S019 E1": "TIE"}
+    assert all(r["seeds"] == list(range(101, 111)) and r["gap_seeds"] == [] for r in l2["contrasts"].values())
+    rp = raw.split("every look-2 run recorded:\n", 1)[1].split("\n  THE READINGS ", 1)[0].splitlines()
+    assert rp == L4.replay_lines(l2) and len(rp) == 6 and all(ln.endswith(": inside") for ln in rp)
+    body = raw.split("the four extended contrasts in B7's order):\n", 1)[1].split("\n  VERDICTS AT LOOK 2", 1)[0]
+    assert body.splitlines() == L4.contrast_lines(l2)
+    fin = raw.split("each at the look it became final at):\n", 1)[1].split("\n    The fifteen look-1 verdicts", 1)[0]
+    assert fin.splitlines() == L4.final_lines(l1, l2)
+    hl = raw.split("raw verdicts decide and Holm is reported beside each:\n", 1)[1].split("\n    So four hold", 1)[0]
+    assert hl.splitlines() == L4.holm_lines(l1, l2)
+    f = L4.finals(l1, l2)
+    by = {v: [c for c, (x, _) in f.items() if x == v] for v in ("NOMINATE", "REJECT", "TIE", "INCONCLUSIVE")}
+    assert (f"By verdict: 7 NOMINATE ({', '.join(by['NOMINATE'])}); 4 REJECT ({', '.join(by['REJECT'])}); 7 TIE "
+            f"({', '.join(by['TIE'])}); 1 INCONCLUSIVE ({', '.join(by['INCONCLUSIVE'])}); no GUARD-FAIL.") in sec
+    assert sum(map(len, by.values())) == 19 and len(f) == 19
+    assert all(f[c] == (l1["contrasts"][c]["verdict"], 1) for c in R.CONTRASTS if c not in ext)
+    # every statement of which SD, df and threshold a reading used, from analyze2's output on the fixture
+    rd = {c: r["readings"] for c, r in l2["contrasts"].items()}
+    nc = {c: r["noise_check"] for c, r in l2["contrasts"].items()}
+    ni = {k: A2L.ref_sd("new init", k, *LL.e3()[0:1], LL.e3()[1], 1.0)[0] for k in ("CHAT", "PROSE")}
+    p = LL.pct
+    assert all(not nc[c]["CHAT"]["ok"] and rd[c]["CHAT"]["df"] == 9 and rd[c]["CHAT"]["sd_rel"] == nc[c]["CHAT"]["sd_rel"]
+               for c in ext)
+    own_p = [c for c in ext if not nc[c]["PROSE"]["ok"]]
+    assert own_p == ["S009", "S018 D3"]
+    assert all(rd[c]["PROSE"]["df"] == 9 and rd[c]["PROSE"]["sd_rel"] == nc[c]["PROSE"]["sd_rel"] for c in own_p)
+    assert all(rd[c]["PROSE"]["df"] == 4 and rd[c]["PROSE"]["sd_rel"] == ni["PROSE"] for c in ("S010", "S019 E1"))
+    for d in (f"On the ten d_s the own CHAT check failed in all four: S009 {p(nc['S009']['CHAT']['sd_rel'])}, S010 "
+              f"{p(nc['S010']['CHAT']['sd_rel'])} and S018 D3 {p(nc['S018 D3']['CHAT']['sd_rel'])} against "
+              f"{p(nc['S009']['CHAT']['limit_rel'])} (new init), S019 E1 {p(nc['S019 E1']['CHAT']['sd_rel'])} against "
+              f"{p(nc['S019 E1']['CHAT']['limit_rel'])} (SIA).",
+              f"The own PROSE check failed in S009 ({p(nc['S009']['PROSE']['sd_rel'])}) and S018 D3 "
+              f"({p(nc['S018 D3']['PROSE']['sd_rel'])}) against {p(nc['S009']['PROSE']['limit_rel'])}, and passed in "
+              f"S010 ({p(nc['S010']['PROSE']['sd_rel'])} against {p(nc['S010']['PROSE']['limit_rel'])}) and S019 E1 "
+              f"({p(nc['S019 E1']['PROSE']['sd_rel'])} against {p(nc['S019 E1']['PROSE']['limit_rel'])}).",
+              "So F(CHAT) of each of the four was read at its own observed SD at df 9",
+              f"F(PROSE) of S009 and S018 D3 at their own observed SDs at df 9, and of S010 and S019 E1 at the new-init "
+              f"{p(ni['PROSE'])} at df 4, by (3) below.",
+              "Read at the class SDs, one verdict was different before the re-read: S018 D3 GUARD-FAIL;",
+              f"Decision 5 set no SD in the F(PROSE) readings of S009 and S018 D3: their own F(PROSE) checks failed, "
+              f"so B4 (3)'s re-read at their observed SDs ({p(rd['S009']['PROSE']['sd_rel'])} and "
+              f"{p(rd['S018 D3']['PROSE']['sd_rel'])} at df 9) is the one used."):
+        assert sec.count(d) == 1, d
+    assert [c for c in ext if l2["contrasts"][c]["reread_from"] != l2["contrasts"][c]["verdict"]] == ["S018 D3"]
+    assert l2["contrasts"]["S018 D3"]["reread_from"] == "GUARD-FAIL"
+    assert sum(" ".join(x.split()) in sec for x in (
+        "S010 (new init: there the new-init SD is its class SD, 0.2102% at df 4)",
+        "S019 E1 (SIA: the larger of its class 0.1976% at df 7 and the new-init 0.2102% at df 4)")) == 2
+    for c, v in (("S009", "TIE"), ("S010", "TIE"), ("S019 E1", "TIE")):
+        x = rd[c]["CHAT"]
+        assert f"{abs(x['dbar']) + x['thr']:.5f} < {x['delta']:.5f}" in sec and x["label"] == "EQUAL", c
+    x, y = rd["S018 D3"]["CHAT"], rd["S018 D3"]["PROSE"]
+    assert x["label"] == "UNRESOLVED" and y["label"] == "WORSE" and all(v > 0 for v in y["d"])
+    assert (f"F(CHAT) UNRESOLVED (dbar {x['dbar']:+.5f} is below thr {x['thr']:.5f}, and {abs(x['dbar']) + x['thr']:.5f} "
+            f"is not below {x['delta']:.5f}) with F(PROSE) WORSE (dbar {y['dbar']:+.5f} > thr {y['thr']:.5f} and all "
+            f"ten d_s > 0)") in sec
+    # Holm (B7) as analyze2 computes it
+    hm = l2["holm"]
+    hold = sorted(c for c, r in hm.items() if r["holds"])
+    assert hold == ["S012", "S013 hc4", "S018 D2", "S019 E2"]
+    nom_not = sorted((c for c in by["NOMINATE"] if not hm[c]["holds"]), key=lambda c: hm[c]["p"])
+    assert nom_not == ["S020 V1", "S015", "S021 H1", "S013 dwa"]
+    assert (f"Four NOMINATEs do not hold under Holm, {', '.join(nom_not[:-1])} and {nom_not[-1]}, and B7 says what "
+            "follows: \"a NOMINATE that does not hold under Holm says so in its ledger row\"") in sec
+    assert all(hm[c].get("note") == A2L.HOLM_LOOK2 for c in ext) and not any(f[c][0] == "NOMINATE" for c in ext)
+    lo, hi = min(hm[c]["p"] for c in ext), max(hm[c]["p"] for c in ext)
+    assert lo >= 0.0310 and f"their stagewise p, {lo:.3f} to {hi:.3f}, are above the 0.0310 floor." in sec
+    assert "a NOMINATE that does not hold under Holm says so in its ledger row" in " ".join(head.split())
+    # the rule decisions in force, the notes, what follows (each quote is the record's or the notes' own)
+    for d in ("The five that LOOK 1 RESULT lists (FREEZE's decisions 4, 5 and 6, round 6's LOW-5, the Monte Carlo "
+              "entry's CCCC-ONLY LOW) stay in force as recorded there: no amendment since overrules any.",
+              "LOW-5 stays NOT ADOPTED", "Note 1 (the git test cannot see an edit to a file added after the mark",
+              "Note 2 (a later merge could add oodh/__init__.py through the listed prefix oodh/): agreed;",
+              "Note 3 (wording): agreed.", "Track K's three commits since N (b9e8d46, 398b646, fa6dc09) add or modify "
+              "only paths under experiments/K/ (17 rows)"):
+        assert sec.count(d) == 1, d
+    assert l2["contrasts"]["S009"]["own_size"] == "Tier 0 decides; if not run, listed to Max"
+    assert l2["contrasts"]["S010"]["own_size"] == "runs" and "S018 D3" not in [c for c in l2["contrasts"]
+                                                                              if "own_size" in l2["contrasts"][c]]
+    assert l2["contrasts"]["S019 E1"]["own_size"] == A2L.PROPOSES
+    for o in (l2["contrasts"]["S009"]["own_size"], A2L.PROPOSES):
+        assert f"OWN-SIZE row \"{o}\"" in sec
+    assert all(A2L.depth("REJECT", "NOMINATE", "INCONCLUSIVE", o, i) == "NOT RESOLVED"
+               for o in ("EARLIER", "LATER", "UNRESOLVED") for i in ("HIGHER", "LOWER", "EQUAL", "UNRESOLVED"))
+    quotes = {"S009_qk_share8": ["the baseline keeps unshared W_q/W_k (nothing is adopted on a tie); Tier 0 after the "
+                                 "lock (B8) decides whether a 20M confirmation runs"],
+              "S010_relu2": ["SwiGLU stays (nothing adopted on a tie); P-172's question reads \"no loss difference "
+                             "resolved at 5M\"", "the 30M half runs"],
+              "S019_canon_acd": ["AC stays the 30M form (fewer parameters and less time), unless E1's Tier 0 margin "
+                                 "after the lock reads ACD BETTER (B8's NOMINATE-MARGIN), which is then put to PLAN 3d",
+                                 "E1 REJECT or TIE with E2 NOMINATE keeps AC by E1's line (TIE's Tier 0 exception "
+                                 "included)"],
+              "S018_smear_depth": ["INCONCLUSIVE or GUARD-FAIL in D1 or D3", "The 20M check runs only on HOLDS; on any "
+                                   "other reading it is recorded \"not run\" and listed to Max (B7)",
+                                   "the smear helps at 7 layers"],
+              "S013_hyperconn": ["that form's 10-20M test runs, with Tier 0 after the lock"],
+              "S015_meta_tokens": ["P-175's 30M A/B runs, with this 5M loss gain beside it"],
+              "S020_smear_forms": ["a 20M candidate, as S007's NOMINATE", "the value smear costs loss beside the key "
+                                   "smear at 5M", "if Q2 reads EARLIER or, after the lock, its Tier 0 margin reads "
+                                   "BETTER"],
+              "S021_path_attn": ["PaTH is PROPOSED to PLAN 3d's P-020 pre-registration beside stick-breaking (T001 R2's "
+                                 "pick), which decides", "a proposal, not registered"],
+              "S012_top_aux": ["costs loss at 5M in this form (W 2,048, weight 1, copied init)"],
+              "S016_mos_head": ["MoS with tanh contexts on a tied head costs loss at 5M (K 2)"],
+              "S014_role_emb": ["PLAN 3d's 30M test runs as planned"]}
+    for sdir, qs in quotes.items():
+        nf = notes_flat(sdir)
+        for q in qs:
+            assert q in nf and q in sec, (sdir, q)
+    for q in ("a final INCONCLUSIVE (k 10) with Tier 0 BETTER is NOMINATE-MARGIN, as C8", "Tier 0 margins are then "
+              "scored on every batch 2 final checkpoint by a post-lock addendum per screen, written before that "
+              "screen's scoring", "Every final checkpoint is kept and registered in models/registry.jsonl",
+              "the cut is the run's one crash", "decided once, before any SIA family verdict, and holds at both looks",
+              "such a re-read is labelled underpowered (B4 (3)) and its boundaries are reported as approximate; not "
+              "simulated", "each contrast's Tier 0 margin test after the lock (B8)"):
+        assert q in sec and q in " ".join((head + open(os.path.join(K.ROOT, "experiments", "SCREENS.txt"),
+                                                         encoding="utf-8").read()).split()), q
+    for d in ("No registered tool writes a file for a next stage at this step, so none is written.",
+              "NOT DONE BY THIS ENTRY: it makes no comparison the record does not register (no ranking of screens, no "
+              "pooled number, no Holm over 38,", "Nothing is launched, bundled, pushed or marked; the next step that "
+              "loads a model is the parent session's."):
+        assert sec.count(d) == 1, d
+    # LOOK 2 RESULT's CORRECTION BEFORE THE PUSH: the rest of the entry's statements of which SD, df, c, threshold,
+    # bound and reference a reading used, each built from analyze2's output on the fixture (or the registered
+    # functions it calls) and asserted once; then the block itself
+    import analyze_lib as AL
+    import screens2_seq as Q
+    e3, p3 = LL.e3()
+    cs = {(c, k): A2L.ref_sd(c, k, e3["noise_5M_250M"], p3, e3["quantiles"]["ub80_df7"]) for c in ("new init", "SIA")
+          for k in ("CHAT", "PROSE")}
+    assert all(cs[("new init", k)][0] == ni[k] for k in ni)
+    cl = {c: l2["contrasts"][c]["class"] for c in ext}
+    k1s = {len(l1["contrasts"][c]["seeds"]) for c in ext}
+    assert k1s == {5} and all(len(l2["contrasts"][c]["seeds"]) == rd[c]["CHAT"]["k"] == 10 for c in ext)
+    c2 = {df: Q.bounds(df, 5, 10)["c2"] for df in (4, 7, 9)}
+    tg = {df: A2L.crit("PROSE", 2, df, 5, 10) for df in (4, 9)}
+    assert all(rd[c]["CHAT"]["c"] == c2[rd[c]["CHAT"]["df"]] for c in ext)
+    assert all(rd[c]["PROSE"]["c"] == tg[rd[c]["PROSE"]["df"]] for c in ext)
+    assert {rd[c]["PROSE"]["df"] for c in ext} == {4, 9} and {rd[c]["CHAT"]["df"] for c in ext} == {9}
+    need = {rd[c][k]["need"] for c in ext for k in ("CHAT", "PROSE")}
+    assert need == {Q.sign_min(10)} and all(rd[c][k]["delta"] == rd[c][k]["base_mean"] / 100 for c in ext
+                                            for k in ("CHAT", "PROSE"))
+    bd = {AL.sd_bound(nc[c][k]["df"]) for c in ext for k in ("CHAT", "PROSE")}
+    assert len(bd) == 1 and {nc[c][k]["df"] for c in ext for k in ("CHAT", "PROSE")} == {9}
+    assert all(abs(nc[c][k]["limit_rel"] - cs[(cl[c], k)][0] * min(bd)) < 1e-15 for c in ext for k in ("CHAT", "PROSE"))
+    lim = {g["gate"][k]["limit"] for c in ext for g in l2["contrasts"][c]["replays"] for k in ("CHAT", "PROSE")}
+    assert lim == {AL.t_ppf(0.975, 2)}
+    for d in (f"F(CHAT) at c2 = bounds(df, 5, 10) ({c2[4]:.4f} at df 4, {c2[7]:.4f} at df 7, {c2[9]:.4f} at df 9), "
+              f"F(PROSE)'s guard at t(0.975, df) ({tg[4]:.4f} at df 4, {tg[9]:.4f} at df 9); BETTER needs -dbar > thr "
+              f"and at least {min(need)} of the 10 d_s < 0 (sign_min(10)), WORSE dbar > thr and at least {min(need)} of "
+              f"10 > 0, EQUAL |dbar| + thr < 1% of the reference's mean, else UNRESOLVED;",
+              f"B4 (3)'s per-arm check runs afresh on the ten d_s (df 9, bound {min(bd):.3f}): it fails when the arm's "
+              f"own SD of d_s is above its class SD x {min(bd):.3f}.",
+              f"outside when |t| > t(0.975, 2) = {min(lim):.3f}."):
+        assert sec.count(d) == 1, d
+    # (1): the SDs S019 E1's F(CHAT) took the largest of (B4 (3)'s re-read with the pooled outcome), and the FLOOR
+    pool = l1["pooled_sia_check"]["outcome"]
+    sia_ext = [c for c in l1["extends"] if c in l1["pooled_sia_check"]["bound"]["contrasts"]]
+    assert sia_ext == [c for c in ext if cl[c] == "SIA"] == ["S019 E1"]
+    e1 = sia_ext[0]
+    cand = [cs[("SIA", "CHAT")][0], cs[("new init", "CHAT")][0], pool["CHAT"]["sd_rel"], nc[e1]["CHAT"]["sd_rel"]]
+    assert not pool["CHAT"]["ok"] and not nc[e1]["CHAT"]["ok"] and rd[e1]["CHAT"]["sd_rel"] == max(cand) == cand[3]
+    assert all(rd[c][k]["sd_rel"] >= cs[(cl[c], k)][0] and rd[c][k]["thr"] >= A2L.crit(k, 2, cs[(cl[c], k)][1], 5, 10)
+               * cs[(cl[c], k)][0] * rd[c][k]["base_mean"] / 10 ** 0.5 for c in ext for k in ("CHAT", "PROSE"))
+    for d in (f"(for {e1}, the largest of the class reference {p(cand[0])}, the new-init {p(cand[1])}, the pooled "
+              f"{p(cand[2])} and its own {p(cand[3])}, POOLED SIA CHECK ACROSS LOOKS, RE-READ);",
+              "No re-read SD was below its class reference (the FLOOR), and no threshold was below the class "
+              "reference's at look 2.",
+              # (2): c2 at df 9 for every F(CHAT), each labelled underpowered
+              f"That is the F(CHAT) reading of all four contrasts (c2 {c2[9]:.4f} at df 9, k1 {min(k1s)}, k2 10); each "
+              f"carries the label \"underpowered\".",
+              # (3): decision 5's SD, from the classes analyze2 reads
+              f"S010 (new init: there the new-init SD is its class SD, {p(rd['S010']['PROSE']['sd_rel'])} at df "
+              f"{rd['S010']['PROSE']['df']})",
+              f"{e1} (SIA: the larger of its class {p(cs[('SIA', 'PROSE')][0])} at df {cs[('SIA', 'PROSE')][1]} and the "
+              f"new-init {p(ni['PROSE'])} at df {cs[('new init', 'PROSE')][1]})",
+              # (4): the pooled outcome look 1 decided, held for the one SIA family contrast that extended
+              f"(4) The pooled SIA outcome: {e1}, the one SIA family contrast that extended, is read with look 1's "
+              f"outcome (F(CHAT) {'passed' if pool['CHAT']['ok'] else 'failed'}, F(PROSE) "
+              f"{'passed' if pool['PROSE']['ok'] else 'failed'}),",
+              f"It carries \"{A2L.POOLED}\"."):
+        assert sec.count(d) == 1, d
+    assert all(A2L.OWN in l2["contrasts"][c]["labels"] and "underpowered" in l2["contrasts"][c]["labels"] for c in ext)
+    assert cl["S010"] == "new init" and cs[("new init", "PROSE")] == (rd["S010"]["PROSE"]["sd_rel"], 4)
+    assert (rd[e1]["PROSE"]["sd_rel"], rd[e1]["PROSE"]["df"]) == max(cs[("SIA", "PROSE")], cs[("new init", "PROSE")])
+    assert A2L.POOLED in l2["contrasts"][e1]["labels"] and pool["PROSE"]["ok"]
+    d5 = [c for c in ext if nc[c]["PROSE"]["ok"] and rd[c]["PROSE"]["sd_rel"] == ni["PROSE"]]
+    assert d5 == ["S010", e1]
+    # (5) and (6): no GAP, no dropped seed, no UNSTABLE; the reference runs of each pair at seeds 106 to 110
+    assert all(not l2["contrasts"][c]["gap_seeds"] and not l2["contrasts"][c]["dropped_ref_diverged"] and "UNSTABLE"
+               not in l2["contrasts"][c]["labels"] for c in ext)
+    refs = {}
+    for c in ext:
+        pr = l2["contrasts"][c]["pairs"]
+        stem = pr["106"][1].rsplit("_s", 1)[0]
+        assert [pr[str(s)][1] for s in range(106, 111)] == [f"{stem}_s{s}" for s in range(106, 111)]
+        refs.setdefault(stem, []).append(c)
+    pairs_txt = ", ".join(f"{s}_s106 to {s}_s110 for " + (cs_[0] if len(cs_) == 1 else
+                                                          ", ".join(cs_[:-1]) + " and " + cs_[-1])
+                          for s, cs_ in refs.items())
+    vt = {c: l2["contrasts"][c]["verdict"] for c in ext}
+    x3 = rd["S018 D3"]["CHAT"]
+    for d in ("no GAP and no dropped reference seed in any of the four; each at k1 5 and k2 10.",
+              f"(6) The pairs: at each seed the arm at its pick and its reference at that seed (R.runs_of): {pairs_txt}, "
+              f"the resumed s019_ac_g1_s110 among them",
+              f"(SEQUENTIAL RULE, HOLM: \"P0(|T1| >= c1) + P0(|T1| < c1, |T2| >= |t2|)\", at the df in use, "
+              f"{rd['S009']['CHAT']['df']} for the four);",
+              f"decision 4's outcome (look 1's pooled F(CHAT) failure) is held for {e1}, decision 5 set F(PROSE)'s SD in "
+              f"{d5[0]} and {d5[1]} as (3) says,",
+              # VERDICTS AT LOOK 2, in the rule's words, each from the tool's readings and the pairs' reference
+              f"S009 {vt['S009']}: F(CHAT) {rd['S009']['CHAT']['label']} (|dbar| + thr = "
+              f"{abs(rd['S009']['CHAT']['dbar']) + rd['S009']['CHAT']['thr']:.5f} < {rd['S009']['CHAT']['delta']:.5f}, "
+              f"1% of {[s for s in refs if 'S009' in refs[s]][0]}'s mean over the ten seeds) with F(PROSE) "
+              f"{rd['S009']['PROSE']['label']}. S010 {vt['S010']}: F(CHAT) {rd['S010']['CHAT']['label']} (",
+              f") with F(PROSE) {rd['S010']['PROSE']['label']}. S018 D3 {vt['S018 D3']}, "
+              f"\"{l2['contrasts']['S018 D3']['labels'][-1]}\": F(CHAT) {x3['label']} (",
+              f"{e1} {vt[e1]}: F(CHAT) {rd[e1]['CHAT']['label']} ({abs(rd[e1]['CHAT']['dbar']) + rd[e1]['CHAT']['thr']:.5f} "
+              f"< {rd[e1]['CHAT']['delta']:.5f}, 1% of {[s for s in refs if e1 in refs[s]][0].replace('_g1', '')}'s mean "
+              f"over the ten seeds) with F(PROSE) {rd[e1]['PROSE']['label']}. Each is final"):
+        assert sec.count(d) == 1, d
+    # the block itself (CORRECTION BEFORE THE PUSH, 2026-12-11): after RUNS, its time after the entry's, the commit
+    # it corrects, the docstring it quotes, what is true, the new mutants, what did not change, the verifier's notes
+    from mutants_screens2o import MUTANTS_SCREENS2O
+    cb = re.search(r"\n  CORRECTION BEFORE THE PUSH \(2026-12-11 (\d\d:\d\d) EST, Claude\)\. The independent check of "
+                   r"the commit that wrote this\n    entry, ([0-9a-f]{40}), found no false sentence, number or verdict", raw)
+    assert cb and cb[1] > m[1] and cb[2] == "35eaaad513ad3634b458c0aa236b67cba1ee7c6f"
+    assert raw.index("\n  RUNS  Each run alone") < cb.start() and raw.count("\n  CORRECTION BEFORE THE PUSH (") == 3
+    q = "every per-contrast statement of which SD, df and threshold a reading used, the verdicts in the rule's words"
+    doc = " ".join(test_look2_result.__doc__.split())
+    assert q not in doc and f"its pin: test_look2_result's docstring says it " \
+        f"checks \"{q}\", and ten edits to such sentences above left it green." in sec
+    oc = [x[0] for x in MUTANTS_SCREENS2O if x[0].startswith("o_c_")]
+    assert len(oc) == len(set(oc)) >= 10 and all(x[4] == "test_screens2_kit3.py::test_look2_result" for x in
+                                                  MUTANTS_SCREENS2O if x[0] in oc)
+    hold_all = sorted(hm, key=lambda c: hm[c]["p"])[:len(hold)]
+    for d in ("What is true: each of those sentences is true as written (this step checked each against analyze2's "
+              "output on the fixture, the class SDs it reads and screens2_seq.bounds), so no line above changes; the "
+              "pin held less than it said.",
+              "New mutants o_c_* in list O, each watched failing alone on its own assertion. No number, verdict, p, "
+              "Holm line, plan, config, CURRENT2 or look2_extends.json changed.",
+              "no change; the record registers that quadrature and calls df 9 APPROXIMATE (BOUNDARIES), and the values "
+              "above are the tool's.",
+              f"Its note 2: agreed. The four that hold under Holm above are held over the {len(hm)} bpb contrasts only; "
+              f"B7's family after the lock is {2 * len(hm)}, with each contrast's Tier 0 test, and Holm over a larger "
+              f"family never lets a contrast hold that does not hold over a part of it, so the "
+              f"{ {15: 'fifteen'}[len(hm) - len(hold)]} that do not hold, the { {4: 'four'}[len(nom_not)]} NOMINATEs "
+              f"among them, stand, and the { {4: 'four'}[len(hold)]} that hold wait on the Tier 0 tests (B8). Raw "
+              f"verdicts decide either way.",
+              "Its note 3: agreed. WHAT FOLLOWS says the ledger rows of S013 dwa, S015, S020 V1 and S021 H1 \"say they "
+              "do not hold under Holm\", as if they existed; no batch 2 ledger row is written yet (NOT DONE BY THIS "
+              "ENTRY), and what is true is that B7 has each of them say so when it is written.",
+              f"Its note 4: agreed; the exp column is LOOK 1 RESULT's HOURS EXPECTED method run by run "
+              f"(s2look1_lib.look2_hours), whose total LOOK 1 RESULT gives as about {exp:.2f} h."):
+        assert sec.count(d) == 1, d
+    assert hold_all == ["S019 E2", "S013 hc4", "S018 D2", "S012"] and "(38 in all, HOLM)" in sec
+    assert f"about {exp:.2f} h of lock time" in " ".join(head.split()) and "no ledger row," in sec
+    assert "The ledger rows of S013 dwa, S015, S020 V1 and S021 H1 say they do not hold under Holm (above)." in sec
+    # SECOND CORRECTION BEFORE THE PUSH (2026-12-11): the nine statements the second check found held only as fixed
+    # text, each rebuilt from analyze2's output on the fixture and asserted once (list O's o_d_*)
+    import shutil
+    import statistics as st
+    pv = {}
+
+    def val(run: str) -> dict:
+        if run not in pv:
+            pv[run] = analyze2.values(root, run)
+        return pv[run]
+    # LOOK 2, the checkpoint and split a d_s reads: a copy of one fixture run that also holds a rolling checkpoint's
+    # rows and a second split's reads its own final rows; each d_s is the arm's minus the reference's, seed by seed
+    pr9 = l2["contrasts"]["S009"]["pairs"]
+    src = os.path.join(root, pr9["106"][1])
+    shutil.copytree(src, str(tmp_path / "probe" / "x"))
+    rows = [json.loads(x) for x in open(os.path.join(src, "bpb.jsonl"), encoding="utf-8")]
+    alt = [{**r, "ckpt": "ckpt_00007497.pt", "bpb": r["bpb"] + 0.5} for r in rows]
+    alt += [{**r, "split": "val", "bpb": r["bpb"] + 0.25} for r in rows]
+    with open(tmp_path / "probe" / "x" / "bpb.jsonl", "w", encoding="utf-8") as fh:
+        fh.writelines(json.dumps(r) + "\n" for r in alt[:len(rows)] + rows + alt[len(rows):])
+    got = analyze2.values(str(tmp_path / "probe"), "x")
+    assert got == val(pr9["106"][1])
+    hit = [r for r in alt + rows if r["bpb"] in got.values()]
+    assert len(hit) == len(got) and len({(r["ckpt"], r["split"]) for r in hit}) == 1
+    seeds = sorted(map(int, pr9))
+    for c in ext:
+        pr = l2["contrasts"][c]["pairs"]
+        assert sorted(map(int, pr)) == seeds
+        for k in ("CHAT", "PROSE"):
+            assert rd[c][k]["d"] == [val(pr[str(s)][0])[k] - val(pr[str(s)][1])[k] for s in seeds]
+    assert sec.count(f"d_s = arm minus reference at seed s, {seeds[0]} to {seeds[-1]} (bpb, "
+                     f"{hit[0]['ckpt'].split('_')[0]} checkpoint, split {hit[0]['split']});") == 1
+    # LOOK 2, the seeds of the reference's mean and the k of thr = c x SD x mean / sqrt(k)
+    nk = set()
+    for c in ext:
+        pr = l2["contrasts"][c]["pairs"]
+        for k in ("CHAT", "PROSE"):
+            x, rv = rd[c][k], [val(pr[str(s)][1])[k] for s in seeds]
+            assert x["base_mean"] == st.fmean(rv) and x["sd_ref"] == x["sd_rel"] * x["base_mean"]
+            assert abs(x["thr"] - x["c"] * x["sd_rel"] * x["base_mean"] / x["k"] ** 0.5) <= 1e-14 * x["thr"]
+            nk.add((len(rv), x["k"]))
+    assert len(nk) == 1
+    (n_ref, kk), = nk
+    assert sec.count(f"SD_ref is a share of the reference's mean over the { {10: 'ten'}[n_ref]} seeds;") == 1
+    assert sec.count(f"thr = c x SD x mean / sqrt({kk});") == 1
+    # LOOK-2 ENVIRONMENT AND THE ARM REPLAYS: each replay's anchor (analyze2.anchor), and t = D / (sqrt(f) SD_rep) with
+    # SD_rep = E3's <name> x the anchor's reading: f and the name are found from each t, not assumed
+    sfx, fac = set(), set()
+    for c in ext:
+        for n_ in l2["contrasts"][c]["replays"]:
+            assert n_["run"] == analyze2.anchor(root, n_["run"]) and n_["replay"].startswith(n_["run"] + "_rp")
+            sfx.add(n_["run"].rsplit("_s", 1)[1])
+            for k in ("CHAT", "PROSE"):
+                g, a_ = n_["gate"][k], val(n_["run"])[k]
+                assert g["d"] == [val(n_["replay"])[k] - a_]
+                rep = e3["replay"][A2L.A.METRICS[k]]
+                f_ = {x: (g["d"][0] / (g["t"] * v * a_)) ** 2 for x, v in rep.items() if isinstance(v, float) and v > 0}
+                ok = [(x, round(v)) for x, v in f_.items() if round(v) >= 1 and abs(v - round(v)) < 1e-9]
+                assert len(ok) == 1
+                fac.add(ok[0])
+    assert len(sfx) == 1 and len(fac) == 1
+    (sd_name, f2), = fac
+    assert sec.count(f"REPLAY ANCHOR (its s{sfx.pop()}:") == 1
+    assert sec.count(f"by B1's bar at k 1: t = D / (sqrt({f2}) SD_rep), SD_rep = E3's {sd_name} x the anchor's "
+                     f"reading,") == 1
+    # HOLM: each look-1 p is C7's two-sided t p at its reading's sd_ref and df (not the class SD's where they differ)
+    l1c, off = [c for c in hm if c not in ext], []
+    for c in l1c:
+        x = l1["contrasts"][c]["readings"]["CHAT"]
+        assert x["look"] == 1 and hm[c]["p"] == x["p_two_sided"] and x["sd_ref"] == x["sd_rel"] * x["base_mean"]
+
+        def tp(sd, df, x=x):
+            return 2 * (1 - AL.t_cdf(abs(x["dbar"]) / (sd / x["k"] ** 0.5), df))
+        assert abs(tp(x["sd_ref"], x["df"]) - hm[c]["p"]) <= 1e-15
+        rel, df_ = cs[(l1["contrasts"][c]["class"], "CHAT")]
+        off += [c] if abs(tp(rel * x["base_mean"], df_) - hm[c]["p"]) > 1e-9 else []
+    assert len(l1c) == 15 and off == [c for c in l1c if {A2L.OWN, A2L.POOLED} & set(l1["contrasts"][c]["labels"])]
+    assert sec.count(f"a look-1 contrast enters with C7's p at look {x['look']} (at "
+                     f"{'the SD and df in use' if off else 'the class SD and df'}, LOOK 1 RESULT's readings)") == 1
+    # HOLM: the step-down threshold at each rank, found from analyze2_lib.holm19 itself
+    order = sorted(hm, key=lambda c: hm[c]["p"])
+    assert len(order) == 19
+    for r in range(1, len(order) + 1):
+        th = 0.05 / (len(order) + 1 - r)
+        for y, want in ((th * (1 - 1e-9), True), (th * (1 + 1e-9), False)):
+            ps = {c: (0.0 if i < r - 1 else y if i == r - 1 else 1.0) for i, c in enumerate(order)}
+            assert A2L.holm19(ps)[order[r - 1]]["holds"] is want
+    assert sec.count(f"step-down at 0.05 / ({len(order) + 1} - rank);") == 1
+    # LOOK 2: the pooled SIA outcome look 2 reads S019 E1 with is look 1's: analyze2_lib.read on its pairs gives the
+    # tool's reading with look 1's outcome, and another with that outcome's F(CHAT) flipped; look 2 runs no check
+    pe = l2["contrasts"][e1]["pairs"]
+
+    def read_e1(po):
+        x = A2L.read({int(s): val(a) for s, (a, _) in pe.items()}, {int(s): val(b) for s, (_, b) in pe.items()},
+                     cl[e1], e3["noise_5M_250M"], p3, e3["quantiles"]["ub80_df7"], 2, po,
+                     len(l1["contrasts"][e1]["seeds"]))
+        return json.loads(json.dumps([x["readings"], x["labels"]], sort_keys=True, default=str))
+    flip = {**pool, "CHAT": {**pool["CHAT"], "ok": not pool["CHAT"]["ok"]}}
+    assert read_e1(pool) == [rd[e1], l2["contrasts"][e1]["labels"]] != read_e1(flip)
+    assert "pooled_sia_check" not in l2 and "pooled_sia_check" in l1
+    lk1 = l1["contrasts"][e1]["readings"]["CHAT"]["look"]
+    assert sec.count(f"The pooled SIA outcome is look {lk1}'s, held at look {rd[e1]['CHAT']['look']}.") == 1
+    # the block (SECOND CORRECTION BEFORE THE PUSH, 2026-12-11): after the first, the commit it checked, the sentence
+    # it names as wider than its pin, the mutants it names, the docstring it describes
+    c2 = re.search(r"\n  CORRECTION BEFORE THE PUSH \(2026-12-11 (\d\d:\d\d) EST, Claude\)\. A second independent "
+                   r"check, of the commit that wrote the\n    correction above \(([0-9a-f]{40})\), recomputed", raw)
+    assert c2 and c2[1] > cb[1] and c2[2] == "0e4199867d625ceca09e713055f4bc222f45cbca" and c2.start() > cb.start()
+    c3 = re.search(r"\n  CORRECTION BEFORE THE PUSH \(2026-12-11 (\d\d:\d\d) EST, Claude\)\. A third independent "
+                   r"check, of the commit that wrote the\n    correction above \(([0-9a-f]{40})\), found no false", raw)
+    assert c3 and c3[1] > c2[1] and c3[2] == "00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be5" and c3.start() > c2.start()
+    b2 = " ".join(raw[c2.start():c3.start()].split())
+    q1 = ("every other statement above of what a reading used that it held only as fixed text or not at all")
+    assert q1 in " ".join(raw[cb.start():c2.start()].split()) and f"\"{q1}\" wider than its pin:" in b2
+    od = {x[0]: x for x in MUTANTS_SCREENS2O if x[0].startswith(("o_d_", "o_b_"))}
+    assert all(x[4] == "test_screens2_kit3.py::test_look2_result" for x in od.values())
+    on_rec = [x for x in od if x.startswith("o_d_") and od[x][1] == "experiments/SCREENS2.txt"]
+    assert len(on_rec) == 9 and f"{ {9: 'nine'}[len(on_rec)]} edits of true statements" in b2
+    assert [x for x in od if x.startswith("o_d_n")] == ["o_d_n15", "o_d_n4nom", "o_d_n4hold"]
+    assert "(o_d_n15, o_d_n4nom, o_d_n4hold," in b2 and len([x for x in od if x.startswith("o_b_")]) == 4
+    assert "o_b_*)" in doc and "(o_d_n*)" in doc and "Held byte for byte:" in doc
+    assert "and the nine statements of the second correction (o_d_* on the record:" in doc
+    # the block (THIRD CORRECTION BEFORE THE PUSH, 2026-12-11): the two sentences of the second it names as wider than
+    # what holds them, each found there and quoted; the docstring's narrowed phrases, each found in it and in the block
+    b3 = " ".join(raw[c3.start():].split())
+    for q in ("The statements of LOOK 2 RESULT not rebuilt from the tool's output were checked true by two independent "
+              "recomputations on 2026-12-11", "names what is rebuilt, by its mutants, says that every other line of the "
+              "entry is held byte for byte, and claims no more"):
+        assert b2.count(q) == 1 and b3.count(f"\"{q}\"") == 1, q
+    assert "the first correction's statements" not in doc and b3.count("\"the first correction's statements\"") == 1
+    d1 = ("of the first correction, its header, the docstring it quotes, its what-is-true and new-mutants sentences and "
+          "its answers to notes 1 to 4")
+    assert doc.count(d1 + " (its other lines by its pin only);") == 1
+    assert b3.count(d1 + ", and holds its other lines by") == 1
+    gm = {"the replay lines": ["o_x_replay"], "each extended contrast's lines": ["o_x_reading", "o_x_verdict_d3"],
+          "the 19 final verdicts with their looks": ["o_x_final_look"], "Holm lines": ["o_x_holm_row"]}
+    assert all(f"{g} ({', '.join(ms)})" in doc for g, ms in gm.items())
+    ox = {x[0]: x for x in MUTANTS_SCREENS2O}
+    assert all(ox[x][1] == "experiments/SCREENS2.txt" and ox[x][4] == "test_screens2_kit3.py::test_look2_result"
+               for ms in gm.values() for x in ms)
+    assert b3.count(f"names {', '.join(x for ms in gm.values() for x in ms)} beside those four") == 1
+    # BYTE PINS (R12 (b)): the sha256 of the exact bytes of each block of the entry, in order: LOOK 2 RESULT up to its
+    # first correction, the first correction (13:03), the second (18:27), the third. The record is append-only, so no recorded
+    # line has a reason to change, and any edit of one turns this red whatever its sentence says. A LATER correction
+    # block appended to this entry fails first at the block count above (raw.count), and any other indented line added
+    # to the entry at the last pin below: the commit that appends a block adds its sha256 here (the test change that
+    # comes with it), computed once that block's text is final, and that block does not state it.
+    body = raw[:-1] if raw.endswith("\n") else raw
+    lines = body.split("\n")
+    at = [i for i, ln in enumerate(lines) if ln.startswith("  CORRECTION BEFORE THE PUSH (")]
+    blocks = ["\n".join(lines[a:b]) + "\n" for a, b in zip([0] + at, at + [len(lines)])]
+    assert "".join(blocks) in txt and blocks[0].startswith(LOOK2)
+    pins = ("f23b55951942604223b19b460324e953535af0c043beabac8c149afb28fe1562",    # LOOK 2 RESULT, 04:56
+            "8ef05db08cfb1e89ad5e66b5d21b00860b8943bd6228352612fa99c8f9844729",    # its correction, 13:03
+            "53e8468d51c5af925fb52f3f0645618d6bcb655208c456d4925c2c01d2b05833",    # its second correction
+            "972f7356c93c4dcbaa0f04096a2a1c17cf36f56601db1e6778779808de4a913a")    # its third correction
+    assert len(blocks) == len(pins)
+    assert hashlib.sha256(blocks[0].encode()).hexdigest() == pins[0]
+    assert hashlib.sha256(blocks[1].encode()).hexdigest() == pins[1]
+    assert hashlib.sha256(blocks[2].encode()).hexdigest() == pins[2]
+    assert hashlib.sha256(blocks[3].encode()).hexdigest() == pins[3]
+    # THE DOCSTRING'S FIRST AND LAST PHRASES (the fourth check's finding 2; list O's o_f_doc_*): how it begins, with the
+    # count of corrections taken from the pinned blocks, and how it ends, with what it says of the second and the third
+    nc = {3: "three"}[len(pins) - 1]
+    assert doc.startswith(f"LOOK 2 RESULT (2026-12-11) and its {nc} corrections. Held byte for byte: the file before the")
+    assert doc.endswith("exactly (o_d_n*); of the second correction, its header and the sentence it quotes; of the third, "
+                        "its header and the two sentences it quotes (o_e_*).")
+
+
+# ------------------------------------------------- LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12)
+CLOSE2 = "LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12 "
+PRE_CLOSE2_SHA = "f9bab3009ab51958736d710b28508390c2f8adf0d846dcf6709176751180fc46"   # SCREENS2.txt at 5702a9c
+CLOSE2_SHA = "7412101f099d1ae1d1e9ab919b2d1e9505e7f2fd85905e23b9282eec725731fa"       # the note's own bytes
+
+
+def test_look2_closing_note():
+    """LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12). Held byte for byte: the file before the note (its
+    sha256 at 5702a9c, o_f_prefix) and the note's own lines (o_f_note). Asserted before those pins: its header
+    (o_f_header), the commit the fourth check was of (o_f_commit), the two clauses it quotes, each found once in LOOK 2 RESULT
+    and once quoted in the note (o_f_q_both, o_f_q_phrases), and the three o_f_doc_* mutants it names (o_f_names)."""
+    from mutants_screens2o import MUTANTS_SCREENS2O
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + CLOSE2)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_CLOSE2_SHA
+    raw = entry_at(CLOSE2)
+    note = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines()) and "--" not in raw
+    m = re.match(re.escape(CLOSE2) + r"(\d\d:\d\d) EST, decided and recorded by Claude, the parent session, after a "
+                 r"fourth independent check, of the commit that wrote LOOK 2 RESULT's third correction;", note)
+    assert m and "00:42" < m[1] <= "23:59"
+    assert note.count("THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b89, ran 2026-12-11 23:13 to "
+                      "2026-12-12 00:42 EST") == 1
+    l2 = " ".join(entry_at(LOOK2).split())
+    for q in ("and the other statements of LOOK 2 RESULT not rebuilt by both",
+              "the docstring's new phrases (o_e_*, each failed alone)"):
+        assert l2.count(q) == 1 and note.count(f"\"{q}\"") == 1, q
+    of = [x for x in MUTANTS_SCREENS2O if x[0].startswith("o_f_doc_")]
+    assert [x[0] for x in of] == ["o_f_doc_count", "o_f_doc_second", "o_f_doc_third"]
+    assert all(x[1] == "experiments/screens/tests/test_screens2_kit3.py" and x[4].endswith("::test_look2_result")
+               for x in of)
+    assert note.count(f"list O's {of[0][0]}, {of[1][0]} and {of[2][0]}, each applied alone, failed") == 1
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the note's last newline too (o_f_lastnl): the hash below is of body + a newline
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == CLOSE2_SHA
+
+
+# --------------------------------------- LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12)
+CLOSE2R = "LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12 "
+PRE_CLOSE2R_SHA = "9e66ad8bbecffbd5842744ad4f9ff461af999ad21658233ce6c8c7c66cd91981"  # SCREENS2.txt at 3bb1414
+CLOSE2R_SHA = "de3a5147b1fc293aed889b6b214df67ee704113119a52f49ccb2035daa61f966"      # the entry's own bytes
+
+
+def test_look2_close_read_entry():
+    """LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12). Held byte for byte: the file before the
+    entry (its sha256 at 3bb1414, o_g_prefix) and the entry's own lines with their last newline (o_g_entry,
+    o_g_lastnl). Asserted before those: its header (o_g_header), the commit the read was of (o_g_commit) and the
+    count it corrects, found once in the closing note and once quoted here (o_g_quote)."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + CLOSE2R)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_CLOSE2R_SHA
+    raw = entry_at(CLOSE2R)
+    ent = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines()) and "--" not in raw
+    m = re.match(re.escape(CLOSE2R) + r"(\d\d:\d\d) EST, recorded by Claude, the parent session; the one independent "
+                 r"read of the commit that wrote the closing note above, which that note's last line asks for;", ent)
+    assert m and "01:40" < m[1] <= "23:59"
+    assert ent.count("THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran 2026-12-12 01:14 to 01:40 EST") == 1
+    q = "Batch 2's anchors with list O: 889 + seq 22, 0 bad"
+    assert " ".join(entry_at(CLOSE2).split()).count(q) == 1 and ent.count(f"\"{q}\"") == 1
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the entry's last newline too (o_g_lastnl)
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == CLOSE2R_SHA
