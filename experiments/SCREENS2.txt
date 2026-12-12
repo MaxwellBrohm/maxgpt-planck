@@ -4353,3 +4353,44 @@ pushed)
     screens suite, the 17 batch 2 files, the earlier lists' mutants, the whole mutation_screens2.py sweep, the harness
     suite and its mutation_check.py (no file the analyzer, planner, check2, queue, gate or harness executes changed;
     this step changed one test function, its mutant list and this record).
+  CORRECTION BEFORE THE PUSH (2026-12-11 21:55 EST, Claude). A third independent check, of the commit that wrote the
+    correction above (00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be5), found no false number or verdict; each of its 42 small
+    edits over the three blocks (single characters, swapped line pairs, a trailing space, the last newline) turned
+    test_look2_result red, and each of the nine o_d_* mutants on the record failed alone. It found two sentences of
+    that correction wider than what holds them. The first is "The statements of LOOK 2 RESULT not rebuilt from the
+    tool's output were checked true by two independent recomputations on 2026-12-11". The second check's return says
+    the health facts, hours and fingerprints were not redone by it, so the run directories' checks, gpu_others and THE
+    SPEED STATE's tok/s, FINGERPRINTS and HOURS PER RUN were checked true by the first check only, and the other
+    statements of LOOK 2 RESULT not rebuilt by both. The second is that the test's docstring "names what is rebuilt, by
+    its mutants, says that every other line of the entry is held byte for byte, and claims no more". At that commit the
+    docstring said it asserted "the first correction's statements", while that correction's list of the ten edits, its
+    sentence on what it builds and its RUNS paragraph were held by its byte pin only, and it named the replay,
+    contrast, final verdict and Holm lines it rebuilds without their mutants. The docstring now says it asserts, of the
+    first correction, its header, the docstring it quotes, its what-is-true and new-mutants sentences and its answers
+    to notes 1 to 4, and holds its other lines by its pin only, and it names o_x_replay, o_x_reading, o_x_verdict_d3,
+    o_x_final_look, o_x_holm_row beside those four. No recorded line changes: this block is the correction. The test
+    now asserts this block's header, the two sentences it quotes (each found once in the block above) and the
+    docstring's new phrases (o_e_*, each failed alone), and holds this block's bytes by a fourth sha256 pin
+    (o_b_corr3), computed once its text was final and not stated in it. No value, verdict, p, Holm line, plan, config,
+    CURRENT2 or look2_extends.json changed.
+    The check's notes. Its note 1: the RUNS line of the correction above places batch 1's and batch 2's anchor checks
+    and "df read 57Gi" inside 18:23 to 18:55; that correction's logs hold them only in its final pass, outside that
+    window, 19:10 to 19:27 (1,074 mutants, 0 bad; 870 + seq 22, 0 bad; df 57Gi at 19:27). That final pass, on an export
+    of the committed text, from its report and logs: test_screens2_kit3.py 28 passed, 3 skipped (18:57 to 19:10); list
+    O by the registered runner, 19:27 to 20:11, 98 of 98 killed; 31 passed in a clone at the commit (20:12 to 20:15);
+    no sleep in either window (rechecked by this step). Its note 2: the test's comment on a later block now says where
+    such a block fails first (the block count). The check's own runs, 20:22 to 21:46: test_screens2_kit3.py 31 passed
+    in a clone, list O 98 of 98 killed, no sleep.
+    RUNS  Each run alone under its lock, 2026-12-11 21:53 to 22:05 EST, on the Mac on AC power in a full wake, on an
+    export of 00e3ec3 with this step's 3 changed paths copied in, on the text before this RUNS line. test_look2_result
+    failed first at the block count (before this block was written), then, with the block in and its pin a placeholder,
+    at that pin only, and passed with the pin of the text before this line. Each of the 9 new list O mutants applied
+    alone failed on its own assertion: o_b_corr3 on its pin, each o_e_* on its new line (o_e_q_claims once its edit
+    kept the line width; it first met the width check). o_x_replay, o_x_reading, o_x_verdict_d3, o_x_final_look and
+    o_x_holm_row, each applied alone, failed on the line of its rebuilt group. No sleep in the runs' window (21:53:34
+    to 22:05:52). The final pass on the committed text (both anchor checks, test_screens2_kit3.py and list O whole by
+    the registered runner on an export, the same test file in a clone) runs after this line and is reported with the
+    commit, for the next entry to record. Also not run by this step: the screens suite, the 17 batch 2 files, the
+    earlier lists' mutants, the mutation_screens2.py sweep, the harness suite and its mutation_check.py; no file the
+    analyzer, planner, check2, queue, gate or harness executes changed (one test function, its mutant list and this
+    record did).

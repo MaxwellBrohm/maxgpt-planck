@@ -4,9 +4,10 @@ readings, statements of which SD and df a reading used, the verdicts in the rule
 Holm lines and what follows them, the notes' answers, what follows, what the entry does not do, the text before it);
 o_r_*, its recorded facts (s2look2_record.py); o_l_*, the table code and the fixture (s2look2_lib.py); o_c_*, the
 first correction's pins; o_d_*, the second correction's: the nine statements rebuilt from analyze2's output (on the
-record) and note 2's exact count words (on the test); o_b_*, one character in each block of the entry, which its
-sha256 pin holds. Read by mutation_screens2.py after MUTANTS_SCREENS2N; each must make its test fail. Run against that
-test alone (the spec's -k)."""
+record) and note 2's exact count words (on the test); o_e_*, the third correction's: its header, the two sentences
+it quotes, the docstring's phrases it states (on the record) and the docstring's narrowed phrases (on the test);
+o_b_*, one character in each block of the entry, which its sha256 pin holds. Read by mutation_screens2.py after
+MUTANTS_SCREENS2N; each must make its test fail. Run against that test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
 X = "test_screens2_kit3.py::test_look2_result"
 REC = "experiments/screens/tests/s2look2_record.py"
@@ -148,4 +149,20 @@ MUTANTS_SCREENS2O = [
      'Tokens-per-second differences are machine stats;', X),
     ('o_b_corr1', S2T, 'scratch check, not a mutant)', 'scratch check, not a mutent)', X),
     ('o_b_corr2', S2T, "the step-down's divisor. Each is true", "the step-down's divisur. Each is true", X),
+    ('o_b_corr3', S2T, 'this block is the correction. The test', 'this block is the corection. The test', X),
+    # o_e_*: the third correction (2026-12-11): its header, the sentences it quotes and states, the docstring's phrases
+    ('o_e_header', S2T, '(00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be5), found no false',
+     '(00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be4), found no false', X),
+    ('o_e_q_checked', S2T, 'two independent recomputations on 2026-12-11". The',
+     'three independent recomputations on 2026-12-11". The', X),
+    ('o_e_q_claims', S2T, 'held byte for byte, and claims no more". At that',
+     'held byte for byte, and claims no less". At that', X),
+    ('o_e_first_stmts', S2T, 'asserted "the first correction\'s statements", while',
+     'asserted "the first correction\'s lines", while', X),
+    ('o_e_notes', S2T, 'to notes 1 to 4, and holds its', 'to notes 1 to 3, and holds its', X),
+    ('o_e_names', S2T, 'o_x_verdict_d3,\n    o_x_final_look,', 'o_x_final_look,\n    o_x_verdict_d3,', X),
+    ('o_e_doc_corr1', KT, "expected hours; of the first correction, its header, the docstring it quotes, its\n    "
+     "what-is-true and new-mutants sentences and its answers to notes 1 to 4 (its other lines by its pin only); the\n",
+     "expected hours; the first correction's statements; the\n", X),
+    ('o_e_doc_groups', KT, " (o_x_reading, o_x_verdict_d3), the 19", ", the 19", X),
 ]

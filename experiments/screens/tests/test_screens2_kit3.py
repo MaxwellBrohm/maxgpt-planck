@@ -2293,18 +2293,21 @@ def notes_flat(sdir: str) -> str:
 
 
 def test_look2_result(tmp_path):
-    """LOOK 2 RESULT (2026-12-11) and its two corrections. Held byte for byte: the file before the entry (its sha256 at
-    fa6dc09), and every line of the entry and of each correction block, by the sha256 of each block's bytes (list O's
-    o_b_*). Rebuilt from analyze2's output on a fixture of the five final readings of the runs look 1 and look 2 read
-    (and the look-2 runs' fingerprint.json) and asserted once: the replay lines, each extended contrast's lines, the 19
-    final verdicts with their looks and the Holm lines; and the nine statements of the second correction (o_d_* on
-    the record: the checkpoint and split a d_s reads, the ten seeds of the reference's mean, the k of thr, the replay
-    anchor's seed, the replay bar's sqrt(2) and its SD, the SD and df of a look-1 p in Holm, Holm's divisor, the look
-    the pooled outcome is from). Asserted besides, built or as fixed text (o_x_*, o_c_*): the launch facts, the
-    copies' counts, the queue's lines, waits, events, status and marks and the resumed run from the recorded facts
-    (s2look2_record.py); the hours table beside LOOK 1 RESULT's expected hours; the first correction's statements;
-    the plan's and the extension record's sha256; what follows, each quote found in the record or the screen's
-    notes.txt; the count words of the first correction's note 2, exactly (o_d_n*)."""
+    """LOOK 2 RESULT (2026-12-11) and its three corrections. Held byte for byte: the file before the entry (its sha256
+    at fa6dc09), and every line of the entry and of each correction block, by the sha256 of each block's bytes (list
+    O's o_b_*). Rebuilt from analyze2's output on a fixture of the five final readings of the runs look 1 and look 2
+    read (and the look-2 runs' fingerprint.json) and asserted once: the replay lines (o_x_replay), each extended
+    contrast's lines (o_x_reading, o_x_verdict_d3), the 19 final verdicts with their looks (o_x_final_look) and the
+    Holm lines (o_x_holm_row); and the nine statements of the second correction (o_d_* on the record: the checkpoint
+    and split a d_s reads, the ten seeds of the reference's mean, the k of thr, the replay anchor's seed, the replay
+    bar's sqrt(2) and its SD, the SD and df of a look-1 p in Holm, Holm's divisor, the look the pooled outcome is
+    from). Asserted besides, built or as fixed text (o_x_*, o_c_*): the launch facts, the copies' counts, the queue's
+    lines, waits, events, status and marks and the resumed run from the recorded facts (s2look2_record.py); the hours
+    table beside LOOK 1 RESULT's expected hours; of the first correction, its header, the docstring it quotes, its
+    what-is-true and new-mutants sentences and its answers to notes 1 to 4 (its other lines by its pin only); the
+    plan's and the extension record's sha256; what follows, each quote found in the record or the screen's notes.txt;
+    the count words of the first correction's note 2, exactly (o_d_n*); of the second correction, its header and the
+    sentence it quotes; of the third, its header and the two sentences it quotes (o_e_*)."""
     import analyze2
     import analyze2_lib as A2L
     import s2ext1_lib as XL
@@ -2654,7 +2657,7 @@ def test_look2_result(tmp_path):
     cb = re.search(r"\n  CORRECTION BEFORE THE PUSH \(2026-12-11 (\d\d:\d\d) EST, Claude\)\. The independent check of "
                    r"the commit that wrote this\n    entry, ([0-9a-f]{40}), found no false sentence, number or verdict", raw)
     assert cb and cb[1] > m[1] and cb[2] == "35eaaad513ad3634b458c0aa236b67cba1ee7c6f"
-    assert raw.index("\n  RUNS  Each run alone") < cb.start() and raw.count("\n  CORRECTION BEFORE THE PUSH (") == 2
+    assert raw.index("\n  RUNS  Each run alone") < cb.start() and raw.count("\n  CORRECTION BEFORE THE PUSH (") == 3
     q = "every per-contrast statement of which SD, df and threshold a reading used, the verdicts in the rule's words"
     doc = " ".join(test_look2_result.__doc__.split())
     assert q not in doc and f"its pin: test_look2_result's docstring says it " \
@@ -2792,7 +2795,10 @@ def test_look2_result(tmp_path):
     c2 = re.search(r"\n  CORRECTION BEFORE THE PUSH \(2026-12-11 (\d\d:\d\d) EST, Claude\)\. A second independent "
                    r"check, of the commit that wrote the\n    correction above \(([0-9a-f]{40})\), recomputed", raw)
     assert c2 and c2[1] > cb[1] and c2[2] == "0e4199867d625ceca09e713055f4bc222f45cbca" and c2.start() > cb.start()
-    b2 = " ".join(raw[c2.start():].split())
+    c3 = re.search(r"\n  CORRECTION BEFORE THE PUSH \(2026-12-11 (\d\d:\d\d) EST, Claude\)\. A third independent "
+                   r"check, of the commit that wrote the\n    correction above \(([0-9a-f]{40})\), found no false", raw)
+    assert c3 and c3[1] > c2[1] and c3[2] == "00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be5" and c3.start() > c2.start()
+    b2 = " ".join(raw[c2.start():c3.start()].split())
     q1 = ("every other statement above of what a reading used that it held only as fixed text or not at all")
     assert q1 in " ".join(raw[cb.start():c2.start()].split()) and f"\"{q1}\" wider than its pin:" in b2
     od = {x[0]: x for x in MUTANTS_SCREENS2O if x[0].startswith(("o_d_", "o_b_"))}
@@ -2800,14 +2806,34 @@ def test_look2_result(tmp_path):
     on_rec = [x for x in od if x.startswith("o_d_") and od[x][1] == "experiments/SCREENS2.txt"]
     assert len(on_rec) == 9 and f"{ {9: 'nine'}[len(on_rec)]} edits of true statements" in b2
     assert [x for x in od if x.startswith("o_d_n")] == ["o_d_n15", "o_d_n4nom", "o_d_n4hold"]
-    assert "(o_d_n15, o_d_n4nom, o_d_n4hold," in b2 and len([x for x in od if x.startswith("o_b_")]) == 3
+    assert "(o_d_n15, o_d_n4nom, o_d_n4hold," in b2 and len([x for x in od if x.startswith("o_b_")]) == 4
     assert "o_b_*)" in doc and "(o_d_n*)" in doc and "Held byte for byte:" in doc
     assert "and the nine statements of the second correction (o_d_* on the record:" in doc
+    # the block (THIRD CORRECTION BEFORE THE PUSH, 2026-12-11): the two sentences of the second it names as wider than
+    # what holds them, each found there and quoted; the docstring's narrowed phrases, each found in it and in the block
+    b3 = " ".join(raw[c3.start():].split())
+    for q in ("The statements of LOOK 2 RESULT not rebuilt from the tool's output were checked true by two independent "
+              "recomputations on 2026-12-11", "names what is rebuilt, by its mutants, says that every other line of the "
+              "entry is held byte for byte, and claims no more"):
+        assert b2.count(q) == 1 and b3.count(f"\"{q}\"") == 1, q
+    assert "the first correction's statements" not in doc and b3.count("\"the first correction's statements\"") == 1
+    d1 = ("of the first correction, its header, the docstring it quotes, its what-is-true and new-mutants sentences and "
+          "its answers to notes 1 to 4")
+    assert doc.count(d1 + " (its other lines by its pin only);") == 1
+    assert b3.count(d1 + ", and holds its other lines by") == 1
+    gm = {"the replay lines": ["o_x_replay"], "each extended contrast's lines": ["o_x_reading", "o_x_verdict_d3"],
+          "the 19 final verdicts with their looks": ["o_x_final_look"], "Holm lines": ["o_x_holm_row"]}
+    assert all(f"{g} ({', '.join(ms)})" in doc for g, ms in gm.items())
+    ox = {x[0]: x for x in MUTANTS_SCREENS2O}
+    assert all(ox[x][1] == "experiments/SCREENS2.txt" and ox[x][4] == "test_screens2_kit3.py::test_look2_result"
+               for ms in gm.values() for x in ms)
+    assert b3.count(f"names {', '.join(x for ms in gm.values() for x in ms)} beside those four") == 1
     # BYTE PINS (R12 (b)): the sha256 of the exact bytes of each block of the entry, in order: LOOK 2 RESULT up to its
-    # first correction, the first correction (13:03), the second (this one). The record is append-only, so no recorded
-    # line has a reason to change, and any edit of one turns this red whatever its sentence says. A LATER block
-    # appended to this entry makes the count below fail: the commit that appends it adds its block's sha256 here (the
-    # test change that comes with it), computed once that block's text is final, and that block does not state it.
+    # first correction, the first correction (13:03), the second (18:27), the third. The record is append-only, so no recorded
+    # line has a reason to change, and any edit of one turns this red whatever its sentence says. A LATER correction
+    # block appended to this entry fails first at the block count above (raw.count), and any other indented line added
+    # to the entry at the last pin below: the commit that appends a block adds its sha256 here (the test change that
+    # comes with it), computed once that block's text is final, and that block does not state it.
     body = raw[:-1] if raw.endswith("\n") else raw
     lines = body.split("\n")
     at = [i for i, ln in enumerate(lines) if ln.startswith("  CORRECTION BEFORE THE PUSH (")]
@@ -2815,8 +2841,10 @@ def test_look2_result(tmp_path):
     assert "".join(blocks) in txt and blocks[0].startswith(LOOK2)
     pins = ("f23b55951942604223b19b460324e953535af0c043beabac8c149afb28fe1562",    # LOOK 2 RESULT, 04:56
             "8ef05db08cfb1e89ad5e66b5d21b00860b8943bd6228352612fa99c8f9844729",    # its correction, 13:03
-            "53e8468d51c5af925fb52f3f0645618d6bcb655208c456d4925c2c01d2b05833")    # its second correction
+            "53e8468d51c5af925fb52f3f0645618d6bcb655208c456d4925c2c01d2b05833",    # its second correction
+            "972f7356c93c4dcbaa0f04096a2a1c17cf36f56601db1e6778779808de4a913a")    # its third correction
     assert len(blocks) == len(pins)
     assert hashlib.sha256(blocks[0].encode()).hexdigest() == pins[0]
     assert hashlib.sha256(blocks[1].encode()).hexdigest() == pins[1]
     assert hashlib.sha256(blocks[2].encode()).hexdigest() == pins[2]
+    assert hashlib.sha256(blocks[3].encode()).hexdigest() == pins[3]
