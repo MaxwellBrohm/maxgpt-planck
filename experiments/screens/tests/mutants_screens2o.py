@@ -1,14 +1,17 @@
 """Mutants for SCREENS2.txt LOOK 2 RESULT (2026-12-11): o_x_*, each pin of test_screens2_kit3.py's test_look2_result
 on the entry (the launch facts, the copies, the queue, the waits, the resumed run, the hours table, the replays, the
-readings, every per-contrast statement of which SD and df a reading used, the verdicts in the rule's words, the 19
-final verdicts, the Holm lines and what follows them, the notes' answers, what follows, what the entry does not do,
-the text before it); o_r_*, its recorded facts (s2look2_record.py); o_l_*, the table code and the fixture
-(s2look2_lib.py). Read by mutation_screens2.py after MUTANTS_SCREENS2N; each must make its test fail. Run against
-that test alone (the spec's -k)."""
+readings, statements of which SD and df a reading used, the verdicts in the rule's words, the 19 final verdicts, the
+Holm lines and what follows them, the notes' answers, what follows, what the entry does not do, the text before it);
+o_r_*, its recorded facts (s2look2_record.py); o_l_*, the table code and the fixture (s2look2_lib.py); o_c_*, the
+first correction's pins; o_d_*, the second correction's: the nine statements rebuilt from analyze2's output (on the
+record) and note 2's exact count words (on the test); o_b_*, one character in each block of the entry, which its
+sha256 pin holds. Read by mutation_screens2.py after MUTANTS_SCREENS2N; each must make its test fail. Run against that
+test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
 X = "test_screens2_kit3.py::test_look2_result"
 REC = "experiments/screens/tests/s2look2_record.py"
 LIB = "experiments/screens/tests/s2look2_lib.py"
+KT = "experiments/screens/tests/test_screens2_kit3.py"
 MUTANTS_SCREENS2O = [
     # o_x_*: LOOK 2 RESULT (2026-12-11), the entry
     ('o_x_header_time', S2T, '04:56 EST, Claude; ORDER 3', '04:36 EST, Claude; ORDER 3', X),
@@ -123,4 +126,26 @@ MUTANTS_SCREENS2O = [
     ('o_c_note2_count', S2T, 'so the\n    fifteen that do not hold', 'so the\n    fourteen that do not hold', X),
     ('o_c_note3', S2T, '(NOT DONE BY THIS ENTRY), and what is true', '(NOT DONE BY THIS ENTRY), and what is right', X),
     ('o_c_note4', S2T, 'gives as about 13.11 h.', 'gives as about 13.12 h.', X),
+    # o_d_*: the second correction (2026-12-11): the second check's nine edits, each rebuilt from analyze2's output
+    ('o_d_ckpt', S2T, 'seed s, 101 to 110 (bpb, final checkpoint', 'seed s, 101 to 110 (bpb, first checkpoint', X),
+    ('o_d_ten_seeds', S2T, 'mean over\n    the ten seeds; thr', 'mean over\n    the five seeds; thr', X),
+    ('o_d_thr_k', S2T, 'thr = c x SD x mean / sqrt(10)', 'thr = c x SD x mean / sqrt(5)', X),
+    ('o_d_rep_sqrt2', S2T, 't = D / (sqrt(2) SD_rep), SD_rep', 't = D / (sqrt(3) SD_rep), SD_rep', X),
+    ('o_d_rep_sd', S2T, "SD_rep = E3's sigma_rep_rel x the", "SD_rep = E3's sigma_seed_rel x the", X),
+    ('o_d_anchor', S2T, 'REPLAY ANCHOR (its s101: no GAP', 'REPLAY ANCHOR (its s102: no GAP', X),
+    ('o_d_holm_sd', S2T, "(at the SD and df in use, LOOK 1 RESULT's readings)",
+     "(at the class SD and df, LOOK 1 RESULT's readings)", X),
+    ('o_d_holm_rank', S2T, 'step-down at 0.05 / (20 - rank); raw verdicts decide',
+     'step-down at 0.05 / (21 - rank); raw verdicts decide', X),
+    ('o_d_pool_held', S2T, "The pooled SIA outcome is look 1's, held at look 2.",
+     "The pooled SIA outcome is look 2's, held at look 2.", X),
+    # o_d_n*: note 2's count words, each a count one lower (the old ['fifteen'][n - 15] form let these pass)
+    ('o_d_n15', KT, "{ {15: 'fifteen'}[len(hm) - len(hold)]}", "{ {15: 'fifteen'}[len(hm) - len(hold) - 1]}", X),
+    ('o_d_n4nom', KT, "{ {4: 'four'}[len(nom_not)]}", "{ {4: 'four'}[len(nom_not) - 1]}", X),
+    ('o_d_n4hold', KT, "{ {4: 'four'}[len(hold)]}", "{ {4: 'four'}[len(hold) - 1]}", X),
+    # o_b_*: one character in each block of the entry (its sha256 pin)
+    ('o_b_look2', S2T, 'Tokens-per-second differences are machine state;',
+     'Tokens-per-second differences are machine stats;', X),
+    ('o_b_corr1', S2T, 'scratch check, not a mutant)', 'scratch check, not a mutent)', X),
+    ('o_b_corr2', S2T, "the step-down's divisor. Each is true", "the step-down's divisur. Each is true", X),
 ]

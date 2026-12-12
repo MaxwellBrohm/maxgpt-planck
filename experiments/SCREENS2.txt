@@ -4308,3 +4308,48 @@ pushed)
     test_screens2_kit3.py: 569 of 569 killed. df read 81Gi. No sleep in the runs' windows. Not run: the screens
     suite, the whole mutation_screens2.py sweep, the harness suite and its mutation_check.py (no file the analyzer,
     planner, check2, queue, gate or harness executes changed).
+  CORRECTION BEFORE THE PUSH (2026-12-11 18:27 EST, Claude). A second independent check, of the commit that wrote the
+    correction above (0e4199867d625ceca09e713055f4bc222f45cbca), recomputed the 19 contrasts with its own code and
+    found no false number, verdict or p in this entry. It found the correction's sentence "every other statement
+    above of what a reading used that it held only as fixed text or not at all" wider than its pin: nine edits of true
+    statements of what a reading used left test_look2_result green. In LOOK 2 they were the checkpoint a d_s reads,
+    the seeds the reference's mean is over, the k in thr's square root and the look the pooled SIA outcome is from;
+    in LOOK-2 ENVIRONMENT AND THE ARM REPLAYS, the anchor's seed, the replay bar's sqrt(2) and the E3 SD it reads; in
+    HOLM, the SD and df a look-1 p is at and the step-down's divisor. Each is true as written, so no line above
+    changes. What the pin holds now: test_look2_result rebuilds each of the nine from analyze2's output on the
+    fixture and asserts it once. The checkpoint and split come from the rows analyze2.values reads in a copy of a
+    fixture run that also holds a rolling checkpoint's rows and a second split's, and each d_s from its pair's two
+    runs; the seeds from the reference values each mean is over; thr as c x sd_rel x base_mean / sqrt(k) with k 10;
+    the anchor by analyze2.anchor, and the sqrt(2) and E3's SD found from each replay's t and its anchor's reading;
+    each look-1 p as C7's two-sided t p at its reading's sd_ref and df, which are the re-read ones, not the class
+    ones, exactly where a check failed; the divisor from analyze2_lib.holm19 at each of the 19 ranks; the look from
+    analyze2_lib.read on S019 E1's pairs, which gives look 2's reading with look 1's outcome and another with that
+    outcome's F(CHAT) flipped. Each of list O's o_d_* mutants on the record (the second check's nine edits) failed
+    alone. The sha256 of the bytes of each block of this entry is pinned in the test: LOOK 2 RESULT up to the
+    correction above, that correction, and this block, whose pin was computed once its text was final and is not
+    stated in it. An edit of any line of the entry so turns the test red, and a later block is pinned by the test
+    change that comes with it (o_b_*, one character in each block, each killed). The count words of note 2 above are
+    pinned exactly (o_d_n15, o_d_n4nom, o_d_n4hold, each a count one lower, each killed). The test's docstring now
+    names what is rebuilt, by its mutants, says that every other line of the entry is held byte for byte, and claims
+    no more. The statements of LOOK 2 RESULT not rebuilt from the tool's output were checked true by two independent
+    recomputations on 2026-12-11, the first check (of 35eaaad) and the second (of 0e41998), each with its own code.
+    The verifier's notes. Its note 1: the RUNS line of the correction above records its pass on the text before that
+    line only. Its final pass on the committed text, from its report and logs: test_screens2_kit3.py 31 passed in a
+    clone and 28 passed, 3 skipped on the export (14:35 to 14:37); both anchor checks 0 bad; list O by the registered
+    runner, 14:37 to 15:01, void (the Mac slept 14:50:05 to 14:50:58), rerun alone 16:06 to 16:53, 83 of 83 killed;
+    the earlier lists' 569 mutants, 569 killed (15:01 to 15:59, started with the Mac on battery, never below 95%, its
+    report says). Its note 2: agreed; the count words are exact now (above). Its note 3: agreed. The correction above
+    says it builds (1)'s FLOOR sentence and (5)'s seeds and k; both are held as fixed text, with the facts asserted
+    by computed checks beside them, and now byte for byte. Here "rebuilds" is said only of the nine above. No
+    number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    RUNS  Each run alone under its lock, 2026-12-11 18:23 to 18:55 EST, on the Mac on AC power in a full wake, on an
+    export of 0e41998 with this step's 3 changed paths copied in, on the text before this RUNS line. test_look2_result
+    failed first (before this block was written, then with each pin a placeholder) and passed once the pins were in.
+    Each of the 15 new list O mutants applied alone failed on its own assertion: the nine on the record and the three
+    count words each on its new line, o_b_* each on its block's pin. Batch 1's anchors: 1,074 mutants, 0 bad. Batch
+    2's anchors with list O: 870 + seq 22, 0 bad. df read 57Gi. No sleep in the runs' window (18:23:41 to 18:55:54).
+    The final pass on the committed text (test_screens2_kit3.py and list O whole by the registered runner, on an
+    export) runs after this line, so it is reported with the commit, for the next entry to record. Not run: the
+    screens suite, the 17 batch 2 files, the earlier lists' mutants, the whole mutation_screens2.py sweep, the harness
+    suite and its mutation_check.py (no file the analyzer, planner, check2, queue, gate or harness executes changed;
+    this step changed one test function, its mutant list and this record).
