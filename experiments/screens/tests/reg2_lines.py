@@ -217,7 +217,7 @@ def hparams(cfg: dict, n: dict, f: dict) -> dict:
           "schedule": {"mode": sc["mode"], "total_steps": tc["total_steps"], "warmup_steps": sc["warmup_steps"],
                        "decay_frac": sc["decay_frac"]},
           "doc_attn": tc["doc_attn"], "optim_batched": oc["batched"],
-          "arm_keys": dict(L2.SCREENS2[n["sid"]]["arms"][n["arm"]]) if n["sid"] else {},
+          "arm_keys": L2.registered(n["sid"], n["arm"]) if n["sid"] else {},
           "final_step": f["latest"]["step"],
           "tokens_seen": f["last"]["tokens"] if f["mark"] == "SCORED" else None}
     return hp
@@ -300,7 +300,8 @@ def entry(plan: str, run: str, role: str, copies: str, queue: dict, root: str = 
         "which records train.py's own value, was not copied to the Mac, so the two are compared on the PC "
         "(REG2_PREP_NOTES). params_total: train.out's parameter line; params_body: total minus tok_emb "
         f"({mc['vocab_size']:,} x {mc['d_model']} = {tokemb:,}; the output head is tied). hparams: the run's "
-        "config; final_step from latest.json; tokens_seen from log.jsonl's last event. files.sha256 and files.bytes "
+        "config; final_step from latest.json" + ("" if gap else "; tokens_seen from log.jsonl's last event") +
+        ". files.sha256 and files.bytes "
         "are null: the weights are on the PC only and were not read for this entry (Mac only, "
         f"{REGISTERED}); registry.py verify --where pc --fill on the PC fills both and never changes a recorded "
         "hash. created is null for the same reason (it is the weights file's mtime, not read); run.started and "

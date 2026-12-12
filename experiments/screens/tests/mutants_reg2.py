@@ -2,8 +2,35 @@
 16) and test_registry_c6_inputs2.py. Read by mutation_reg2.py (name, file, old, new, test file::-k expr); each is
 applied alone in a scratch copy and must make the one named test fail.
 """
+import json
+import os
+import sys
+
 GEN, RG = "experiments/screens/tests/reg2_lines.py", "models/registry.jsonl"
 RT, C6 = "test_reg2_lines.py", "test_registry_c6_inputs2.py"
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(0, os.path.join(_ROOT, "models"))
+import registry as _R  # noqa: E402
+
+
+def _line(run: str, edit) -> tuple[str, str]:
+    """(the committed SCREENS2 line of run, the same line with edit(entry) applied), both in registry.py's form."""
+    (x,) = [x.rstrip("\n") for x in open(os.path.join(_ROOT, RG)) if f'"pc:~/planck/runs/SCREENS2/{run}"' in x]
+    e = json.loads(x)
+    edit(e)
+    return x, _R.dumps(e)
+
+
+def _set(path: str, value):
+    def edit(e):
+        *head, last = path.split(".")
+        for k in head:
+            e = e[k]
+        e[last] = value(e[last]) if callable(value) else value
+    return edit
+
+
+PIN = RT + "::test_the_committed_lines_are_pinned"
 MUTANTS_REG2 = [
     ("r2_ind_role_first", GEN, "            if key in seen:\n", "            if key not in seen:\n",
      RT + "::test_roles"),
@@ -44,4 +71,24 @@ MUTANTS_REG2 = [
      C6 + "::test_every_checkpoint_the_c6_pass_scores_is_a_registered_final"),
     ("c6_gap_line_success", RG, '"status": "failure", "run": {"state": "killed"',
      '"status": "success", "run": {"state": "killed"', C6 + "::test_the_list_is_190_distinct_plan_runs_without_the_gap"),
+    # R16 F1 to F3 and F5 (the checker's names where it named one)
+    ("m_g_armkeys_empty", GEN, '"arm_keys": L2.registered(n["sid"], n["arm"]) if n["sid"] else {},', '"arm_keys": {},',
+     RT + "::test_config_hash_commit_and_code_list"),
+    ("m_g_ind_result_as_scored", GEN, '    elif role == "ind_matched_lr":\n', '    elif False:\n', RT + "::test_roles"),
+    ("m_g_tokenizer_sha_wrong", GEN, '"sha256": prov["tokenizer_sha256"]}', '"sha256": prov["shard_manifest_sha256"]}',
+     RT + "::test_config_hash_commit_and_code_list"),
+    ("m_g_relation_post_run", GEN, '"relation": "pre_run"', '"relation": "post_run"',
+     RT + "::test_config_hash_commit_and_code_list"),
+    ("m_g_crashes_unchecked", GEN, '    if resumed != f["crashes"]:', '    if False:',
+     RT + "::test_a_run_missing_from_the_copies_is_refused and gap_no_crashes"),
+    ("m_g_plan_check_off", GEN, '    if q["start"]["plan"] != plan:', '    if False:',
+     RT + "::test_a_run_missing_from_the_copies_is_refused and start_names_another_plan"),
+    ("m_g_gap_tokens_note", GEN, '("" if gap else "; tokens_seen from log.jsonl\'s last event")',
+     '"; tokens_seen from log.jsonl\'s last event"', RT + "::test_the_gap_line"),
+    ("m_l_seed_changed", RG, *_line("s015_meta_g1_s103", _set("seed", 104)), PIN),
+    ("m_l_commit_changed", RG, *_line("s009_qkshare_g0.5_s1",
+                                      _set("code.git_commit", "0483e135336895e3a833b261eb12a32d955655d2")), PIN),
+    ("m_l_tokens_plus1", RG, *_line("base2_s105", _set("hparams.tokens_seen", lambda v: v + 1)), PIN),
+    ("m_l_params_changed", RG, *_line("s016_mos_g2_s102", _set("params_total", lambda v: v + 1)), PIN),
+    ("m_l_select_diagnostic", RG, *_line("s010_relu2_g1_s1", _set("status", "diagnostic")), PIN),
 ]
