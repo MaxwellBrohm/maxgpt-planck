@@ -1,14 +1,25 @@
 """Mutants for SCREENS2.txt LOOK 2 RESULT (2026-12-11): o_x_*, each pin of test_screens2_kit3.py's test_look2_result
 on the entry (the launch facts, the copies, the queue, the waits, the resumed run, the hours table, the replays, the
-readings, every per-contrast statement of which SD and df a reading used, the verdicts in the rule's words, the 19
-final verdicts, the Holm lines and what follows them, the notes' answers, what follows, what the entry does not do,
-the text before it); o_r_*, its recorded facts (s2look2_record.py); o_l_*, the table code and the fixture
-(s2look2_lib.py). Read by mutation_screens2.py after MUTANTS_SCREENS2N; each must make its test fail. Run against
-that test alone (the spec's -k)."""
+readings, statements of which SD and df a reading used, the verdicts in the rule's words, the 19 final verdicts, the
+Holm lines and what follows them, the notes' answers, what follows, what the entry does not do, the text before it);
+o_r_*, its recorded facts (s2look2_record.py); o_l_*, the table code and the fixture (s2look2_lib.py); o_c_*, the
+first correction's pins; o_d_*, the second correction's: the nine statements rebuilt from analyze2's output (on the
+record) and note 2's exact count words (on the test); o_e_*, the third correction's: its header, the two sentences
+it quotes, the docstring's phrases it states (on the record) and the docstring's narrowed phrases (on the test);
+o_b_*, one character in each block of the entry, which its sha256 pin holds; o_f_*, the closing note's
+(2026-12-12): o_f_doc_*, the first and last phrases of test_look2_result's docstring (on the test), and the eight on
+the record that test_look2_closing_note must fail on; o_g_*, the six on the record that
+test_look2_close_read_entry must fail on; o_h_*, the six on the record that test_b6_pass_entry must fail on.
+Read by mutation_screens2.py after
+MUTANTS_SCREENS2N; each must make its test fail. Run against that test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
 X = "test_screens2_kit3.py::test_look2_result"
+X2 = "test_screens2_kit3.py::test_look2_closing_note"
+X3 = "test_screens2_kit3.py::test_look2_close_read_entry"
+X4 = "test_screens2_kit3.py::test_b6_pass_entry"
 REC = "experiments/screens/tests/s2look2_record.py"
 LIB = "experiments/screens/tests/s2look2_lib.py"
+KT = "experiments/screens/tests/test_screens2_kit3.py"
 MUTANTS_SCREENS2O = [
     # o_x_*: LOOK 2 RESULT (2026-12-11), the entry
     ('o_x_header_time', S2T, '04:56 EST, Claude; ORDER 3', '04:36 EST, Claude; ORDER 3', X),
@@ -123,4 +134,78 @@ MUTANTS_SCREENS2O = [
     ('o_c_note2_count', S2T, 'so the\n    fifteen that do not hold', 'so the\n    fourteen that do not hold', X),
     ('o_c_note3', S2T, '(NOT DONE BY THIS ENTRY), and what is true', '(NOT DONE BY THIS ENTRY), and what is right', X),
     ('o_c_note4', S2T, 'gives as about 13.11 h.', 'gives as about 13.12 h.', X),
+    # o_d_*: the second correction (2026-12-11): the second check's nine edits, each rebuilt from analyze2's output
+    ('o_d_ckpt', S2T, 'seed s, 101 to 110 (bpb, final checkpoint', 'seed s, 101 to 110 (bpb, first checkpoint', X),
+    ('o_d_ten_seeds', S2T, 'mean over\n    the ten seeds; thr', 'mean over\n    the five seeds; thr', X),
+    ('o_d_thr_k', S2T, 'thr = c x SD x mean / sqrt(10)', 'thr = c x SD x mean / sqrt(5)', X),
+    ('o_d_rep_sqrt2', S2T, 't = D / (sqrt(2) SD_rep), SD_rep', 't = D / (sqrt(3) SD_rep), SD_rep', X),
+    ('o_d_rep_sd', S2T, "SD_rep = E3's sigma_rep_rel x the", "SD_rep = E3's sigma_seed_rel x the", X),
+    ('o_d_anchor', S2T, 'REPLAY ANCHOR (its s101: no GAP', 'REPLAY ANCHOR (its s102: no GAP', X),
+    ('o_d_holm_sd', S2T, "(at the SD and df in use, LOOK 1 RESULT's readings)",
+     "(at the class SD and df, LOOK 1 RESULT's readings)", X),
+    ('o_d_holm_rank', S2T, 'step-down at 0.05 / (20 - rank); raw verdicts decide',
+     'step-down at 0.05 / (21 - rank); raw verdicts decide', X),
+    ('o_d_pool_held', S2T, "The pooled SIA outcome is look 1's, held at look 2.",
+     "The pooled SIA outcome is look 2's, held at look 2.", X),
+    # o_d_n*: note 2's count words, each a count one lower (the old ['fifteen'][n - 15] form let these pass)
+    ('o_d_n15', KT, "{ {15: 'fifteen'}[len(hm) - len(hold)]}", "{ {15: 'fifteen'}[len(hm) - len(hold) - 1]}", X),
+    ('o_d_n4nom', KT, "{ {4: 'four'}[len(nom_not)]}", "{ {4: 'four'}[len(nom_not) - 1]}", X),
+    ('o_d_n4hold', KT, "{ {4: 'four'}[len(hold)]}", "{ {4: 'four'}[len(hold) - 1]}", X),
+    # o_b_*: one character in each block of the entry (its sha256 pin)
+    ('o_b_look2', S2T, 'Tokens-per-second differences are machine state;',
+     'Tokens-per-second differences are machine stats;', X),
+    ('o_b_corr1', S2T, 'scratch check, not a mutant)', 'scratch check, not a mutent)', X),
+    ('o_b_corr2', S2T, "the step-down's divisor. Each is true", "the step-down's divisur. Each is true", X),
+    ('o_b_corr3', S2T, 'this block is the correction. The test', 'this block is the corection. The test', X),
+    # o_e_*: the third correction (2026-12-11): its header, the sentences it quotes and states, the docstring's phrases
+    ('o_e_header', S2T, '(00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be5), found no false',
+     '(00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be4), found no false', X),
+    ('o_e_q_checked', S2T, 'two independent recomputations on 2026-12-11". The',
+     'three independent recomputations on 2026-12-11". The', X),
+    ('o_e_q_claims', S2T, 'held byte for byte, and claims no more". At that',
+     'held byte for byte, and claims no less". At that', X),
+    ('o_e_first_stmts', S2T, 'asserted "the first correction\'s statements", while',
+     'asserted "the first correction\'s lines", while', X),
+    ('o_e_notes', S2T, 'to notes 1 to 4, and holds its', 'to notes 1 to 3, and holds its', X),
+    ('o_e_names', S2T, 'o_x_verdict_d3,\n    o_x_final_look,', 'o_x_final_look,\n    o_x_verdict_d3,', X),
+    ('o_e_doc_corr1', KT, "expected hours; of the first correction, its header, the docstring it quotes, its\n    "
+     "what-is-true and new-mutants sentences and its answers to notes 1 to 4 (its other lines by its pin only); the\n",
+     "expected hours; the first correction's statements; the\n", X),
+    ('o_e_doc_groups', KT, " (o_x_reading, o_x_verdict_d3), the 19", ", the 19", X),
+    # o_f_doc_*: the docstring's first and last phrases (CLOSING NOTE BEFORE THE PUSH, 2026-12-12), on the test
+    ('o_f_doc_count', KT, '"""LOOK 2 RESULT (2026-12-11) and its three corrections.',
+     '"""LOOK 2 RESULT (2026-12-11) and its two corrections.', X),
+    ('o_f_doc_second', KT, 'its header and the\n    sentence it quotes; of the third',
+     'its header and the\n    sentences it quotes; of the third', X),
+    ('o_f_doc_third', KT, 'the two sentences it quotes (o_e_*)."""', 'the one sentence it quotes (o_e_*)."""', X),
+    # o_f_*: the closing note's own test (test_look2_closing_note): the file before it, its header, its commit, the
+    # two clauses it quotes, the mutants it names, one character elsewhere in it (its sha256 pin)
+    ('o_f_prefix', S2T, 'wider than what holds them. The first is', 'wider than what holds them. The first was', X2),
+    ('o_f_header', S2T, 'after a fourth independent check, of the commit that wrote LOOK 2',
+     'after a fifth independent check, of the commit that wrote LOOK 2', X2),
+    ('o_f_commit', S2T, 'THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b89, ran',
+     'THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b88, ran', X2),
+    ('o_f_q_both', S2T, 'not rebuilt by both". The second', 'not rebuilt by each". The second', X2),
+    ('o_f_q_phrases', S2T, 'each failed alone)". At 5702a9c', 'each killed alone)". At 5702a9c', X2),
+    ('o_f_names', S2T, "list O's o_f_doc_count, o_f_doc_second and", "list O's o_f_doc_second, o_f_doc_count and", X2),
+    ('o_f_note', S2T, 'next entry and stops nothing.', 'next entry and stops nothin.', X2),
+    ('o_f_lastnl', S2T, 'under THE CLOSING RULE.\n', 'under THE CLOSING RULE.', X2),
+    # o_g_*: the read entry's own test (test_look2_close_read_entry): the file before it, its header, its commit, the
+    # count it quotes, one character elsewhere in it and its last newline (its sha256 pin and the line before it)
+    ('o_g_prefix', S2T, 'Max can overrule it). In', 'Max can overrule it); In', X3),
+    ('o_g_header', S2T, 'the one independent read of the commit', 'the one independent check of the commit', X3),
+    ('o_g_commit', S2T, 'THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran',
+     'THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec2, ran', X3),
+    ('o_g_quote', S2T, 'with list O: 889 + seq 22, 0 bad" among', 'with list O: 888 + seq 22, 0 bad" among', X3),
+    ('o_g_entry', S2T, 'none stopping anything', 'none stoping anything', X3),
+    ('o_g_lastnl', S2T, 'is pushed before that read.\n', 'is pushed before that read.', X3),
+    # o_h_*: the B6 entry's own test (test_b6_pass_entry): the file before it, its header, a blob id, the run
+    # list's sha256, one character elsewhere in it and its last newline
+    ('o_h_prefix', S2T, "(2) THE COUNT. The note's RUNS paragraph", "(2) THE COUNT; The note's RUNS paragraph", X4),
+    ('o_h_header', S2T, 'registers the one command of B6', 'registers the two commands of B6', X4),
+    ('o_h_blob', S2T, 'harness/runio.py                        5e1c4795c0e00a05ce8c0ac352b14cbfff952f62',
+     'harness/runio.py                        5e1c4795c0e00a05ce8c0ac352b14cbfff952f63', X4),
+    ('o_h_listsha', S2T, '98409e580d1eaa4bef41b1d7f90afe1e', '98409e580d1eaa4bef41b1d7f90afe1f', X4),
+    ('o_h_entry', S2T, 'about 60 min for 190', 'about 61 min for 190', X4),
+    ('o_h_lastnl', S2T, "session's, on the PC, by the commands above.\n", "session's, on the PC, by the commands above.", X4),
 ]

@@ -4308,3 +4308,408 @@ pushed)
     test_screens2_kit3.py: 569 of 569 killed. df read 81Gi. No sleep in the runs' windows. Not run: the screens
     suite, the whole mutation_screens2.py sweep, the harness suite and its mutation_check.py (no file the analyzer,
     planner, check2, queue, gate or harness executes changed).
+  CORRECTION BEFORE THE PUSH (2026-12-11 18:27 EST, Claude). A second independent check, of the commit that wrote the
+    correction above (0e4199867d625ceca09e713055f4bc222f45cbca), recomputed the 19 contrasts with its own code and
+    found no false number, verdict or p in this entry. It found the correction's sentence "every other statement
+    above of what a reading used that it held only as fixed text or not at all" wider than its pin: nine edits of true
+    statements of what a reading used left test_look2_result green. In LOOK 2 they were the checkpoint a d_s reads,
+    the seeds the reference's mean is over, the k in thr's square root and the look the pooled SIA outcome is from;
+    in LOOK-2 ENVIRONMENT AND THE ARM REPLAYS, the anchor's seed, the replay bar's sqrt(2) and the E3 SD it reads; in
+    HOLM, the SD and df a look-1 p is at and the step-down's divisor. Each is true as written, so no line above
+    changes. What the pin holds now: test_look2_result rebuilds each of the nine from analyze2's output on the
+    fixture and asserts it once. The checkpoint and split come from the rows analyze2.values reads in a copy of a
+    fixture run that also holds a rolling checkpoint's rows and a second split's, and each d_s from its pair's two
+    runs; the seeds from the reference values each mean is over; thr as c x sd_rel x base_mean / sqrt(k) with k 10;
+    the anchor by analyze2.anchor, and the sqrt(2) and E3's SD found from each replay's t and its anchor's reading;
+    each look-1 p as C7's two-sided t p at its reading's sd_ref and df, which are the re-read ones, not the class
+    ones, exactly where a check failed; the divisor from analyze2_lib.holm19 at each of the 19 ranks; the look from
+    analyze2_lib.read on S019 E1's pairs, which gives look 2's reading with look 1's outcome and another with that
+    outcome's F(CHAT) flipped. Each of list O's o_d_* mutants on the record (the second check's nine edits) failed
+    alone. The sha256 of the bytes of each block of this entry is pinned in the test: LOOK 2 RESULT up to the
+    correction above, that correction, and this block, whose pin was computed once its text was final and is not
+    stated in it. An edit of any line of the entry so turns the test red, and a later block is pinned by the test
+    change that comes with it (o_b_*, one character in each block, each killed). The count words of note 2 above are
+    pinned exactly (o_d_n15, o_d_n4nom, o_d_n4hold, each a count one lower, each killed). The test's docstring now
+    names what is rebuilt, by its mutants, says that every other line of the entry is held byte for byte, and claims
+    no more. The statements of LOOK 2 RESULT not rebuilt from the tool's output were checked true by two independent
+    recomputations on 2026-12-11, the first check (of 35eaaad) and the second (of 0e41998), each with its own code.
+    The verifier's notes. Its note 1: the RUNS line of the correction above records its pass on the text before that
+    line only. Its final pass on the committed text, from its report and logs: test_screens2_kit3.py 31 passed in a
+    clone and 28 passed, 3 skipped on the export (14:35 to 14:37); both anchor checks 0 bad; list O by the registered
+    runner, 14:37 to 15:01, void (the Mac slept 14:50:05 to 14:50:58), rerun alone 16:06 to 16:53, 83 of 83 killed;
+    the earlier lists' 569 mutants, 569 killed (15:01 to 15:59, started with the Mac on battery, never below 95%, its
+    report says). Its note 2: agreed; the count words are exact now (above). Its note 3: agreed. The correction above
+    says it builds (1)'s FLOOR sentence and (5)'s seeds and k; both are held as fixed text, with the facts asserted
+    by computed checks beside them, and now byte for byte. Here "rebuilds" is said only of the nine above. No
+    number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    RUNS  Each run alone under its lock, 2026-12-11 18:23 to 18:55 EST, on the Mac on AC power in a full wake, on an
+    export of 0e41998 with this step's 3 changed paths copied in, on the text before this RUNS line. test_look2_result
+    failed first (before this block was written, then with each pin a placeholder) and passed once the pins were in.
+    Each of the 15 new list O mutants applied alone failed on its own assertion: the nine on the record and the three
+    count words each on its new line, o_b_* each on its block's pin. Batch 1's anchors: 1,074 mutants, 0 bad. Batch
+    2's anchors with list O: 870 + seq 22, 0 bad. df read 57Gi. No sleep in the runs' window (18:23:41 to 18:55:54).
+    The final pass on the committed text (test_screens2_kit3.py and list O whole by the registered runner, on an
+    export) runs after this line, so it is reported with the commit, for the next entry to record. Not run: the
+    screens suite, the 17 batch 2 files, the earlier lists' mutants, the whole mutation_screens2.py sweep, the harness
+    suite and its mutation_check.py (no file the analyzer, planner, check2, queue, gate or harness executes changed;
+    this step changed one test function, its mutant list and this record).
+  CORRECTION BEFORE THE PUSH (2026-12-11 21:55 EST, Claude). A third independent check, of the commit that wrote the
+    correction above (00e3ec38eac0650bc07dcbf5d8d7fb331e6c7be5), found no false number or verdict; each of its 42 small
+    edits over the three blocks (single characters, swapped line pairs, a trailing space, the last newline) turned
+    test_look2_result red, and each of the nine o_d_* mutants on the record failed alone. It found two sentences of
+    that correction wider than what holds them. The first is "The statements of LOOK 2 RESULT not rebuilt from the
+    tool's output were checked true by two independent recomputations on 2026-12-11". The second check's return says
+    the health facts, hours and fingerprints were not redone by it, so the run directories' checks, gpu_others and THE
+    SPEED STATE's tok/s, FINGERPRINTS and HOURS PER RUN were checked true by the first check only, and the other
+    statements of LOOK 2 RESULT not rebuilt by both. The second is that the test's docstring "names what is rebuilt, by
+    its mutants, says that every other line of the entry is held byte for byte, and claims no more". At that commit the
+    docstring said it asserted "the first correction's statements", while that correction's list of the ten edits, its
+    sentence on what it builds and its RUNS paragraph were held by its byte pin only, and it named the replay,
+    contrast, final verdict and Holm lines it rebuilds without their mutants. The docstring now says it asserts, of the
+    first correction, its header, the docstring it quotes, its what-is-true and new-mutants sentences and its answers
+    to notes 1 to 4, and holds its other lines by its pin only, and it names o_x_replay, o_x_reading, o_x_verdict_d3,
+    o_x_final_look, o_x_holm_row beside those four. No recorded line changes: this block is the correction. The test
+    now asserts this block's header, the two sentences it quotes (each found once in the block above) and the
+    docstring's new phrases (o_e_*, each failed alone), and holds this block's bytes by a fourth sha256 pin
+    (o_b_corr3), computed once its text was final and not stated in it. No value, verdict, p, Holm line, plan, config,
+    CURRENT2 or look2_extends.json changed.
+    The check's notes. Its note 1: the RUNS line of the correction above places batch 1's and batch 2's anchor checks
+    and "df read 57Gi" inside 18:23 to 18:55; that correction's logs hold them only in its final pass, outside that
+    window, 19:10 to 19:27 (1,074 mutants, 0 bad; 870 + seq 22, 0 bad; df 57Gi at 19:27). That final pass, on an export
+    of the committed text, from its report and logs: test_screens2_kit3.py 28 passed, 3 skipped (18:57 to 19:10); list
+    O by the registered runner, 19:27 to 20:11, 98 of 98 killed; 31 passed in a clone at the commit (20:12 to 20:15);
+    no sleep in either window (rechecked by this step). Its note 2: the test's comment on a later block now says where
+    such a block fails first (the block count). The check's own runs, 20:22 to 21:46: test_screens2_kit3.py 31 passed
+    in a clone, list O 98 of 98 killed, no sleep.
+    RUNS  Each run alone under its lock, 2026-12-11 21:53 to 22:05 EST, on the Mac on AC power in a full wake, on an
+    export of 00e3ec3 with this step's 3 changed paths copied in, on the text before this RUNS line. test_look2_result
+    failed first at the block count (before this block was written), then, with the block in and its pin a placeholder,
+    at that pin only, and passed with the pin of the text before this line. Each of the 9 new list O mutants applied
+    alone failed on its own assertion: o_b_corr3 on its pin, each o_e_* on its new line (o_e_q_claims once its edit
+    kept the line width; it first met the width check). o_x_replay, o_x_reading, o_x_verdict_d3, o_x_final_look and
+    o_x_holm_row, each applied alone, failed on the line of its rebuilt group. No sleep in the runs' window (21:53:34
+    to 22:05:52). The final pass on the committed text (both anchor checks, test_screens2_kit3.py and list O whole by
+    the registered runner on an export, the same test file in a clone) runs after this line and is reported with the
+    commit, for the next entry to record. Also not run by this step: the screens suite, the 17 batch 2 files, the
+    earlier lists' mutants, the mutation_screens2.py sweep, the harness suite and its mutation_check.py; no file the
+    analyzer, planner, check2, queue, gate or harness executes changed (one test function, its mutant list and this
+    record did).
+LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12 01:08 EST, decided and recorded by Claude, the parent session,
+after a fourth independent check, of the commit that wrote LOOK 2 RESULT's third correction; Mac CPU, no GPU, no model;
+nothing launched, queued, marked or pushed)
+  THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b89, ran 2026-12-11 23:13 to 2026-12-12 00:42 EST on its
+    own clone. Its report says: no wrong number or verdict found; each of its 48 small edits over the four pinned
+    blocks of LOOK 2 RESULT (42 single characters, 4 swapped line pairs, a trailing space, the last newline), applied
+    alone, turned test_look2_result red; the nine o_d_* mutants and 14 edits of its own on rebuilt statements each
+    failed on a rebuild line; test_screens2_kit3.py 31 passed; list O by the registered runner 107 of 107 killed; no
+    sleep in its window. It found two clauses of the third correction wider than what holds them.
+  (1) "and the other statements of LOOK 2 RESULT not rebuilt by both". The second check's report does not hold "by
+    both": of the gpu.lock sharing, seen as the waits in the copies, it says "checked by the earlier verifier, not
+    redone", and the fourth check's report lists five more paragraphs of LOOK 2 RESULT that it says the second check's
+    report names no check of. What is true, and all that this record says of it: a statement of LOOK 2 RESULT that the
+    test does not rebuild was checked by those of the first two checks whose own reports name it, and by no more. No
+    number, verdict, p or Holm line rests on that clause.
+  (2) "the docstring's new phrases (o_e_*, each failed alone)". At 5702a9c three phrases of test_look2_result's
+    docstring were held by nothing: the fourth check edited each alone (the count of corrections, what is asserted of
+    the second correction, what is asserted of the third) and the test stayed green. From this entry's commit the test
+    asserts how the docstring begins, with the count of corrections taken from the count of pinned blocks, and how it
+    ends; list O's o_f_doc_count, o_f_doc_second and o_f_doc_third, each applied alone, failed on those two lines
+    (RUNS).
+  THE CLOSING RULE (decided by the parent session after four checks and three corrections; Max can overrule it). In
+    this record, from this entry on, a sentence about what a test holds, or about which check covered which statement,
+    carries no weight in any reading. What holds a recorded line is the test at the commit that records it, by its byte
+    pins and its rebuilds; what a check covered is what that check's own report names. A later finding that such a
+    sentence is wider than what holds it is recorded in one line of the next entry and stops nothing. A finding about
+    this record's text stops a push or a run only if it is a false number, verdict, p or Holm line, a recorded line
+    that changed, a pin or rebuild that stays green on an edit of what it holds, or an entry line against the code it
+    describes. LOOK 2 RESULT's four pinned blocks are not changed by this entry and no further correction block is
+    appended to them. This entry's own lines are held by test_look2_closing_note: the file before the entry and the
+    entry's bytes, each by its sha256 (the entry's computed once its text was final and not stated in it).
+  THE THIRD CORRECTION'S FINAL PASS, which its RUNS line leaves for the next entry, from its report and logs
+    (2026-12-11 22:08 to 23:05 EST, on an export of 5702a9c and in a clone at it): test_screens2_kit3.py 28 passed, 3
+    skipped on the export and 31 passed in the clone; batch 1's anchors 1,074 mutants, 0 bad; batch 2's anchors 879 +
+    seq 22, 0 bad; list O by the registered runner 107 of 107 killed (54 and 53 in its two halves). No sleep in that
+    window (the fourth check's reading, and this step's).
+  RUNS  Each run alone under its lock, 2026-12-12 00:53 to 01:07 EST, on the Mac on AC power in a full wake, in the
+    worktree's tree or on a scratch copy of it, on the entry as it stood with this RUNS paragraph a one-line
+    placeholder. Before this entry was written, with the two new assertions in: test_look2_result passed, and the three
+    o_f_doc_* mutants, each applied alone, failed, the first on the line that asserts how the docstring begins, the
+    other two on the line that asserts how it ends. With this entry in and its pin a placeholder,
+    test_look2_closing_note failed at that pin only; with the pin of the entry as it then stood it passed, and
+    test_look2_result with it. Then each of the ten o_f_* mutants, applied alone, failed on its own assertion:
+    o_f_prefix on the pin of the file before the entry, o_f_header, o_f_commit, o_f_q_both, o_f_q_phrases and o_f_names
+    each on its line, o_f_note on the entry's pin, the three o_f_doc_* as before. Batch 1's anchors: 1,074 mutants, 0
+    bad. Batch 2's anchors with list O: 889 + seq 22, 0 bad. No sleep in the runs' window (00:53:30 to 01:07:45). After
+    this paragraph was written, and for the next entry to record: both tests and both anchor checks on the final text,
+    and test_screens2_kit3.py whole on the committed text, on an export and in a clone. Not run by this step: list O's
+    earlier 107 mutants and the earlier lists' mutants (this step added assertions and changed none, and the anchor
+    checks see a repeated anchor), the screens suite, the 17 batch 2 files, the mutation_screens2.py sweep, the harness
+    suite and its mutation_check.py; no file the analyzer, planner, check2, queue, gate or harness executes changed
+    (one test function gained two assertions, one test function and ten list O mutants are new, and this record gained
+    this entry).
+  NOT DONE BY THIS ENTRY  No number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    Nothing is merged or pushed by this entry: the merge with main and the push follow one independent read of this
+    entry under THE CLOSING RULE.
+LOOK 2 RESULT, THE CLOSING NOTE'S READ AND FINAL PASS (2026-12-12 01:51 EST, recorded by Claude, the parent session;
+the one independent read of the commit that wrote the closing note above, which that note's last line asks for; Mac
+CPU, no GPU, no model; nothing launched, queued, marked or pushed)
+  THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran 2026-12-12 01:14 to 01:40 EST on its own clone. Its report
+    says: SCREENS2.txt at 5702a9c is a byte prefix of the file; the note's numbers, times, counts and quotes agree with
+    their sources except the count under (2); 14 single-character edits over the note, a swapped line pair, a trailing
+    space, an appended indented line and an appended blank line each turned test_look2_closing_note red; three edits
+    before the note each failed at its first pin; an honest later top-level entry left both tests green; each of the
+    ten o_f_* mutants failed alone on its own assertion, and the fourth check's three docstring edits are red now;
+    test_screens2_kit3.py 32 passed in its clone; both anchor checks 0 bad; no sleep in its window. It found one pin
+    that stayed green, and wrote six notes, the first of them on the count under (2).
+  (1) THE PIN (it stops the push by THE CLOSING RULE). With the file's last newline removed, which was the note's last
+    byte, every test passed: the note's "the entry's bytes, each by its sha256" was not true of that byte. No recorded
+    line changes for it. test_look2_closing_note now also asserts that the note's lines with their last newline are in
+    the file, and list O's o_f_lastnl (that newline removed), applied alone while the note was still the file's last
+    entry, failed on that new line (RUNS).
+  (2) THE COUNT. The note's RUNS paragraph gives "Batch 2's anchors with list O: 889 + seq 22, 0 bad" among the runs of
+    its window (00:53:30 to 01:07:45). The run in that window (01:04:05) read 888 + seq 22, 0 bad: o_f_header was not
+    yet in list O. The count 889 is of a run on the final text at 01:08, after that window and after the paragraph was
+    written, made in the parent's session without the lock and with no log file. The note's line stays as recorded;
+    this is its correction. On the committed text the read's own run and the final pass below both give 889 + seq 22, 0
+    bad.
+  ITS OTHER NOTES, none stopping anything: the fourth check's "five more paragraphs" are five items, and one of them,
+    the Windows Update restart events, is not a paragraph; "one test function gained two assertions" leaves out a
+    comment, one more line in that function, three module constants, and in the mutant list one docstring line and one
+    constant; one docstring line of the test file is 126 characters long (no width rule covers test files); the
+    placeholder-pin red run and the 01:07:45 end of the window rest on the parent's session only (the read reran
+    o_f_header: it failed alone on the header's assertion); the new test checks ASCII and has no dash check of its own
+    beyond that.
+  THE NOTE'S FINAL PASS, which its RUNS paragraph leaves for this entry. On the final text before the commit: the first
+    run of both tests (01:08) failed at the note's first pin, because the parent's edit had put the note's hash in the
+    constant of the file before it; with the two constants right both tests passed (01:12, twice), and both anchor
+    checks read 0 bad (the 01:08 run of (2); batch 1's 1,074 mutants). On an export of 3bb1414, 01:13 to 01:17 EST:
+    test_screens2_kit3.py 29 passed, 3 skipped; batch 1's anchors 1,074 mutants, 0 bad; batch 2's with list O 889 + seq
+    22, 0 bad. In a clone at 3bb1414, 01:17 to 01:24 EST: 32 passed. Mac on AC power, full wake, no sleep in 01:13:25
+    to 01:24:16.
+  RUNS  Each run alone under its lock but one, 2026-12-12 01:46 to 01:49 EST, on the Mac on AC power in a full wake, in
+    the worktree's tree or on a scratch copy of it. Before this entry was written, with the new assertion in
+    test_look2_closing_note: o_f_lastnl, applied alone, failed on that assertion (01:46). With this entry in and its
+    pin a placeholder, test_look2_close_read_entry failed at that pin only (the one run not under the lock); with the
+    pin of the entry as it then stood (this RUNS paragraph a one-line placeholder) it passed, and test_look2_result and
+    test_look2_closing_note with it (3 passed). Then each of the six o_g_* mutants, applied alone, failed on its own
+    assertion: o_g_prefix on the pin of the file before the entry, o_g_header, o_g_commit and o_g_quote each on its
+    line, o_g_lastnl on the last-newline assertion, o_g_entry on the entry's pin. o_f_lastnl, applied alone again with
+    this entry after the note, failed on the note's line-width assertion and not on the new one: the note's last line
+    then runs into this entry's header. Batch 1's anchors: 1,074 mutants, 0 bad. Batch 2's anchors with list O: 896 +
+    seq 22, 0 bad. No sleep in the runs' window (01:46:43 to 01:49:16). After this paragraph was written, and for the
+    next entry to record: the three tests and both anchor checks on the final text, and test_screens2_kit3.py whole on
+    the committed text. Not run by this step: list O's earlier mutants and the earlier lists' mutants (this step added
+    assertions and changed none, and the anchor checks see a repeated anchor), the screens suite, the 17 batch 2 files,
+    the mutation_screens2.py sweep, the harness suite and its mutation_check.py; no file the analyzer, planner, check2,
+    queue, gate or harness executes changed.
+  NOT DONE BY THIS ENTRY  No number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    Nothing is merged or pushed by this entry. The next entry's independent read covers this one, and nothing of the
+    look-2 result is pushed before that read.
+B6 C6 PASS AND DEVIATION 2 (2026-12-12 01:56 EST, Claude; registers the one command of B6's c6 pass on every batch 2
+final checkpoint and S016's greedy repetition rate, before either runs; Mac CPU, no model, no c6 or rep_rate value
+exists; nothing launched, queued, marked or pushed by this entry)
+  THE CLAUSES IT RESTS ON. B6 (lines 191 to 201 above): "final IND, HD_asst, HD_user read by C6-DIAG's READING RULE
+    (SDs from E3 PART 4d) with B4 (3) for its noise checks; SINK, GATE and per-module readings reported" (192-193);
+    "Every B6 reading uses seeds 101-105 only; look-2 seeds (SEQUENTIAL RULE) are reported, never read by a B6 rule"
+    (199-200). LOOK 1 RESULT, NOT READ HERE (3642-3644): "B6's readings (onsets at matched LR, final IND, HD_asst,
+    HD_user) need diag_runner2.py's c6 files on every final checkpoint, which are not in the copies (no checkpoint
+    was copied), so neither B6 nor S018's depth reading, S020's Q2 nor S016's repetition reading is read"; LOOK 2
+    RESULT, STILL OWED (4234-4236): "B6's readings on every final checkpoint (diag_runner2.py's c6 files ...) ...;
+    S016's repetition reading". Deviations, C9 (SCREENS.txt 230) through B9 (235): "Deviations: E2's policy
+    (numbered, logged before the affected run; ...)". As batch 1's AMENDMENT C6-DIAG registered THE QUEUE before its
+    first run, this entry registers the command before the pass; it adds no code and no rule, and it reads nothing.
+  THE CODE. The command runs main at the commit that holds this entry, cloned on the PC at ~/planck/qcode/<its first
+    12 hex>. Git blob ids at 0e4199867d625ceca09e713055f4bc222f45cbca (LOOK 2 RESULT's correction), last changed in:
+      experiments/screens/diag_runner2.py     5a8ad91fd133688e024524086db76738be76d274  2d72524
+      experiments/screens/diag2_lib.py        bba16a0da9d178d724573df0d2098e8cd943d7b7  2d72524
+      experiments/screens/diag_runner.py      d8d23072b48abdcec9273fde1c1e90ab17dae44f  198d0cd
+      experiments/screens/diag_lib.py         20843b2ecea966092f47801465b690dc57397c9f  be00549
+      data_prep/bpb.py                        1f08a2bc3c098913c4861fd0502c1fffa673011c  be00549
+      data_prep/bpb_hd.py                     2081466ded8385b74adbf3c384958623c54e1f96  be00549
+      data_prep/evalwin.py                    864de2000020c811fd0e78c06b4d0588253c4ecc  be00549
+      harness/attn_diag.py                    3c6883d0174714d5c256433cbe26006f0c2cbaeb  c5d422d
+      harness/induction.py                    8212653f1316d87e5a68078ec184742129a73d25  be00549
+      harness/model.py                        feac916340774a03a5dd48c1143d9d4dd098c807  c5d422d
+      harness/blocks.py                       6bf6d4fce5bfe1bedbe004e38929a6053c53efb6  c5d422d
+      harness/arch2.py                        6fc822326f51f8ae0c89608bf0006e1181d43311  2d72524
+      harness/config.py                       f21421f877dda8019eb6876d43fca59661da4e59  2d72524
+      harness/path.py                         ad2a85bb7ba6a30e8f10957e10989d9e0bec463f  9e24667
+      experiments/screens/screens2_lib.py     6b1344caf3666633adf3f084af57f364e5f78340  a129594
+      experiments/screens/screens2_reg.py     bcbbd186c99f6648fa0cd7cb8f02b64c411bfff6  afb81b8
+      experiments/screens/screens_lib.py      7334a7ab0b7db5f0896ae616c0de17d9b1d07eab  be00549
+      harness/durable.py                      4acecc1a98195363cdc80c0356fe80643a5ee2a9  be00549
+      data_prep/prep_common.py                9cb0002422380d5c23d92b419dd59b35f5e43516  be00549
+      corpus/oodh.py                          2f463690cd765a00ed37e60f1b9e08fcc964c14f  be00549
+      corpus/sample_plan.py                   a43baf937df91d79251e30751ec2400adc7fffb3  be00549
+      harness/docattn.py                      5d7d49fe34e9c044b521a8886ffca5d1b3737420  2d72524
+      harness/runio.py                        5e1c4795c0e00a05ce8c0ac352b14cbfff952f62  be00549
+      tokenizer/spec.py                       dd444116987b019cea3ad8bccb634a83fb879116  be00549
+      experiments/screens/rep_rate.py        e989287c5cc4ecd1a8cd0c52e5c6bbc091647259  2d72524
+      harness/decode.py                       3b9433b5c1da7eb6ccf786fd3e837d38e775f02b  c5d422d
+      experiments/screens/plans2/screens2_seeds.txt  244d7b7d99207b0514fcc8e1347f603b14cfefe3  c30c5ba
+      experiments/screens/plans2/screens2_look2.txt  dc51cded9c9cf64c74aa0d100de090db9f1e21d1  4b3b36a
+      tokenizer/v0/tok_v0_8k.json             f4511f4f95b515afdc047674369573e3b8309cdb  be00549
+    The first 14 are the files of diag_runner2.CODE, whose sha256s every c6 JSON carries; the next ten are what the
+    pass imports besides (runio.py and spec.py inside functions: screens_lib.resolve, induction.py 98,
+    prep_common.tokenizer_info); rep_rate.py and decode.py are DEVIATION 2's. Both PC scripts check every blob id above
+    (their list is this one, 29 paths), in git and on disk, and refuse on any difference. The list was checked two
+    ways: by the modules loaded once the runner, its jobs' modules, model.py, decode.py and rep_rate.py are imported
+    and jobs_of and tokenizer_info are called (the 26 .py files above), and by every import statement reachable from
+    diag_runner2.py and rep_rate.py through the project's files, which adds e2plan.py, budget.py, chat_template.py and
+    chunked_ce.py: these are imported only inside screens_lib.s003_e2_reference, check and check2,
+    spec.check_harness_spelling and model._chunked_out. The pass calls none of the first four (the runner takes resolve
+    from screens_lib and find2 and ENGINE2 from screens2_lib, nothing else), and _chunked_out runs only when forward is
+    given ce_chunk above 0, which train.py alone passes. Every .py above is unchanged from the mark commit 538e598 to
+    0e41998 (git diff 538e598 0e41998 on those paths prints nothing; the newest commit touching any of them is afb81b8,
+    an ancestor of the mark), so the pass runs the code that was in force at the mark. The two plan files changed after
+    the mark by their own entries (EXTENSION 1 RESULT, LOOK 1 RESULT); the runner reads only their "train" lines. The
+    run configs it resolves (diag_runner2.wanted_cfg: L2.find2, one committed config per run) are the commit's; the PC
+    script refuses a clone not at that commit or with a changed tracked file.
+  THE COMMAND, run once on the PC with the clone as its working directory, under the lock handling below (python is
+    ~/planck/venv/bin/python, PYTHONDONTWRITEBYTECODE=1, its output appended to ~/planck/logs/b6_c6.log):
+      python experiments/screens/diag_runner2.py run --runs-root ~/planck/runs --evalset ~/planck/data/evalsets/v0
+        --plans screens2_seeds,screens2_look2 --only <THE RUN LIST> --device cuda --budget-s 14400
+    Both --plans and --device are given because the runner's defaults are screens2_seeds alone and cpu
+    (diag_runner2.py 153, 156).
+  THE RUN LIST. Every "train" line of plans2/screens2_seeds.txt then plans2/screens2_look2.txt, in file order (the
+    runner's own order, diag_runner2.plan_runs), the GAP run s021_path_g1_s101 left out, joined by commas: 155 + 36 =
+    191 names, no name in both, 190 after the GAP run; 3,334 characters, sha256 of the joined text
+    98409e580d1eaa4bef41b1d7f90afe1ece6347003b80943c0ec35529829a1d7e. It is every final checkpoint of the two plans:
+    the seed-set plan's five sets of 31 runs at seeds 101 to 105 (base2, base2m8, base2v8, the 18 arms at their picks,
+    the 10 g 1 IND-only runs: 3020-3024 above) less the GAP run, then look 2's 36 (the six seed-101 replays, then
+    seeds 106 to 110 of base2, s019_ac, s009_qkshare, s010_relu2 g 2, s018_smear7 g 2 and s019_acd). Built by
+    diag_runner2.plan_runs on the two files and checked against diag_runner2.py list --plans
+    screens2_seeds,screens2_look2 (191 lines, exit 0: every run resolves to exactly one config).
+  THE GAP RUN. s021_path_g1_s101 is left out of --only: "No GAP run is rerun" (1374 above), and the runner refuses
+    a run directory holding GAP (diag_runner2.py 79-81, DR.STOPS), which would end the pass with exit 2 (such a refusal
+    of a run directory continues the pass and sets the exit code, 127-130). It is "S021 path's g 1 IND-only run at seed
+    101: its pick is g 2, so this run is B6's matched-LR run and is never in a bpb verdict" (3322-3323); its seed
+    leaves S021 H1's onset contrast as C9 leaves a diverged seed, which is B6-READ's to apply.
+  THE FILES. One JSON per (run, job), written atomically into ~/planck/runs/SCREENS2/<run>/c6/<job>.json, each with
+    the checkpoint's sha256, the 14 code sha256s, the eval set and tokenizer pins, the device and torch version.
+    modules2, ind, hd and attn on all 190 (760); dyn2 on 31 (s010_relu2 g 2 and g 1, s013_hc4 g 1 and s016_mos g 2
+    and g 1 at 101 to 105, s010_relu2_g2_s101_rp1 and s010_relu2 g 2 at 106 to 110); path2 on 14 (base2m8 and
+    s021_path g 2 at 101 to 105, s021_path g 1 at 102 to 105): 805 files. The six seed-101 replays (base2_s101_rp1,
+    s009_qkshare_g1_s101_rp1, s010_relu2_g2_s101_rp1, s018_smear7_g2_s101_rp1, s019_acd_g1_s101_rp1,
+    s019_ac_g1_s101_rp1) each resolve to their own committed config (configs2/, S009, S010, S018 and S019's configs/)
+    and get their own c6 folder; analyze2_b6 names every run it reads by run_name and base_run at seeds 101 to 105
+    without a replay suffix (analyze2_b6.py 39-45, 76-88), so a replay's c6 files, like the look-2 seeds', are
+    reported and never read by a B6 rule (199-200).
+  LOCK, MEMORY AND STOPS. The parent's PC script (b6_run.sh) refuses before the command when ~/planck/STOP or
+    ~/planck/PAUSE is present, when the command has run before (a marker made just before it runs), when the clone
+    or a blob id above differs, when the run list is not 190 names with the sha256 above, under 40 GB free on the
+    runs disk, or with no eval set manifest. It takes ~/planck/locks/gpu.lock ONCE (flock -w 7200; not got: refused,
+    not waited again) and, with it held, checks STOP and PAUSE again and refuses when either is present, when the
+    GPU is above 75 C or gives no temperature, or when more than 3,000 MiB of GPU memory is in use or none is read,
+    releasing the lock first. These are batch 1's queue rules, there waits and here refusals (SCREENS.txt
+    2302-2304: "PAUSE, under 40 GB free on the runs disk or the GPU above 75 C waits"; "with the lock, more than
+    3,000 MiB of GPU memory in use releases it"); both readings are nvidia-smi's (temperature.gpu, memory.used), as
+    there. The command runs once under timeout -k 30 18000 (the budget plus 1 h); the lock is released after it;
+    the exit code and wall time go to ~/planck/logs/b6_c6.log.
+  THE BUDGET. 14,400 s, so one call covers the whole pass (the runner checks it only before starting a run, so it
+    overruns by at most one run). Basis: batch 1's C6 queue held the lock 674 s for 49 checkpoints and 133 jobs (about
+    14 s a checkpoint; SCREENS.txt 2288, 2668), and its dry run's slowest 5M checkpoint took 19 s for five jobs
+    (2312-2313): about 60 min for 190. PaTH is not measured in a c6 job: S021's training ran at x8.5 to x11.2 of
+    base2m8 (1119, 1156-1159 above), so its 14 runs' hd, attn and path2 may take about 2 to 4 min each, about 30 to 60
+    min more. About 1.5 to 2 h in all, unmeasured for PaTH and MoS; 4 h is twice the upper figure.
+  EXITS. 0: every job written. Exit 1 is one of two kinds. Either a job raised inside compute (run()'s "except
+    Exception" around compute, diag_runner2.py 133-138): the runner logs "FAILED <run> <job>: <type>: <message>",
+    writes nothing for that job and goes on with the other jobs and runs (refusals and the budget still apply); the
+    exit code is then 1 unless a refusal makes it 2 (precedence 2 over 1 over 3). Or an exception was raised in run()
+    outside compute and is not a refusal (for example in torch.load, bpb.load_model, write_json, jobs_of, or reading
+    the eval set's manifest.json): nothing catches it, Python prints a traceback into the log and exits 1, and the runs
+    after it did not run. The log's last lines tell which (a FAILED line then the runner's end, or a traceback). A
+    FAILED line carries the exception's message; for the attn job's rebuilt-output check that message holds the check's
+    largest relative error (diag_lib.py 153), a check value, not a B6 reading. A refusal raised before the first run
+    (the tokenizer pin, the eval set pin, a run without exactly one config: 104-108, 113) ends the pass at once with
+    exit 2. 2 (a refusal), 3 (the budget) or 124 or 137 (the hard timeout): as for 1, the pass stops for a person, as
+    THE QUEUE did (SCREENS.txt 2307-2308: "a refusal or a failed job (exit 2 or 1) ... stops it for a person").
+    b6_run.sh logs the exit code and wall time and does nothing more: nothing is retried, and a second call needs its
+    own dated entry. Done jobs are skipped by the runner, so such a call would resume without rewriting a file.
+  DEVIATION 2 (C9: numbered, logged before the affected run). S016's HARNESS CODE NEEDED asks for "A repetition tool
+    in experiments/screens (or harness/): the greedy continuation and the 4-gram rate above, with fixtures (a model
+    that loops scores near 1; a model that never repeats scores 0) and diag_runner wiring" (S016 notes 94-95). The
+    wiring was never written: diag_runner2's jobs are modules2, ind, hd, attn, dyn2 and path2. The reading runs
+    instead through rep_rate.py's own command line, unchanged, on the 10 checkpoints S016's DIAGNOSTICS names ("arm
+    and BASE at each seed", notes 70): the arm at its pick (g 2, 3339 above) and its own BASE (base2v8, 3022), seeds
+    101 to 105: base2v8_s101, s016_mos_g2_s101, base2v8_s102, s016_mos_g2_s102, base2v8_s103, s016_mos_g2_s103,
+    base2v8_s104, s016_mos_g2_s104, base2v8_s105, s016_mos_g2_s105, in that order, each final_00007630.pt. The PC
+    script (s016_rep.sh) runs, for each, with the clone as its working directory (python and the environment as in
+    THE COMMAND above, under timeout -k 30 1800):
+      python experiments/screens/rep_rate.py ~/planck/runs/SCREENS2/<run>/final_00007630.pt ~/planck/data/evalsets/v0
+        --tokenizer tokenizer/v0/tok_v0_8k.json --set oasst2 --windows 200 --prompt 256 --gen 128 --device cuda
+        --out ~/planck/runs/SCREENS2/<run>/rep/rep_rate_greedy.json.part
+        > ~/planck/runs/SCREENS2/<run>/rep/rep_rate_greedy.stdout 2>> ~/planck/logs/s016_rep.log
+    and on exit 0 renames rep_rate_greedy.json.part to rep_rate_greedy.json; on any other exit the .part file stays,
+    nothing is renamed and the rest is not run. Every option is at the value the notes fix (67-74), written out.
+    Outputs: rep/rep_rate_greedy.json per run (mean rate, the 200 per-window rates, windows, short_prompts, prompt,
+    gen, ngram, the eval rows' meta, checkpoint name, step, set) and its stdout in rep/rep_rate_greedy.stdout;
+    rep_rate.py prints its result only to its stdout (rep_rate.py 95), so the log holds each checkpoint's sha256, exit
+    code and wall time and any traceback, never a rate. What the deviation changes: the invocation and the record only.
+    A runner job would have carried the code sha256s and refused a wrong tokenizer, eval set or checkpoint; rep_rate.py
+    checks none of these, so the PC script checks the clone's blob ids, the tokenizer's sha256 (078b24c4...), the eval
+    set's (fe1b55bb...), the run directory (no DIVERGED, GAP or rc12_eval.jsonl, exactly final_00007630.pt) and logs
+    the checkpoint's sha256. The reading itself (greedy, KVDecoder, fp32, 128 tokens after 256, the 200 lowest-h oasst2
+    windows, 4-grams within the continuation) is the notes'. The parent starts it after the c6 pass has ended with exit
+    0 and 805 files (the script does not check that itself); it runs in its own gpu.lock hold with the same refusals as
+    b6_run.sh (STOP and PAUSE before the lock wait and again once the lock is held, its own marker, 40 GB, 75 C, 3,000
+    MiB) and the same list of every blob id above. It checks STOP and PAUSE again before each checkpoint: either
+    present stops it with one log line ("S016 STOPPED before <run>"), the lock released and the rest never run. The
+    first exit but 0 also stops the rest for a person. Either way a later call needs its own dated entry (its marker
+    refuses a second call). Time: unmeasured; 25,600 one-token steps per checkpoint, inferred 1 to 3 min each. The T
+    0.6 reading is owed in S016's post-lock addendum: the notes ask for "the repetition rate again with T 0.6 sampling
+    (PLAN's decoding) if the lock-time decoding rule names it" (76-77), and it does (rc12/SPEC.txt 62: "Decoding (PLAN,
+    review 24): T = 0.6"). rep_rate.py is greedy only, so it needs new code with tests and its own entry first; it
+    reads CHAT windows only. Not done here.
+  TESTS. tests/test_diag_runner2_run.py (added by 7931a2b033f83b11001ed14a04dffe637a2bd4a3, changed by
+    2730d974834611d78045ac80d56cfddbc0082ebe): diag_runner2.run() and main() on a fixture runs root, 13 tests, with
+    bpb.load_model and diag_runner2.compute stubbed; final_ckpt, torch.load, check_ck, the pins, the code sha256s and
+    write_json are the runner's own. The stub records its own failed checks in a list that each test using it asserts
+    empty at its end, and an exception escaping main() fails the test's exit-code assertion. List B6RUN
+    (tests/mutants_b6run.py, 45 mutants; the c_* names are the B6-PREP check's) and what each breaks, by test:
+    final_ckpt's refusals, each case with the pass going on: GAP (b6r_gap_not_refused, b6r_gap_dropped_from_stops),
+    DIVERGED (b6r_stops_no_diverged, c_stops_gap_only), rc12_eval.jsonl (b6r_stops_no_rc12), no final
+    (b6r_no_final_accepted), two finals (b6r_two_finals_accepted), a wrongly named final (c_final_any); check_ck's
+    config and step refusals (b6r_check_ck_not_called, c_no_step_check); a refusal not ending the pass
+    (b6r_refusal_stops_the_pass); --only's last name (c_only_drops_last). Resume: b6r_done_jobs_redone,
+    b6r_done_run_loaded, c_resume_by_dir. Exit codes: 2 for a refusal (b6r_refusal_exit_1), 1 for a failed job
+    (b6r_failed_job_exit_0), which writes nothing (b6r_failed_job_writes) and does not stop its run's other jobs
+    (c_fail_breaks_run); a job raising AssertionError is caught as a RuntimeError one is (c_except_runtime_only); 2
+    over 1 (c_fail_resets_status), 2 over 3 (c_budget_drops_status), 1 over 3 (c_worst_3_over_1); the tokenizer and
+    eval set pins (b6r_tokenizer_pin_off, b6r_evalset_pin_off); missing arguments (b6r_missing_args_exit_0). --only and
+    --plans: b6r_only_ignored, b6r_plans_first_only, b6r_plans_default_both, and a name in --only that no named plan
+    holds is skipped without a word (b6r_only_unknown_refused), so the PC's file count, not the exit code, shows a
+    missing run. The budget: b6r_budget_ignored, b6r_budget_exit_0; a budget under the runner's start-up never
+    progresses (b6r_budget_zero_runs); a run whose jobs are all done is skipped before the budget is checked
+    (c_budget_before_todo2). The JSONs: b6r_code_sha_part, b6r_code_list_short, b6r_ck_sha_wrong, b6r_device_cpu,
+    c_ckpt_full_path; the eval set and --device handed on (c_evalset_wrong, c_device_load_cuda); path2 for S021's own
+    BASE (c_path2_no_base). The registered pass from the two plan files: 190 runs and the run list's length and sha256
+    above (b6r_runlist_no_replays); dyn2 on 31 and path2 on 14 (c_dyn2_no_hc, b6r_path2_arm_g2_only). RUNS: 45 of 45
+    killed, each alone on its named test by the registered runner (mutation_screens.main on mutation_screens2's scratch
+    tree, one --only call per mutant, b2prep's run_mut_b6.py), 2026-12-12 01:12:16 to 01:14:45 EST, on an export of
+    2730d97, on the Mac on AC power in a full wake; no sleep in the window. Each mutant applied alone again to a
+    scratch copy of that export failed its named test on an assertion line (01:14:45 to 01:15:50 EST, no sleep); the
+    file passed unmutated before and after (13 passed). Not run: the screens suite (it would collect the new test file,
+    which was run by itself), the whole mutation_screens2.py sweep, the harness suite (no file they execute changed);
+    nothing on the PC.
+  THE TREE THIS ENTRY IS ON, AND WHAT THE TWO ENTRIES ABOVE LEFT FOR IT. Origin's main read
+    bdec8300642a3fa24e441340e2a514e39da96134 at 01:53 EST. It was merged with k-main
+    303f27e99f23dd5dc9b4d39a30d87a29fa08b908 (merge fabe24d6255ed46ca1e054672582fd172c428385; the two sides changed
+    disjoint paths) and then with b6-prep 2730d974834611d78045ac80d56cfddbc0082ebe (merge
+    9e96697349d065a519ae57bda594e3698858af15: its two new files under tests/). On 9e96697, in its worktree, each under
+    the lock, 01:53 to 01:55 EST: test_screens2_kit3.py 33 passed; test_diag_runner2_run.py and test_diag_runner2.py 22
+    passed; batch 1's anchors 1,074 mutants, 0 bad; batch 2's with list O 896 + seq 22, 0 bad; Mac on AC power, full
+    wake, no sleep in the window. That run is also test_screens2_kit3.py whole on the read entry's committed text,
+    which that entry leaves for this one. Also left by the read entry: after its RUNS paragraph was written, the last
+    sentence of its NOT DONE paragraph was reworded before the commit (it had said the merge would come after the next
+    read; the merge came first and only the push waits), so its pin and o_g_lastnl's anchor were computed again;
+    o_g_lastnl and o_g_entry, each applied alone again, failed on the same two assertions (01:51), and on that final
+    text both anchor checks read 0 bad and the three look-2 tests passed (01:52). The B6 preparation was checked twice
+    by independent sessions; the second check's one blocking finding (THE CODE's list lacked harness/runio.py and
+    tokenizer/spec.py) is fixed in this text and in both PC scripts by the parent, after that check. This entry's own
+    test, test_b6_pass_entry, and its six list O mutants (o_h_*) are run once this text is final and are reported with
+    the commit, for the next entry to record.
+  NOT DONE BY THIS ENTRY: no c6 or rep_rate value is read, printed or recorded; analyze2_b6 is not run (not before the
+    c6 files exist, and never with --look1 or --look2 before then); C6-DIAG's checks are not run on batch 2; no
+    registry line, Tier 0, RC-12 material, ledger row or RESULT block. The pass and DEVIATION 2's runs are the parent
+    session's, on the PC, by the commands above.

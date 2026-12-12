@@ -6528,3 +6528,18 @@ K1 BETWEEN PLANS k1a AND k1b, 2026-12-11 (part D step 5; E33 (b); the parent ses
   ed0038e898e310179b1e543eb272a4ea82c4e83149f3bc1c09537b1bec08a47b) equals its first 3 lines.
   K1 notes gained the FIXED block's K0-cap label line, the output of "k1read.py fixed --cap-line" on that file.
   plans/CURRENT names k1b. No .py or .sh file changed.
+
+K1 ON THE PC, 2026-12-11 (part D step 6; the parent session):
+  Plan k1b ran on the PC from commit fa6dc09: first queue start 2026-12-11 01:27:12,
+  "MARK K1 done" 2026-12-11 06:36:51, 2 queue start(s) of plan k1b in all. The nine runs
+  k1_{f0,fl,fh}_s{201,202,203} each have one "done ... rc 0" line and read SCORED in the K1 line; gates k1b and
+  floor s201, s202, s203 passed; no line of the queue log since the first start holds a failure, refusal, crash,
+  GAP, DIVERGED or HEAT word.
+  "k1read.py k1" then ran on the PC from the same checkout and appended the one K1 line.
+  results/readings.jsonl is the PC's runs/K/readings.jsonl byte for byte (9 lines, sha256
+  4a7aabd34f6f5ee49db61d6f318ced0d85e4adcdc1e295585796fe6e1bb405fa); the file it replaces (4 lines, sha256
+  54c1931246eef5be79bf58c88f85b9d5563e8c7f9fb4139e36c539c849be8559) equals its first 4 lines.
+  K1_capacity/results.json (sha256 2804b4860572755a951afbd2164f10e0b9613072fabffcf305893dfb1bc34dc6)
+  and K1_capacity/tables.txt (sha256 58b095327c18bccd65886dbc63e99a497e02f313bf9c1bc67a05653276c364e8)
+  are the reader's two output files byte for byte; results.json is the K1 line on file.
+  No .py or .sh file changed. The registry lines of K0's and K1's runs are still owed (WP11).
