@@ -4394,3 +4394,59 @@ pushed)
     earlier lists' mutants, the mutation_screens2.py sweep, the harness suite and its mutation_check.py; no file the
     analyzer, planner, check2, queue, gate or harness executes changed (one test function, its mutant list and this
     record did).
+LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12 01:08 EST, decided and recorded by Claude, the parent session,
+after a fourth independent check, of the commit that wrote LOOK 2 RESULT's third correction; Mac CPU, no GPU, no model;
+nothing launched, queued, marked or pushed)
+  THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b89, ran 2026-12-11 23:13 to 2026-12-12 00:42 EST on its
+    own clone. Its report says: no wrong number or verdict found; each of its 48 small edits over the four pinned
+    blocks of LOOK 2 RESULT (42 single characters, 4 swapped line pairs, a trailing space, the last newline), applied
+    alone, turned test_look2_result red; the nine o_d_* mutants and 14 edits of its own on rebuilt statements each
+    failed on a rebuild line; test_screens2_kit3.py 31 passed; list O by the registered runner 107 of 107 killed; no
+    sleep in its window. It found two clauses of the third correction wider than what holds them.
+  (1) "and the other statements of LOOK 2 RESULT not rebuilt by both". The second check's report does not hold "by
+    both": of the gpu.lock sharing, seen as the waits in the copies, it says "checked by the earlier verifier, not
+    redone", and the fourth check's report lists five more paragraphs of LOOK 2 RESULT that it says the second check's
+    report names no check of. What is true, and all that this record says of it: a statement of LOOK 2 RESULT that the
+    test does not rebuild was checked by those of the first two checks whose own reports name it, and by no more. No
+    number, verdict, p or Holm line rests on that clause.
+  (2) "the docstring's new phrases (o_e_*, each failed alone)". At 5702a9c three phrases of test_look2_result's
+    docstring were held by nothing: the fourth check edited each alone (the count of corrections, what is asserted of
+    the second correction, what is asserted of the third) and the test stayed green. From this entry's commit the test
+    asserts how the docstring begins, with the count of corrections taken from the count of pinned blocks, and how it
+    ends; list O's o_f_doc_count, o_f_doc_second and o_f_doc_third, each applied alone, failed on those two lines
+    (RUNS).
+  THE CLOSING RULE (decided by the parent session after four checks and three corrections; Max can overrule it). In
+    this record, from this entry on, a sentence about what a test holds, or about which check covered which statement,
+    carries no weight in any reading. What holds a recorded line is the test at the commit that records it, by its byte
+    pins and its rebuilds; what a check covered is what that check's own report names. A later finding that such a
+    sentence is wider than what holds it is recorded in one line of the next entry and stops nothing. A finding about
+    this record's text stops a push or a run only if it is a false number, verdict, p or Holm line, a recorded line
+    that changed, a pin or rebuild that stays green on an edit of what it holds, or an entry line against the code it
+    describes. LOOK 2 RESULT's four pinned blocks are not changed by this entry and no further correction block is
+    appended to them. This entry's own lines are held by test_look2_closing_note: the file before the entry and the
+    entry's bytes, each by its sha256 (the entry's computed once its text was final and not stated in it).
+  THE THIRD CORRECTION'S FINAL PASS, which its RUNS line leaves for the next entry, from its report and logs
+    (2026-12-11 22:08 to 23:05 EST, on an export of 5702a9c and in a clone at it): test_screens2_kit3.py 28 passed, 3
+    skipped on the export and 31 passed in the clone; batch 1's anchors 1,074 mutants, 0 bad; batch 2's anchors 879 +
+    seq 22, 0 bad; list O by the registered runner 107 of 107 killed (54 and 53 in its two halves). No sleep in that
+    window (the fourth check's reading, and this step's).
+  RUNS  Each run alone under its lock, 2026-12-12 00:53 to 01:07 EST, on the Mac on AC power in a full wake, in the
+    worktree's tree or on a scratch copy of it, on the entry as it stood with this RUNS paragraph a one-line
+    placeholder. Before this entry was written, with the two new assertions in: test_look2_result passed, and the three
+    o_f_doc_* mutants, each applied alone, failed, the first on the line that asserts how the docstring begins, the
+    other two on the line that asserts how it ends. With this entry in and its pin a placeholder,
+    test_look2_closing_note failed at that pin only; with the pin of the entry as it then stood it passed, and
+    test_look2_result with it. Then each of the ten o_f_* mutants, applied alone, failed on its own assertion:
+    o_f_prefix on the pin of the file before the entry, o_f_header, o_f_commit, o_f_q_both, o_f_q_phrases and o_f_names
+    each on its line, o_f_note on the entry's pin, the three o_f_doc_* as before. Batch 1's anchors: 1,074 mutants, 0
+    bad. Batch 2's anchors with list O: 889 + seq 22, 0 bad. No sleep in the runs' window (00:53:30 to 01:07:45). After
+    this paragraph was written, and for the next entry to record: both tests and both anchor checks on the final text,
+    and test_screens2_kit3.py whole on the committed text, on an export and in a clone. Not run by this step: list O's
+    earlier 107 mutants and the earlier lists' mutants (this step added assertions and changed none, and the anchor
+    checks see a repeated anchor), the screens suite, the 17 batch 2 files, the mutation_screens2.py sweep, the harness
+    suite and its mutation_check.py; no file the analyzer, planner, check2, queue, gate or harness executes changed
+    (one test function gained two assertions, one test function and ten list O mutants are new, and this record gained
+    this entry).
+  NOT DONE BY THIS ENTRY  No number, verdict, p, Holm line, plan, config, CURRENT2 or look2_extends.json changed.
+    Nothing is merged or pushed by this entry: the merge with main and the push follow one independent read of this
+    entry under THE CLOSING RULE.

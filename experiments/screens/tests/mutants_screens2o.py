@@ -6,10 +6,13 @@ o_r_*, its recorded facts (s2look2_record.py); o_l_*, the table code and the fix
 first correction's pins; o_d_*, the second correction's: the nine statements rebuilt from analyze2's output (on the
 record) and note 2's exact count words (on the test); o_e_*, the third correction's: its header, the two sentences
 it quotes, the docstring's phrases it states (on the record) and the docstring's narrowed phrases (on the test);
-o_b_*, one character in each block of the entry, which its sha256 pin holds. Read by mutation_screens2.py after
+o_b_*, one character in each block of the entry, which its sha256 pin holds; o_f_*, the closing note's
+(2026-12-12): o_f_doc_*, the first and last phrases of test_look2_result's docstring (on the test), and the seven on
+the record that test_look2_closing_note must fail on. Read by mutation_screens2.py after
 MUTANTS_SCREENS2N; each must make its test fail. Run against that test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
 X = "test_screens2_kit3.py::test_look2_result"
+X2 = "test_screens2_kit3.py::test_look2_closing_note"
 REC = "experiments/screens/tests/s2look2_record.py"
 LIB = "experiments/screens/tests/s2look2_lib.py"
 KT = "experiments/screens/tests/test_screens2_kit3.py"
@@ -165,4 +168,21 @@ MUTANTS_SCREENS2O = [
      "what-is-true and new-mutants sentences and its answers to notes 1 to 4 (its other lines by its pin only); the\n",
      "expected hours; the first correction's statements; the\n", X),
     ('o_e_doc_groups', KT, " (o_x_reading, o_x_verdict_d3), the 19", ", the 19", X),
+    # o_f_doc_*: the docstring's first and last phrases (CLOSING NOTE BEFORE THE PUSH, 2026-12-12), on the test
+    ('o_f_doc_count', KT, '"""LOOK 2 RESULT (2026-12-11) and its three corrections.',
+     '"""LOOK 2 RESULT (2026-12-11) and its two corrections.', X),
+    ('o_f_doc_second', KT, 'its header and the\n    sentence it quotes; of the third',
+     'its header and the\n    sentences it quotes; of the third', X),
+    ('o_f_doc_third', KT, 'the two sentences it quotes (o_e_*)."""', 'the one sentence it quotes (o_e_*)."""', X),
+    # o_f_*: the closing note's own test (test_look2_closing_note): the file before it, its header, its commit, the
+    # two clauses it quotes, the mutants it names, one character elsewhere in it (its sha256 pin)
+    ('o_f_prefix', S2T, 'wider than what holds them. The first is', 'wider than what holds them. The first was', X2),
+    ('o_f_header', S2T, 'after a fourth independent check, of the commit that wrote LOOK 2',
+     'after a fifth independent check, of the commit that wrote LOOK 2', X2),
+    ('o_f_commit', S2T, 'THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b89, ran',
+     'THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b88, ran', X2),
+    ('o_f_q_both', S2T, 'not rebuilt by both". The second', 'not rebuilt by each". The second', X2),
+    ('o_f_q_phrases', S2T, 'each failed alone)". At 5702a9c', 'each killed alone)". At 5702a9c', X2),
+    ('o_f_names', S2T, "list O's o_f_doc_count, o_f_doc_second and", "list O's o_f_doc_second, o_f_doc_count and", X2),
+    ('o_f_note', S2T, 'next entry and stops nothing.', 'next entry and stops nothin.', X2),
 ]

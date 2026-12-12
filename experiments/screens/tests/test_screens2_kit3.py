@@ -2848,3 +2848,45 @@ def test_look2_result(tmp_path):
     assert hashlib.sha256(blocks[1].encode()).hexdigest() == pins[1]
     assert hashlib.sha256(blocks[2].encode()).hexdigest() == pins[2]
     assert hashlib.sha256(blocks[3].encode()).hexdigest() == pins[3]
+    # THE DOCSTRING'S FIRST AND LAST PHRASES (the fourth check's finding 2; list O's o_f_doc_*): how it begins, with the
+    # count of corrections taken from the pinned blocks, and how it ends, with what it says of the second and the third
+    nc = {3: "three"}[len(pins) - 1]
+    assert doc.startswith(f"LOOK 2 RESULT (2026-12-11) and its {nc} corrections. Held byte for byte: the file before the")
+    assert doc.endswith("exactly (o_d_n*); of the second correction, its header and the sentence it quotes; of the third, "
+                        "its header and the two sentences it quotes (o_e_*).")
+
+
+# ------------------------------------------------- LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12)
+CLOSE2 = "LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12 "
+PRE_CLOSE2_SHA = "f9bab3009ab51958736d710b28508390c2f8adf0d846dcf6709176751180fc46"   # SCREENS2.txt at 5702a9c
+CLOSE2_SHA = "7412101f099d1ae1d1e9ab919b2d1e9505e7f2fd85905e23b9282eec725731fa"       # the note's own bytes
+
+
+def test_look2_closing_note():
+    """LOOK 2 RESULT, CLOSING NOTE BEFORE THE PUSH (2026-12-12). Held byte for byte: the file before the note (its
+    sha256 at 5702a9c, o_f_prefix) and the note's own lines (o_f_note). Asserted before those pins: its header
+    (o_f_header), the commit the fourth check was of (o_f_commit), the two clauses it quotes, each found once in LOOK 2 RESULT
+    and once quoted in the note (o_f_q_both, o_f_q_phrases), and the three o_f_doc_* mutants it names (o_f_names)."""
+    from mutants_screens2o import MUTANTS_SCREENS2O
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + CLOSE2)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_CLOSE2_SHA
+    raw = entry_at(CLOSE2)
+    note = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines()) and "--" not in raw
+    m = re.match(re.escape(CLOSE2) + r"(\d\d:\d\d) EST, decided and recorded by Claude, the parent session, after a "
+                 r"fourth independent check, of the commit that wrote LOOK 2 RESULT's third correction;", note)
+    assert m and "00:42" < m[1] <= "23:59"
+    assert note.count("THE FOURTH CHECK, of 5702a9cf98f43c8a175ef91fc0fc8bc0a3715b89, ran 2026-12-11 23:13 to "
+                      "2026-12-12 00:42 EST") == 1
+    l2 = " ".join(entry_at(LOOK2).split())
+    for q in ("and the other statements of LOOK 2 RESULT not rebuilt by both",
+              "the docstring's new phrases (o_e_*, each failed alone)"):
+        assert l2.count(q) == 1 and note.count(f"\"{q}\"") == 1, q
+    of = [x for x in MUTANTS_SCREENS2O if x[0].startswith("o_f_doc_")]
+    assert [x[0] for x in of] == ["o_f_doc_count", "o_f_doc_second", "o_f_doc_third"]
+    assert all(x[1] == "experiments/screens/tests/test_screens2_kit3.py" and x[4].endswith("::test_look2_result")
+               for x in of)
+    assert note.count(f"list O's {of[0][0]}, {of[1][0]} and {of[2][0]}, each applied alone, failed") == 1
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == CLOSE2_SHA
