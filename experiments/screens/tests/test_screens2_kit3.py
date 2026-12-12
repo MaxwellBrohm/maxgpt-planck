@@ -1013,8 +1013,9 @@ def test_launch_amendment_diff_in_git():
     own commit, then L and S), and this file is among them. After S (SELECTION RESULT (2026-12-06)), committed or
     not, a path may also be a batch 2 config or a plans2/*.txt plan, each only ADDED, or plans2/CURRENT2, only
     MODIFIED: no executed file of S changes. By OTHER TRACKS' PATHS ON MAIN (2026-12-10) a row after S may also be
-    one whose every path is another track's listed path (other_track_ok). Skips in an export or a mutation scratch
-    copy."""
+    one whose every path is another track's listed path (other_track_ok), and by REGISTRY LINES OF BATCH 2
+    (2026-12-12) a MODIFIED row of models/registry.jsonl or models/MODELS.md (registry_row_ok). Skips in an export or
+    a mutation scratch copy."""
     import subprocess
     import pytest
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -1334,9 +1335,31 @@ def other_track_ok(status: str, path: str, *rest) -> bool:
     return all(p in OTHER_TRACK_FILES or any(p.startswith(q) for q in OTHER_TRACK_PREFIXES) for p in paths)
 
 
+REG2E = "REGISTRY LINES OF BATCH 2 (2026-12-12 "                          # its THE PATHS lets two models/ paths in
+REGISTRY_FILES = ("models/registry.jsonl", "models/MODELS.md")
+
+
+def registry_listed() -> bool:
+    """REGISTRY LINES OF BATCH 2 (2026-12-12) is in the file and its THE PATHS names exactly REGISTRY_FILES."""
+    if "\n" + REG2E not in open(K.SCREENS2, encoding="utf-8").read():
+        return False
+    m = re.search(r"THE PATHS\. This entry lets two paths off the batch 2 pin reach main: (\S+) \([^)]*\) and (\S+) \(",
+                  " ".join(entry_at(REG2E).split()))
+    return bool(m) and (m[1], m[2]) == REGISTRY_FILES
+
+
+def registry_row_ok(status: str, path: str, *rest) -> bool:
+    """REGISTRY LINES OF BATCH 2 (2026-12-12), THE PIN: a MODIFIED row of one of the two paths its THE PATHS names,
+    once that entry is in the file; no other row under models/ (an A, D, R or C row of either, any other path)."""
+    return not rest and status == "M" and path in REGISTRY_FILES and registry_listed()
+
+
 def after_mark_ok(*row) -> bool:
     """A row of "git diff --name-status S HEAD" (or of the worktree against S) the pin allows: post_mark_ok's rule, or
-    a row of other tracks' listed paths."""
+    a row of other tracks' listed paths, or (REGISTRY LINES OF BATCH 2, 2026-12-12) a MODIFIED row of one of the two
+    registry paths (registry_row_ok)."""
+    if registry_row_ok(*row):
+        return True
     return post_mark_ok(*row) or other_track_ok(*row)
 
 
@@ -2954,3 +2977,96 @@ def test_b6_pass_entry():
     body = raw[:-1] if raw.endswith("\n") else raw
     assert body + "\n" in txt      # the entry's last newline too (o_h_lastnl)
     assert hashlib.sha256((body + "\n").encode()).hexdigest() == B6E_SHA
+
+
+# ------------------------------------------------- B6 C6 PASS AND DEVIATION 2, AS THEY RAN (2026-12-12)
+B6R = "B6 C6 PASS AND DEVIATION 2, AS THEY RAN (2026-12-12 "
+PRE_B6R_SHA = "0f86b5e2eb04f4d2415d1a1b86ba7d57ac7623f2f1e3e479496a5046ead10dd3"        # SCREENS2.txt at 84243e5
+B6R_SHA = "114c55df427f86fb42cebee7351bb02a88d0902fe9a4e1b406f07f14396a79e1"            # the entry's own bytes
+
+
+def test_b6_ran_entry():
+    """B6 C6 PASS AND DEVIATION 2, AS THEY RAN (2026-12-12). Held byte for byte: the file before the entry (its sha256
+    at 84243e5, o_i_prefix) and the entry's own lines with their last newline (o_i_entry). Asserted before those: its
+    header (o_i_header); the push it records, from bdec830 to 84243e5 in full (o_i_push); the six o_h_* mutants it
+    names, in list O's order (o_i_names); the c6 file count as the sum of its six job counts (o_i_count); the
+    reworded list O comment it quotes, found once in mutants_screens2o.py (o_i_comment)."""
+    from mutants_screens2o import MUTANTS_SCREENS2O
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + B6R)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_B6R_SHA
+    raw = entry_at(B6R)
+    ent = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(B6R) + r"(\d\d:\d\d) EST, recorded by Claude from the parent session's record of its own "
+                 r"runs on the PC;", ent)
+    assert m and "03:38" < m[1] <= "23:59"
+    assert ent.count("from bdec8300642a3fa24e441340e2a514e39da96134 to 84243e5336603d3cb3ae37e9086ac2afdc0d749a") == 1
+    oh = [x[0] for x in MUTANTS_SCREENS2O if x[0].startswith("o_h_")]
+    assert len(oh) == 6 and ent.count("the six o_h_* mutants (" + ", ".join(oh) + ")") == 1
+    jobs = {"modules2": 190, "ind": 190, "hd": 190, "attn": 190, "dyn2": 31, "path2": 14}
+    assert ent.count(", ".join(f"{k} {v}" for k, v in jobs.items()) + f": {sum(jobs.values())} c6 files") == 1
+    src = open(os.path.join(HERE, "mutants_screens2o.py"), encoding="utf-8").read()
+    q = "once an entry follows, it fails on the entry's line-width assertion or its pin"
+    assert src.count(q) == 1 and ent.count(f"\"{q}\"") == 1
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the entry's last newline too (no list mutant while an entry follows it)
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == B6R_SHA
+
+
+# ------------------------------------------------------------------- REGISTRY LINES OF BATCH 2 (2026-12-12)
+PRE_REG2E_SHA = "832d11047d89e76310466812dd7c42cda721150bf3b7b40620c826357da4e3d2"      # SCREENS2.txt with the entry above
+REG2E_SHA = "2b9c93641038ce75c89b9e15a1a03bf055c5971bc6771413c7bcc3ec59c787b9"          # the entry's own bytes
+
+
+def test_reg2_entry():
+    """REGISTRY LINES OF BATCH 2 (2026-12-12). Held byte for byte: the file before the entry (o_j_prefix) and the
+    entry's own lines with their last newline (o_j_entry, o_j_lastnl). Asserted before those: its header (o_j_header);
+    the four plans' train-line counts against the plans2 files (o_j_plans); the four roles' counts against
+    models/registry.jsonl's SCREENS2 lines (o_j_roles); the lines' pin against test_reg2_lines.py's PIN_SHA256
+    (o_j_pinsha); THE PATHS naming exactly REGISTRY_FILES (o_j_paths)."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + REG2E)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_REG2E_SHA
+    raw = entry_at(REG2E)
+    ent = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(REG2E) + r"(\d\d:\d\d) EST, Claude, for the parent session; B9's registration, written "
+                 r"before any c6 value is read", ent)
+    assert m and "03:38" < m[1] <= "23:59"
+    n = {p: sum(1 for ln in open(os.path.join(L.HERE, "plans2", p + ".txt")) if ln.split()[:1] == ["train"])
+         for p in ("screens2_select", "screens2_ext1", "screens2_seeds", "screens2_look2")}
+    assert ent.count(f"THE LINES. {sum(n.values())}, one per \"train\" line of the four plans2 plans: "
+                     + ", ".join(f"{p} {c}" for p, c in n.items()) + ".") == 1
+    es = [json.loads(x) for x in open(os.path.join(K.ROOT, "models", "registry.jsonl"))
+          if json.loads(x)["experiment"] == "SCREENS2"]
+    rc = {r: sum(1 for e in es if e["role"] == r) for r in ("lr_search", "scored", "ind_matched_lr", "replay")}
+    assert len(es) == sum(rc.values()) and ent.count("Roles: " + ", ".join(f"{r} {c}" for r, c in rc.items())) == 1
+    src = open(os.path.join(HERE, "test_reg2_lines.py"), encoding="utf-8").read()
+    pin = re.search(r'^PIN_SHA256 = "([0-9a-f]{64})"$', src, re.M)[1]
+    assert ent.count(f"PIN_SHA256 {pin}") == 1
+    assert registry_listed()
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the entry's last newline too (o_j_lastnl)
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == REG2E_SHA
+
+
+def test_registry_pin_rows(tmp_path, monkeypatch):
+    """REGISTRY LINES OF BATCH 2 (2026-12-12), THE PIN: after_mark_ok allows "M models/registry.jsonl" and "M
+    models/MODELS.md" (o_j_pin_rows) and no other row under models/: another models/ path (o_j_pin_other), an A row
+    (o_j_pin_add) or a D row (o_j_pin_del) of either, a rename of either; and neither row while the entry is not in
+    the file (o_j_pin_entry). Runs without git (test_launch_amendment_diff_in_git reads the rows)."""
+    for row in (("M", "models/registry.jsonl"), ("M", "models/MODELS.md")):
+        assert registry_row_ok(*row) and after_mark_ok(*row) and not post_mark_ok(*row) and not other_track_ok(*row)
+    for row in (("M", "models/registry.py"), ("A", "models/r2.jsonl"), ("M", "models/tests/test_registry.py"),
+                ("M", "models/registry.jsonl.bak"), ("M", "models/MODELS.md.x"), ("M", "registry.jsonl")):
+        assert not registry_row_ok(*row) and not after_mark_ok(*row), row
+    assert not after_mark_ok("A", "models/registry.jsonl") and not after_mark_ok("A", "models/MODELS.md")
+    assert not after_mark_ok("D", "models/registry.jsonl") and not after_mark_ok("D", "models/MODELS.md")
+    for row in (("R100", "models/registry.jsonl", "models/r.jsonl"), ("R100", "models/x.md", "models/MODELS.md")):
+        assert not after_mark_ok(*row), row
+    head, sep, _ = open(K.SCREENS2, encoding="utf-8").read().partition("\n" + REG2E)
+    cut = tmp_path / "SCREENS2.txt"
+    cut.write_text(head + "\n", encoding="utf-8")
+    monkeypatch.setattr(K, "SCREENS2", str(cut))
+    assert sep and not registry_listed() and not after_mark_ok("M", "models/registry.jsonl")

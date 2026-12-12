@@ -195,7 +195,7 @@ def test_check_commits_refuses_a_config_changed_since_the_runs_commit():
 
 
 @pytest.mark.parametrize("damage", ["no_folder", "no_latest", "no_marker", "no_done_line", "fingerprint_commit",
-                                    "gap_no_crashes", "start_names_another_plan"])
+                                    "gap_no_crashes", "start_names_another_plan", "scored_with_crashes"])
 def test_a_run_missing_from_the_copies_is_refused(copies, tmp_path, damage):
     d = str(tmp_path / "c")
     shutil.copytree(copies, d)
@@ -203,6 +203,9 @@ def test_a_run_missing_from_the_copies_is_refused(copies, tmp_path, damage):
     if damage == "gap_no_crashes":       # the GAP run trained twice, so its crashes.txt must be there
         run = GAP
         os.remove(os.path.join(d, run, "crashes.txt"))
+    elif damage == "scored_with_crashes":   # a SCORED run that trained once: a crashes.txt there is refused too
+        assert not os.path.exists(os.path.join(d, run, "crashes.txt"))
+        open(os.path.join(d, run, "crashes.txt"), "w").write("one cut\n")
     elif damage == "start_names_another_plan":   # the seeds queue's start line names look2's plan
         run = plan_lines("screens2_seeds")[0]
         q = os.path.join(d, G.QUEUE)

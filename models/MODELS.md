@@ -301,8 +301,9 @@ in models/registry.jsonl ... selection runs included").
   left no record of its own). Every other line is a saved final, `final_00007630.pt`, status `success`.
 - **Built on the Mac** by `experiments/screens/tests/reg2_lines.py` (deterministic; tests
   `test_reg2_lines.py`) from the plan files, each run's committed config, and the copies of the PC's small run files
-  made with look 2's copy-back (status markers, latest.json, log.jsonl, train.out, fingerprint.json, the queue log
-  `queue_screens2.txt` and its code lists; never a checkpoint). A run missing from the copies is refused, not guessed.
+  made with look 2's copy-back (status markers, latest.json, log.jsonl, train.out, fingerprint.json, crashes.txt, the
+  queue log `queue_screens2.txt` and its code lists; never a checkpoint). A run missing from the copies is refused, not
+  guessed.
   code is the commit each queue start cloned (538e598 select, 0483e13 ext1, cd660b6 seeds, 6f5480a look2; each run's
   fingerprint.json agrees), code.digest the sha256 of that start's code list. config_sha256 is train.py's hash of the
   resolved config, computed on the Mac from the committed config (byte-identical at the run's commit, `reg2_lines.py
@@ -314,7 +315,13 @@ in models/registry.jsonl ... selection runs included").
   RESULT) and copy no value; the IND-only runs' B6 readings wait for the c6 pass.
 - `release`: never (section 7: starter-corpus screen runs).
 - Not registered here: batch 2's ORDER 0 eager smokes (one per flag, labelled smoke, never read). Section 10
-  registered batch 1's as not_saved; whether batch 2's get lines is open (its notes list them).
+  registered batch 1's as not_saved; batch 2's get no line (the parent's ruling of 2026-12-12: no line of
+  experiments/SCREENS2.txt says a smoke kept a checkpoint, and the smoke code deletes them). A read-only listing on the
+  PC (2026-12-12 03:38 EST) found no .pt file in `~/planck/dev/screens2_smoke`, and in each of the four CUDA kit
+  scratch folders (`s2cuda_20261123_100723`, `s2cuda_20261130_215728`, `s2cuda_20261201_000921`,
+  `s2cuda_20261201_020648`) four 24-step parity finals of 834,937 bytes, the third also one partial checkpoint
+  (`ckpt_00000153.pt` of s019_ac_g1_s1, 46,735,683 bytes) of a kit attempt the PC killed: none is a smoke final, none
+  is read, and none is registered.
 - Location: the run folder only; add `pc:/mnt/d/planck-archive/SCREENS2/<run>` once a copy is hashed equal there.
   `experiments/screens/tests/test_registry_c6_inputs2.py` checks that every checkpoint batch 2's c6 pass scores is a
   registered final (the run list is an input, REG2_C6_LIST).

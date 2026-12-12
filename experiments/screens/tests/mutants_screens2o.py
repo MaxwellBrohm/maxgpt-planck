@@ -9,7 +9,10 @@ it quotes, the docstring's phrases it states (on the record) and the docstring's
 o_b_*, one character in each block of the entry, which its sha256 pin holds; o_f_*, the closing note's
 (2026-12-12): o_f_doc_*, the first and last phrases of test_look2_result's docstring (on the test), and the eight on
 the record that test_look2_closing_note must fail on; o_g_*, the six on the record that
-test_look2_close_read_entry must fail on; o_h_*, the six on the record that test_b6_pass_entry must fail on.
+test_look2_close_read_entry must fail on; o_h_*, the six on the record that test_b6_pass_entry must fail on;
+o_i_*, the seven on the record that test_b6_ran_entry must fail on; o_j_*, the eight on the record that
+test_reg2_entry must fail on, and o_j_pin_*, the five on the test that test_registry_pin_rows must fail on (the pin of
+REGISTRY LINES OF BATCH 2, 2026-12-12).
 Read by mutation_screens2.py after
 MUTANTS_SCREENS2N; each must make its test fail. Run against that test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
@@ -17,6 +20,9 @@ X = "test_screens2_kit3.py::test_look2_result"
 X2 = "test_screens2_kit3.py::test_look2_closing_note"
 X3 = "test_screens2_kit3.py::test_look2_close_read_entry"
 X4 = "test_screens2_kit3.py::test_b6_pass_entry"
+X5 = "test_screens2_kit3.py::test_b6_ran_entry"
+X6 = "test_screens2_kit3.py::test_reg2_entry"
+X7 = "test_screens2_kit3.py::test_registry_pin_rows"
 REC = "experiments/screens/tests/s2look2_record.py"
 LIB = "experiments/screens/tests/s2look2_lib.py"
 KT = "experiments/screens/tests/test_screens2_kit3.py"
@@ -191,7 +197,10 @@ MUTANTS_SCREENS2O = [
     ('o_f_note', S2T, 'next entry and stops nothing.', 'next entry and stops nothin.', X2),
     ('o_f_lastnl', S2T, 'under THE CLOSING RULE.\n', 'under THE CLOSING RULE.', X2),
     # o_g_*: the read entry's own test (test_look2_close_read_entry): the file before it, its header, its commit, the
-    # count it quotes, one character elsewhere in it and its last newline (its sha256 pin and the line before it)
+    # count it quotes, one character elsewhere in it (its sha256 pin) and its last newline. A last-newline mutant fails
+    # on the last-newline assertion only while its entry is the file's last:
+    # once an entry follows, it fails on the entry's line-width assertion or its pin (o_g_lastnl since the B6 entry,
+    # o_h_lastnl since the next one)
     ('o_g_prefix', S2T, 'Max can overrule it). In', 'Max can overrule it); In', X3),
     ('o_g_header', S2T, 'the one independent read of the commit', 'the one independent check of the commit', X3),
     ('o_g_commit', S2T, 'THE READ, of 3bb1414a70b8e7a2a37871d9699f3a35a415eec1, ran',
@@ -208,4 +217,35 @@ MUTANTS_SCREENS2O = [
     ('o_h_listsha', S2T, '98409e580d1eaa4bef41b1d7f90afe1e', '98409e580d1eaa4bef41b1d7f90afe1f', X4),
     ('o_h_entry', S2T, 'about 60 min for 190', 'about 61 min for 190', X4),
     ('o_h_lastnl', S2T, "session's, on the PC, by the commands above.\n", "session's, on the PC, by the commands above.", X4),
+    # o_i_*: B6 C6 PASS AND DEVIATION 2, AS THEY RAN (test_b6_ran_entry): the file before it, its header, the push, the
+    # o_h_* names, the c6 count, the comment it quotes, one character elsewhere in it (no last-newline mutant: an
+    # entry follows it)
+    ('o_i_prefix', S2T, 'AND WHAT THE TWO ENTRIES ABOVE LEFT FOR IT.', 'AND WHAT THE TWO ENTRIES ABOVE LEFT FOR US.', X5),
+    ('o_i_header', S2T, "the parent session's record of\nits own runs on the PC;",
+     "the parent session's record of\nits own run on the PC;", X5),
+    ('o_i_push', S2T, 'from bdec8300642a3fa24e441340e2a514e39da96134 to',
+     'from bdec8300642a3fa24e441340e2a514e39da96135 to', X5),
+    ('o_i_names', S2T, '(o_h_prefix, o_h_header, o_h_blob', '(o_h_header, o_h_prefix, o_h_blob', X5),
+    ('o_i_count', S2T, 'path2 14: 805 c6\n    files written', 'path2 14: 806 c6\n    files written', X5),
+    ('o_i_comment', S2T, '"once an entry follows, it fails on the entry\'s line-width',
+     '"once an entry follows, it fails on its entry\'s line-width', X5),
+    ('o_i_entry', S2T, 'Copying is not reading', 'Copying is not readng', X5),
+    # o_j_*: REGISTRY LINES OF BATCH 2 (test_reg2_entry): the file before it, its header, the plans' counts, the roles'
+    # counts, the lines' pin, THE PATHS, one character elsewhere in it and its last newline
+    ('o_j_prefix', S2T, 'Two launches, one run.', 'Two launches, one run;', X6),
+    ('o_j_header', S2T, 'Claude, for the parent session; B9', 'Claude, the parent session; B9', X6),
+    ('o_j_plans', S2T, 'screens2_seeds\n    155, screens2_look2 36.', 'screens2_seeds\n    156, screens2_look2 36.', X6),
+    ('o_j_roles', S2T, 'Roles: lr_search 64, scored 135', 'Roles: lr_search 64, scored 134', X6),
+    ('o_j_pinsha', S2T, 'cc564546ff1d799cbfa9f0dd09', 'cc564546ff1d799cbfa9f0dd08', X6),
+    ('o_j_paths', S2T, 'reach main: models/registry.jsonl (255', 'reach main: models/registry.json (255', X6),
+    ('o_j_entry', S2T, 'is not scored) and copy no value', 'is not scored) and copies no value', X6),
+    ('o_j_lastnl', S2T, '    2, a number or a verdict.\n', '    2, a number or a verdict.', X6),
+    # o_j_pin_*: the pin (test_registry_pin_rows): the two rows allowed, no other models/ path, no A or D row, never
+    # without the entry
+    ('o_j_pin_rows', KT, 'return not rest and status', 'return False and not rest and status', X7),
+    ('o_j_pin_other', KT, 'and path in REGISTRY_FILES and registry_listed()',
+     'and path.startswith("models/") and registry_listed()', X7),
+    ('o_j_pin_add', KT, 'and status == "M" and path in REGISTRY_FILES', 'and status in ("M", "A") and path in REGISTRY_FILES', X7),
+    ('o_j_pin_del', KT, 'and status == "M" and path in REGISTRY_FILES', 'and status in ("M", "D") and path in REGISTRY_FILES', X7),
+    ('o_j_pin_entry', KT, 'path in REGISTRY_FILES and registry_listed()', 'path in REGISTRY_FILES and True', X7),
 ]

@@ -4713,3 +4713,178 @@ exists; nothing launched, queued, marked or pushed by this entry)
     c6 files exist, and never with --look1 or --look2 before then); C6-DIAG's checks are not run on batch 2; no
     registry line, Tier 0, RC-12 material, ledger row or RESULT block. The pass and DEVIATION 2's runs are the parent
     session's, on the PC, by the commands above.
+B6 C6 PASS AND DEVIATION 2, AS THEY RAN (2026-12-12 03:51 EST, recorded by Claude from the parent session's record of
+its own runs on the PC; the logs named below were copied to the Mac and read there; Mac CPU, no GPU, no model; no c6 or
+rep value read, printed or recorded; nothing launched, queued, marked or pushed by this entry)
+  THE B6 ENTRY'S OWN TEST, which that entry leaves for this one. On the merged tree in its worktree, the entry's text
+    final and before its commit (84243e5, committed 01:59:56 EST), 2026-12-12 01:56:57 to 01:59:21 EST, from the
+    parent's step log: each of the six o_h_* mutants (o_h_prefix, o_h_header, o_h_blob, o_h_listsha, o_h_entry,
+    o_h_lastnl), applied alone to a scratch copy by the parent's route under the lock, failed on its own assertion
+    (01:56:57 to 01:57:06): o_h_prefix on the pin of the file before the entry, o_h_header on the header's line,
+    o_h_blob on the blob ids' line, o_h_listsha on the run list's sha256, o_h_entry on the entry's pin, o_h_lastnl on
+    the last-newline assertion. Then, without the lock, both anchor checks: batch 1's 1,074 mutants, 0 bad; batch 2's
+    with list O 902 + seq 22, 0 bad (01:57:06 to 01:57:07). Then under the lock: test_screens2_kit3.py 34 passed,
+    test_b6_pass_entry among them (01:57:07 to 01:59:15); test_diag_runner2_run.py and test_diag_runner2.py 22 passed
+    (01:59:21). Each step's line reads AC power and a full wake; no sleep in 01:56:57 to 01:59:21 (sleepcheck 0, read
+    for this entry).
+  THE READ BEFORE THE PUSH. One independent read of 84243e5 by two readers, before the push. Reader A's report begins
+    "B6READ-A: BLOCK 1 84243e5336603d3cb3ae37e9086ac2afdc0d749a" (BLOCKING 1, NOTES 8); reader B's "B6READ-B: CONFIRMED
+    84243e5336603d3cb3ae37e9086ac2afdc0d749a" (BLOCKING 0, NOTES 11). B found nothing of the kinds that stop a push.
+    A's one finding: at 84243e5 o_g_lastnl fails on the read entry's line-width assertion, not on the last-newline
+    assertion that list O's comment named, because the B6 entry now follows the read entry. Every edit A made turned a
+    test red. The parent ruled the finding a note under THE CLOSING RULE (it is none of the four kinds that stop a push
+    or a run; what was wrong is a comment in a list file), by the parent's record (R20).
+  THE COMMENT. This entry's commit rewords list O's comment on o_g_*: a last-newline mutant fails on the last-newline
+    assertion only while its entry is the file's last; "once an entry follows, it fails on the entry's line-width
+    assertion or its pin" (o_g_lastnl since the B6 entry, o_h_lastnl since this one). No mutant changed.
+  R20'S NOTES, one line each (reader A's notes 1 to 3, then reader B's N1 to N4):
+    A1. The anchor checks on the merges ran without the lock; "each under the lock" holds of the pytest runs only.
+    A2. When the read entry's last sentence was reworded its header minute also moved, from 01:50 to 01:51.
+    A3. The two plan files did not exist at the mark: their entries' commits added them (c30c5ba, 4b3b36a).
+    N1. A run without exactly one config is refused when its turn comes, not before the first run.
+    N2. In THE BUDGET, x8.5 is the planning figure and x11.16 the measured one; "ran" fits the second only.
+    N3. A checkpoint of DEVIATION 2 takes 200 prompt forwards and 25,400 one-token steps, not 25,600 steps.
+    N4. rep_rate.py's own path does assert the tokenizer and each eval file against their manifests.
+  THE PUSH AND THE SHIP. Origin's main moved from bdec8300642a3fa24e441340e2a514e39da96134 to
+    84243e5336603d3cb3ae37e9086ac2afdc0d749a by a push at 02:14:15 EST (the Mac's reflog of origin/main). The ship log:
+    begun 02:14:20 EST for 84243e5; the bundle's one head is main at 84243e5, its sha256
+    5f26b3be7b0c6dbfb517840e75325cb3122782b8908118e43bcbb62c02c3bf97; on the PC the clone's HEAD is 84243e5 with 0
+    changed tracked files, the tokenizer's sha256 078b24c4..., 77G free; "SHIPPED" at 02:14:51. That the clone held no
+    untracked file and that no PLANCK_ variable was set are by the parent's record.
+  THE PASS. Two launches, one run. The first (02:32:39, b6_run.sh's own foreground part) started nothing: no log line,
+    no lock file and no marker when read at 02:33 and 02:34 (by the parent's record). The second (02:34:29, b6_go.sh,
+    which starts the same b6_run.sh detached from the kit copy, sha256 0e0d9716..., by the parent's record) is the one
+    run. Its log, b6_c6.log, 809 lines: at 02:34:31 "start (pid 69013)", "checks passed: clone at
+    84243e5336603d3cb3ae37e9086ac2afdc0d749a, 29 blob ids, 3334 chars of --only (190 names), 77 GB free; waiting for
+    gpu.lock" and "gpu.lock held; no STOP or PAUSE; GPU 42 C, memory in use 415 MiB; running the entry's command once";
+    then 805 "done" lines over 190 runs, by job modules2 190, ind 190, hd 190, attn 190, dyn2 31, path2 14: 805 c6
+    files written; no FAILED, REFUSED or traceback line; last line, at 03:15:10, "B6 RESULT exit 0 wall 2439 s". No log
+    line names the GAP run s021_path_g1_s101. b6_state.sh at 03:18:35: the same six counts, 805 c6 files in 190
+    folders, 0 temp files, the GAP run's c6 folder absent, FAILED 0, REFUSED 0, budget 0, the marker made 02:34:31 with
+    its result [0 2439]. The GAP run was not rerun and has no c6 file. T002's first smoke had ended at 02:30:21 and the
+    card was free (416 MiB in use), by the parent's record.
+  DEVIATION 2. s016_go.sh (the kit copy of s016_rep.sh by sha256 2650661e..., the pass's exit 0 line required, by the
+    parent's record) started s016_rep.sh detached. Its log, s016_rep.log, 24 lines: at 03:18:54 "start (pid 70381)",
+    "checks passed for the 10 runs, 29 blob ids, 77 GB free; waiting for gpu.lock" and "gpu.lock held; no STOP or
+    PAUSE; GPU 43 C, memory in use 414 MiB"; then, for each of the ten checkpoints in the entry's order, its sha256
+    line and one "S016 RESULT <run> exit 0" line, walls 92 to 98 s: 10 RESULT lines, all exit 0; no S016 REFUSED or
+    STOPPED line; last line, at 03:34:39, "S016 DONE 10 of 10 exit 0". b6_state.sh at 03:37:09: rep JSONs 10 of 10,
+    .part left 0, the marker made 03:18:54 with its result [0 10].
+  THE COPY BACK. On the PC at 03:37 b6_pack.sh packed the 825 files (the 805 c6 JSONs, ten rep_rate_greedy.json and
+    their ten stdout files) into one tar with a sha256 list made there (by the parent's record). On the Mac the tar is
+    3,840,000 bytes with sha256 a05f9ba58bd1a787f064f15ccb867b79375564db1d98626f73b4a80a278ba726, the list has 825
+    lines, and the copies, outside the repository, are 825 files in 190 run folders whose names equal the list's; each
+    file's sha256 equal to the list's is by the parent's record (this entry's step hashed none of them). The two logs'
+    sha256: b6_c6.log d4b33d5c..., s016_rep.log 5ce9d241.... Copying is not reading: no c6 or rep file was opened,
+    printed or parsed for this entry, and neither log holds a c6 or rep value.
+  RUNS  Before this entry was written, 2026-12-12 03:43:50 to 03:47:10 EST, each under the lock, on the Mac on AC power
+    in a full wake (sleepcheck 0 over the window): in a clone of 75a64a6 (main 84243e5 merged into reg2-prep 82a9724,
+    the merge REGISTRY LINES OF BATCH 2 below records), test_screens2_kit3.py 33 passed and 1 failed, the one failure
+    test_launch_amendment_diff_in_git on the rows M models/MODELS.md and M models/registry.jsonl, as expected before
+    the pin change; on the merged text, o_g_lastnl applied alone failed on the read entry's line-width assertion and
+    o_h_lastnl applied alone on the B6 entry's last-newline assertion. This entry's own test, test_b6_ran_entry, and
+    its list O mutants (o_i_*) are run once this text is final and are reported with the commit, for the next entry to
+    record.
+  NOT DONE BY THIS ENTRY: no c6 or rep value is read, printed or recorded; analyze2_b6 is not run. Still owed, each
+    with its own entry: C6-DIAG's four checks run on batch 2 before any c6 value is read, the check that the
+    regenerated look 1 and look 2 JSONs equal the registered verdicts, p values and finals, and B6-READ, which waits
+    also for the registry's gate (test_registry_c6_inputs2.py green with the weights' sha256 filled). No number,
+    verdict, p or Holm line changed.
+REGISTRY LINES OF BATCH 2 (2026-12-12 03:51 EST, Claude, for the parent session; B9's registration, written before any
+c6 value is read and before reg2-prep's commit 82a9724ac195e2fa2b3cd72a663c4a6ba6b975d5 reaches main; Mac CPU, no GPU,
+no model; nothing launched, queued, marked, pushed or read)
+  WHAT B9 ASKS. "Every final checkpoint is kept and registered in models/registry.jsonl (Max's keep-every-model rule),
+    selection runs included" (B9 above). No batch 2 line was registered before this entry (grep -c SCREENS2 in
+    models/registry.jsonl: 0 at 0e41998). models/MODELS.md:139 asks for registration the same day; that is long past,
+    and this entry says so.
+  THE PATHS. This entry lets two paths off the batch 2 pin reach main: models/registry.jsonl (255 lines appended, none
+    edited) and models/MODELS.md (section 16 added, one row added to section 8's table). The pin's list reads
+    OTHER_TRACK_PREFIXES = ("experiments/K/", "rc12/", "oodh/", "prereg/") (test_screens2_kit3.py:1327 at this entry's
+    commit), and OTHER TRACKS' PATHS ON MAIN above says "A later track's merge of a path not on the list needs its own
+    dated entry before the pin allows it." This is that entry for these two paths. models/ is not another track's
+    directory: it is the registry B9 names, so the two files are allowed as MODIFIED rows only, by name (THE PIN
+    below), and no other path under models/ is. The preparation ruling (R13, 2026-12-11) had reg2-prep add new files
+    only; the parent's ruling R16 (2026-12-12) amends that for this package: models/registry.jsonl and models/MODELS.md
+    are the two paths reg2-prep modifies, which is its purpose, and they reach main only after this entry names both
+    and the kit3 pin allows exactly those two M rows.
+  THE MERGE. Main at 84243e5336603d3cb3ae37e9086ac2afdc0d749a (the B6 entry, pushed at 02:14:15 EST) was merged into
+    reg2-prep at 82a9724 with no conflict: merge 75a64a6, its parents 82a9724 and 84243e5. Main brought SCREENS2.txt,
+    test_screens2_kit3.py, mutants_screens2o.py and the B6 entry's two test files with Track K's files; reg2-prep
+    brought models/registry.jsonl, models/MODELS.md and five new files under experiments/screens/tests/. This entry's
+    commit follows the merge.
+  THE LINES. 255, one per "train" line of the four plans2 plans: screens2_select 54, screens2_ext1 10, screens2_seeds
+    155, screens2_look2 36. Ids as MODELS.md section 10's: SCREENS2/<Sxxx>_<arm>/g<g>_s<seed>/final,
+    SCREENS2/BASE/s<seed>/final, SCREENS2/BASE_m8/... and SCREENS2/BASE_v8/... for the own BASEs, a replay's tag with
+    _rp1. Roles: lr_search 64, scored 135, ind_matched_lr 50, replay 6. 254 saved finals (final_00007630.pt, status
+    success). The GAP run s021_path_g1_s101 is registered as MODELS.md section 1 asks for a crashed run: its last
+    rolling checkpoint ckpt_00006273.pt, status failure, run.state killed, id
+    SCREENS2/S021_path/g1_s101/killed-20261207T121319 (its last log event's time); it is never rerun.
+  HOW THEY WERE BUILT. On the Mac, by experiments/screens/tests/reg2_lines.py from the plan files, each run's committed
+    config and the copies of the PC's small run files made by look 2's copy-back (status markers, latest.json,
+    log.jsonl, train.out, fingerprint.json, crashes.txt, the queue log and its code lists; never a checkpoint).
+    code.git_commit is the commit each queue start cloned (538e598, 0483e13, cd660b6, 6f5480a; every fingerprint.json
+    agrees) and code.digest the sha256 of that start's code list. config_sha256 is train.py's hash of the resolved
+    config; every config and the files it extends are byte-identical at the run's commit (--check-commits).
+    hparams.arm_keys holds each arm's registered keys at their resolved values (screens2_lib.registered(): S014's role
+    ids [2, 3, 4, 6]). A run missing from the copies is refused, not guessed, and so is a run whose crashes.txt does
+    not match its count of train lines, either way. Results name the entry that reads each run (the IND-only runs' B6
+    readings are still to come; the GAP run is not scored) and copy no value. release: never (MODELS.md section 7).
+  THE PC READ. files[].sha256, files[].bytes and created are null in all 255 lines: the weights are on the PC only. The
+    parent read them there on 2026-12-12 from 00:53 to 00:55 EST, read-only, by reg2_sha.sh, and kept its output on the
+    Mac: 255 checkpoints listed, 0 missing, 255 distinct sha256 (the GAP run's ckpt_00006273.pt among them); 255 of 255
+    runs with a start event in runs.jsonl (258 start events: three resumed runs have two each); each line's
+    config_sha256 equal to every start-event value of its run, 0 mismatches (the parent's comparison against reg2-prep
+    8a24a37's lines, and this entry's own against the committed lines on the kept output). The fix pass's 15 changed
+    lines differ from 8a24a37's only in hparams.arm_keys (14) and notes (1), so the read holds for 82a9724 (the fix
+    check's note 6).
+  THE PARENT'S RULINGS (R16, R19), as they bear on these lines: release never stands; status success stands, as batch
+    1's; the GAP line stands (the killed- suffix from the last log event, role ind_matched_lr), and the PC holds its
+    ckpt_00006273.pt (THE PC READ); config_sha256 stays computed on the Mac and was compared with the PC's, 0
+    mismatches; the fill goes through the registry's own route after the merge; the pin change comes with this entry;
+    the registry gates B6-READ, not the c6 pass.
+  THE FILL, still owed: on the PC, after this commit is on main and in the PC's checkout, registry.py verify --where pc
+    --id 'SCREENS2/*' --fill (MODELS.md section 5's route), which writes only files[].sha256 and files[].bytes of each
+    null line and never changes a recorded hash, then registry.py validate; the filled hashes are compared with THE PC
+    READ and the filled registry is committed. created stays null. The next entry records the fill, its commit and the
+    comparison.
+  THE PIN. test_screens2_kit3.py's after_mark_ok also allows a row whose status is M and whose path is
+    models/registry.jsonl or models/MODELS.md (REGISTRY_FILES, registry_row_ok), only while this entry is in the file
+    and its THE PATHS names exactly those two (registry_listed); an A, D, R or C row of either, and any other path
+    under models/, stays refused. test_registry_pin_rows holds this without git, and test_launch_amendment_diff_in_git
+    reads the rows in a clone; list O's o_j_pin_rows, o_j_pin_other, o_j_pin_add, o_j_pin_del and o_j_pin_entry are its
+    mutants.
+  TESTS. test_reg2_lines.py (the generator on a fixture copy tree built from the plan files: one line per train line of
+    each plan, ids unique and in the scheme, every line valid by registry.py, the roles, the GAP line, the config hash,
+    commit and code list, a run missing from the copies refused; the committed lines against the plans and configs; the
+    255 committed lines pinned by one sha256, PIN_SHA256
+    cd316088a408888fb64242b8ee2f8c3cc34964cc564546ff1d799cbfa9f0dd09, taken with files[].sha256 and files[].bytes set
+    to null, the two fields the PC's fill writes; with REG2_COPIES set, the committed lines equal the generator's
+    output on the copies byte for byte). test_registry_c6_inputs2.py (batch 2's form of test_registry_c6_inputs.py:
+    every run on the B6 entry's run list, read from REG2_C6_LIST, is a registered final at its run folder;
+    REG2_C6_REQUIRE_SHA=1 after the fill also wants its sha256). Mutants: mutants_reg2.py, 30, each to be killed alone
+    by its named test (mutation_reg2.py), REG2_COPIES unset; among them five edits of single committed lines (a seed, a
+    commit, tokens_seen, params_total, a status), each killed by the sha256 pin. Six of the earlier 29 are killed by an
+    error, not by a failed assertion (the fix pass's notes name them); they stand (R19).
+  THE FIX CHECK'S NOTES 1 AND 2. The fix check of 82a9724 (CONFIRMED, NOTES 7) found crashes.txt missing from the list
+    of copied files that the lines are built from, and one direction of the crashes check untested. This entry's commit
+    adds crashes.txt to that list here and in MODELS.md section 16, adds the damage case scored_with_crashes to
+    test_a_run_missing_from_the_copies_is_refused (a crashes.txt added to a SCORED run that trained once must be
+    refused) and adds m_g_crashes_one_way to mutants_reg2.py (the check turned to "resumed and not crashes", so that
+    such a run is no longer refused).
+  THE SMOKES. Batch 2's ORDER 0 eager smokes (one per flag, labelled smoke, never read) are not registered, by the
+    parent's ruling R19: no line of this record says a smoke kept a checkpoint, and the smoke code deletes them.
+    MODELS.md section 16 says so in one sentence with the parent's read-only listing on the PC at 03:38 EST (by the
+    parent's record): no .pt file in the smoke folder; in each of the four CUDA kit scratch folders four 24-step parity
+    finals of 834,937 bytes, and in the third also one partial checkpoint (ckpt_00000153.pt of s019_ac_g1_s1,
+    46,735,683 bytes) of a kit attempt the PC killed; none is a smoke final, none is read, none is registered.
+  FOR B6-READ. Before it reads a value: test_registry_c6_inputs2.py with REG2_C6_LIST set to a file holding the B6
+    entry's run list and REG2_C6_REQUIRE_SHA=1, green.
+  RUNS  Before this entry was written, 2026-12-12 03:46:40 to 03:47:07 EST, each under the lock, on the Mac on AC power
+    in a full wake (sleepcheck 0 over the window), in the worktree's tree or on a scratch copy of it:
+    test_a_run_missing_from_the_copies_is_refused, its eight cases with scored_with_crashes, passed;
+    m_g_crashes_one_way, applied alone, failed scored_with_crashes on its pytest.raises line. The merge's kit3 run is
+    in the entry above. This entry's tests, test_reg2_entry and test_registry_pin_rows, their list O mutants (o_j_*),
+    test_screens2_kit3.py whole in a clone of the commit, the registry's own tests and both anchor checks are run once
+    this text is final and are reported with the commit, for the next entry to record.
+  NOT DONE BY THIS ENTRY: no hash filled, no c6 or rep value read; nothing pushed. Nothing here changes a rule of batch
+    2, a number or a verdict.

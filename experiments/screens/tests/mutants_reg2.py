@@ -81,6 +81,9 @@ MUTANTS_REG2 = [
      RT + "::test_config_hash_commit_and_code_list"),
     ("m_g_crashes_unchecked", GEN, '    if resumed != f["crashes"]:', '    if False:',
      RT + "::test_a_run_missing_from_the_copies_is_refused and gap_no_crashes"),
+    # REG2-FIX-CHECK note 2 (2026-12-12): the second direction of the crashes check, a crashes.txt on a one-train run
+    ("m_g_crashes_one_way", GEN, '    if resumed != f["crashes"]:', '    if resumed and not f["crashes"]:',
+     RT + "::test_a_run_missing_from_the_copies_is_refused and scored_with_crashes"),
     ("m_g_plan_check_off", GEN, '    if q["start"]["plan"] != plan:', '    if False:',
      RT + "::test_a_run_missing_from_the_copies_is_refused and start_names_another_plan"),
     ("m_g_gap_tokens_note", GEN, '("" if gap else "; tokens_seen from log.jsonl\'s last event")',
