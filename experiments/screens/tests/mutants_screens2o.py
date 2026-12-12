@@ -9,12 +9,14 @@ it quotes, the docstring's phrases it states (on the record) and the docstring's
 o_b_*, one character in each block of the entry, which its sha256 pin holds; o_f_*, the closing note's
 (2026-12-12): o_f_doc_*, the first and last phrases of test_look2_result's docstring (on the test), and the eight on
 the record that test_look2_closing_note must fail on; o_g_*, the six on the record that
-test_look2_close_read_entry must fail on. Read by mutation_screens2.py after
+test_look2_close_read_entry must fail on; o_h_*, the six on the record that test_b6_pass_entry must fail on.
+Read by mutation_screens2.py after
 MUTANTS_SCREENS2N; each must make its test fail. Run against that test alone (the spec's -k)."""
 S2T = "experiments/SCREENS2.txt"
 X = "test_screens2_kit3.py::test_look2_result"
 X2 = "test_screens2_kit3.py::test_look2_closing_note"
 X3 = "test_screens2_kit3.py::test_look2_close_read_entry"
+X4 = "test_screens2_kit3.py::test_b6_pass_entry"
 REC = "experiments/screens/tests/s2look2_record.py"
 LIB = "experiments/screens/tests/s2look2_lib.py"
 KT = "experiments/screens/tests/test_screens2_kit3.py"
@@ -197,4 +199,13 @@ MUTANTS_SCREENS2O = [
     ('o_g_quote', S2T, 'with list O: 889 + seq 22, 0 bad" among', 'with list O: 888 + seq 22, 0 bad" among', X3),
     ('o_g_entry', S2T, 'none stopping anything', 'none stoping anything', X3),
     ('o_g_lastnl', S2T, 'is pushed before that read.\n', 'is pushed before that read.', X3),
+    # o_h_*: the B6 entry's own test (test_b6_pass_entry): the file before it, its header, a blob id, the run
+    # list's sha256, one character elsewhere in it and its last newline
+    ('o_h_prefix', S2T, "(2) THE COUNT. The note's RUNS paragraph", "(2) THE COUNT; The note's RUNS paragraph", X4),
+    ('o_h_header', S2T, 'registers the one command of B6', 'registers the two commands of B6', X4),
+    ('o_h_blob', S2T, 'harness/runio.py                        5e1c4795c0e00a05ce8c0ac352b14cbfff952f62',
+     'harness/runio.py                        5e1c4795c0e00a05ce8c0ac352b14cbfff952f63', X4),
+    ('o_h_listsha', S2T, '98409e580d1eaa4bef41b1d7f90afe1e', '98409e580d1eaa4bef41b1d7f90afe1f', X4),
+    ('o_h_entry', S2T, 'about 60 min for 190', 'about 61 min for 190', X4),
+    ('o_h_lastnl', S2T, "session's, on the PC, by the commands above.\n", "session's, on the PC, by the commands above.", X4),
 ]

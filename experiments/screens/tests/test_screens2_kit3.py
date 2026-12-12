@@ -2919,3 +2919,38 @@ def test_look2_close_read_entry():
     body = raw[:-1] if raw.endswith("\n") else raw
     assert body + "\n" in txt      # the entry's last newline too (o_g_lastnl)
     assert hashlib.sha256((body + "\n").encode()).hexdigest() == CLOSE2R_SHA
+
+
+# ------------------------------------------------------------------ B6 C6 PASS AND DEVIATION 2 (2026-12-12)
+B6E = "B6 C6 PASS AND DEVIATION 2 (2026-12-12 "
+PRE_B6E_SHA = "2ee929ca0f4659660e063ba89ebe277a7142a37e5579dbf6e2ee8bb31a8550e9"      # SCREENS2.txt at 303f27e
+B6E_SHA = "535aaf63e306d3b195e4655daa0c502d7c0023909cd29fa1bedb13e47ad24a8e"          # the entry's own bytes
+
+
+def test_b6_pass_entry():
+    """B6 C6 PASS AND DEVIATION 2 (2026-12-12). Held byte for byte: the file before the entry (its sha256 at 303f27e,
+    o_h_prefix) and the entry's own lines with their last newline (o_h_entry, o_h_lastnl). Asserted before those: its
+    header (o_h_header); each of its 29 code and data rows against the git blob id of that file in this tree
+    (o_h_blob); the run list's sha256 against the one tests/test_diag_runner2_run.py pins (o_h_listsha)."""
+    txt = open(K.SCREENS2, encoding="utf-8").read()
+    head, sep, _ = txt.partition("\n" + B6E)
+    assert sep and hashlib.sha256((head + "\n").encode()).hexdigest() == PRE_B6E_SHA
+    raw = entry_at(B6E)
+    ent = " ".join(raw.split())
+    assert all(len(ln) <= 119 and ln.isascii() for ln in raw.splitlines())
+    m = re.match(re.escape(B6E) + r"(\d\d:\d\d) EST, Claude; registers the one command of B6's c6 pass on every batch 2 "
+                 r"final checkpoint and S016's greedy repetition rate, before either runs;", ent)
+    assert m and "01:51" < m[1] <= "23:59"
+    rows = re.findall(r"^      (\S+) +([0-9a-f]{40})  ([0-9a-f]{7})$", raw, re.M)
+    assert len(rows) == 29 and len({r[0] for r in rows}) == 29 and "(their list is this one, 29 paths)" in ent
+
+    def blob(rel: str) -> str:
+        data = open(os.path.join(K.ROOT, rel), "rb").read()
+        return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+    assert [r[1] for r in rows] == [blob(r[0]) for r in rows]
+    src = open(os.path.join(K.ROOT, "experiments/screens/tests/test_diag_runner2_run.py"), encoding="utf-8").read()
+    sha = re.search(r'^ONLY_SHA = "([0-9a-f]{64})"', src, re.M)[1]
+    assert ent.count(f"sha256 of the joined text {sha}") == 1
+    body = raw[:-1] if raw.endswith("\n") else raw
+    assert body + "\n" in txt      # the entry's last newline too (o_h_lastnl)
+    assert hashlib.sha256((body + "\n").encode()).hexdigest() == B6E_SHA
