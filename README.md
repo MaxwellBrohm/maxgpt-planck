@@ -115,20 +115,30 @@ Every experiment, its pre-registered rule, its result and its independent audit 
   training did not restore it (INCONCLUSIVE, still below E004). Mixing human-written chat into training
   about halved the replies that open with a training template and cut the knowledge loss, though the chat
   label holds by a narrow margin (E006).
-- **Calibration (E2, E3): E2 done; E3 Parts 1 to 3 done.** For Planck's own models on the starter data,
+- **Calibration (E2, E3): E2 done; E3 Parts 1 to 3 and its two follow-ups done.** For Planck's own models on the starter data,
   E2's 5M learning-rate pick, 3e-3, holds at 20M within a factor of 2 (E2); E3 confirmed it against
   1.5e-3 (worse on 7 of 7 re-check seeds) but did not resolve it against 6e-3. Seed noise on held-out
   chat bits per byte is about 0.25% at 5M, so a bet aimed at a 1% difference runs 2 seeds (4 if it
   changes the data stream); varying only the data order moved results more than varying only the initial
   weights, though not by a resolved margin (E3). Ten more 5M seeds and the same weights-versus-order
-  split at 20M were launched on Oct 12; no reading of them is recorded yet.
+  split at 20M ran on Oct 12-13 and were read on Nov 23: with the ten more seeds the 5M seed noise is
+  about 0.33% (a 1% bet still runs 2 seeds), and the 20M noise is not larger than the 5M noise, so the 5M
+  figures carry to 20M unchanged.
 - **SCREENS batch 1, seven screens at 5M: closed (Oct 11).** Nine one-change arms (S002 tests three
   removals separately), two seeds each, decided on held-out bits per byte, where a win only nominates a
   bet for later tests at 20-30M. Canon-AC layers (-0.9% chat bits per byte) and a forget gate on
   attention (-1.2%, flagged by a pre-registered diagnostic) are nominated; removing the value residual,
   AdamW in place of NorMuon and a t+2 prediction head each made chat loss worse by about 1.5%; the other
-  four changes tie. Nothing is adopted on a 5M loss result. A five-seed robustness reading is
-  pre-registered beside each verdict, and batch 2 (S009-S021) is a draft, not frozen.
+  four changes tie. Nothing is adopted on a 5M loss result. The five-seed robustness reading ran on Oct 12
+  and was read on Nov 30: 8 of the 9 verdicts agree; Canon-AC's nomination is not confirmed at five seeds,
+  so its 20-30M test stays queued as exploratory. By its registration the reading changes no verdict.
+- **SCREENS batch 2, thirteen screens at 5M (S009-S021): done, result public Dec 12.** Frozen on Dec 5
+  before any run, then 255 runs, read at two looks (Dec 10 and Dec 11) by a pre-registered sequential rule.
+  Of its 19 comparisons, 7 NOMINATE, 4 REJECT, 7 tie and 1 is INCONCLUSIVE (S018's depth claim, not
+  resolved at 5M). Four hold under a Holm correction over all 19: Canon-ACD against the baseline,
+  hyper-connections and the smeared key at 7 layers (NOMINATE) and the TOP auxiliary loss (REJECT); the
+  other four NOMINATEs stand by their raw verdict. As in batch 1, a NOMINATE only sends a bet on to tests
+  at 20-30M. Everything is in [`experiments/SCREENS2.txt`](experiments/SCREENS2.txt).
 - **T001, a 2-layer recall-with-updates toy: done (Oct 11).** Plain softmax attention never learned the
   task; on the verdict seeds, every arm that learned had a previous-token path or stick-breaking
   attention. By its pre-registered picks, a gated delta-rule layer takes the must-run 30M architecture
@@ -189,9 +199,8 @@ Every experiment, its pre-registered rule, its result and its independent audit 
   attention for packed documents) are the GPU defaults, and the teacher pipeline has been through several
   dry pilots with the three candidate teachers on stand-in data; the teacher pick waits for the first real
   pilot.
-- **Next:** the first RC-12 scores, which wait for models trained on the new chat data; reading E3's two follow-ups;
-  the five-seed screen reruns and the batch 2 freeze; the 30M architecture tests T001 picked, each under
-  its own pre-registration; the first real teacher pilot.
+- **Next:** the first RC-12 scores, which wait for models trained on the new chat data; the 30M
+  architecture tests T001 picked, each under its own pre-registration; the first real teacher pilot.
 
 ## Ground rules
 
