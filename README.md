@@ -12,7 +12,7 @@ Tiny chat models already exist: released models from 90M to 350M work as loose c
 hobby and lab models trained from scratch go down to about 5M. What no one has shown is a model
 under 150M passing a strict multi-turn test, and on our test's dev split none of the 13 released chat
 models we scored, from 90M to 2.6B, nor the 11 smaller public chat models from 5M to 75M we added,
-reaches any of its bars. Planck's bet is that
+nor five more public chat models from 56M to 2.6B scored on Nov 30, reaches any of its bars. Planck's bet is that
 conversational skill is cheap in parameters and knowledge is what is expensive, so a model can
 keep facts outside its weights (in its context, in notes, in a lookup) and spend its parameters on
 the skill. The result we are after is a curve, not a single model: the same recipe at 5M, 10M, 20M,
@@ -28,9 +28,10 @@ Every public chat model we scored fails; two closed frontier models run the same
 (0 to 100) over seven state families; Level R needs its 95% CI lower bound at 40 and PERSIST at 0.40. Template
 render, three sampling seeds each, every reply from the model's own history. The three extra Falcon-H1-Tiny-90M
 checkpoints we also scored (all under 3) are in [`rc12/logs/regrade_cap_20261103.jsonl`](rc12/logs/regrade_cap_20261103.jsonl),
-with every model under the graders before the two Nov 3 amendments; the calibration and both amendments are in
+with every model scored by then under the graders before the two Nov 3 amendments; the calibration and both amendments are in
 [`rc12/FRONTIER.md`](rc12/FRONTIER.md), and one conversation side by side in
-[`rc12/examples`](rc12/examples/corr-014-lfm2-vs-claude-haiku.md).
+[`rc12/examples`](rc12/examples/corr-014-lfm2-vs-claude-haiku.md). The five rows marked (Nov 30) are public chat
+models scored on 2026-11-30 under the graders of the lock; their scores are in [`prereg/RC-12.md`](prereg/RC-12.md).
 
 | model | S7 [95% CI] | PERSIST | Level R |
 |---|---|---|---|
@@ -38,13 +39,17 @@ with every model under the graders before the two Nov 3 amendments; the calibrat
 | Claude Haiku 5.5 (closed, API) | **55.90** [51.78, 59.86] | 0.793 | **met** |
 | *bar* | *40* (CI lower bound) | *0.40* | |
 | *best mix of fixed-rule shortcuts (no model)* | *36.73* | | |
+| LFM2-2.6B-Exp (Nov 30) | 28.97 [24.91, 33.33] | 0.888 | not met |
+| Qwen3.5-2B (Nov 30) | 25.80 [21.95, 29.87] | 0.553 | not met |
 | LFM2-2.6B | 23.09 [19.21, 27.08] | 0.832 | not met |
+| LFM2.5-1.2B-Instruct (Nov 30) | 18.03 [14.72, 21.56] | 0.659 | not met |
 | LFM2.5-350M | 12.93 [10.02, 15.98] | 0.575 | not met |
 | LFM2-1.2B | 12.24 [9.04, 15.67] | 0.432 | not met |
 | LFM2-700M | 10.35 [7.95, 12.97] | 0.261 | not met |
 | Qwen3-0.6B | 9.22 [6.67, 12.04] | 0.352 | not met |
 | Qwen3.5-0.8B | 6.67 [4.86, 8.54] | 0.334 | not met |
 | Falcon-H1-Tiny-90M-Instruct | 5.96 [4.07, 8.05] | 0.042 | not met |
+| MNN-Pocket-0.3B (Nov 30) | 4.53 [2.78, 6.47] | 0.402 | not met |
 | SmolLM2-360M-Instruct | 4.32 [2.61, 6.24] | 0.137 | not met |
 | gemma-3-270m-it | 4.19 [2.48, 6.09] | 0.017 | not met |
 | LFM2.5-230M | 3.77 [2.23, 5.52] | 0.332 | not met |
@@ -52,6 +57,7 @@ with every model under the graders before the two Nov 3 amendments; the calibrat
 | Vertex-0.6-15M-Instruct | 2.09 [0.87, 3.62] | 0.029 | not met |
 | Swen-28M | 1.17 [0.30, 2.38] | 0.032 | not met |
 | SmolLM2-135M-Instruct | 1.14 [0.15, 2.54] | 0.018 | not met |
+| Loom-Weave-4 (Nov 30) | 1.00 [0.28, 1.96] | 0.044 | not met |
 | minimind-3 | 0.95 [0.30, 1.79] | 0.010 | not met |
 | cRia-LM-75M-Instruct | 0.75 [0.00, 1.86] | 0.038 | not met |
 | Veyra2-Mango-30M-Instruct | 0.46 [0.00, 1.13] | 0.005 | not met |
@@ -73,10 +79,10 @@ python -B validate_machinery.py    # the runner, renders, truncation and stop ha
 
 Rescore a public model from scratch (GPU): `python runner.py --responder hf:<repo id> --seeds 1,2,3
 --hf-untested-ok --out <dir>`, plus the same with `--own-cf --families OWN --out <dir>_owncf`, then score both
-transcripts with `score.py`. The Claude rows: `python api_run.py --model claude-haiku-5-5 --seeds 1,2,3`. Every stored
-transcript behind this table is public: [huggingface.co/datasets/MaxMillion404/rc12-dev-transcripts](https://huggingface.co/datasets/MaxMillion404/rc12-dev-transcripts)
-(27 public models and the two frontier models); unpack it and `python -B dev_panel.py --root <dir>` rebuilds the
-table from the stored replies, with no model and no GPU.
+transcripts with `score.py`. The Claude rows: `python api_run.py --model claude-haiku-5-5 --seeds 1,2,3`. The stored
+transcripts of 27 public models and the two frontier models are public: [huggingface.co/datasets/MaxMillion404/rc12-dev-transcripts](https://huggingface.co/datasets/MaxMillion404/rc12-dev-transcripts).
+The five models scored on Nov 30 are not in that dataset. Unpack it and `python -B dev_panel.py --root <dir>` rebuilds
+the table from the stored replies, without those five rows, with no model and no GPU.
 
 ## What is new here, and what is not
 
@@ -146,14 +152,15 @@ Every experiment, its pre-registered rule, its result and its independent audit 
   recency-path variant for its 30M test.
 - **RC-12, the 12-turn test:** built, mutation-tested and scored on dev for the public panel (13 released
   chat models from 90M to 2.6B, plus 11 smaller public chat models from 5M to 75M and three more
-  Falcon-H1-Tiny-90M chat checkpoints). No Planck model is scored on any split. Three claims are
+  Falcon-H1-Tiny-90M chat checkpoints, and five more public chat models from 56M to 2.6B scored on Nov 30). No Planck model is scored on any split. Three claims are
   pre-registered, each worded "on our panel": Level A, a strict bar on corrections, binding and loops plus
   a blind human test; Level R, a state score over seven state families whose 95% CI lower bound must reach
   40 of 100, above the 36.7 that a mix of fixed-rule shortcuts scores on dev; and the LOOKUP claim,
   reading facts from old and new tables supplied in the conversation (bar 0.60). Max changed Level R on
   Oct 4 from non-inferiority to Qwen2.5-0.5B, which scores 2.3 on those families on dev, so a 5M model
-  already met the old bar mostly by not looping. No panel model reaches any of the three on dev: the best
-  state score is 23.1 (LFM2-2.6B; 18.2 under the graders before the two Nov 3 amendments), the best LOOKUP 0.014, and no model below 90M scores above 2.1. OOD-H
+  already met the old bar mostly by not looping. No public model we scored reaches any of the three on dev: the best
+  state score is 29.0 (LFM2-2.6B-Exp, scored Nov 30), then 23.1 (LFM2-2.6B; 18.2 under the graders before the two Nov 3
+  amendments), the best LOOKUP 0.014 (the five models scored Nov 30 at most 0.007), and no model below 90M scores above 2.1. OOD-H
   Part 1 (150 held-out conversations with human-written user turns, 415 probes) is fixed for the lock: Max
   reviewed a 30-thread sample on Oct 10 (85 of 85 probes looked right), then re-checked the 11 threads
   that a third review had changed (11 of 11 conversations, 32 of 32 probes).
